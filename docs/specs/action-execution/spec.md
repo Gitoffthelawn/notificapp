@@ -20,6 +20,14 @@ The system SHALL capture and persist the `StatusBarNotification.key` when storin
 - **WHEN** the `NotificappListenerService` receives a notification with SBN key `0|com.example|123|null|10042`
 - **THEN** the persisted `Notification` has `sbnKey == "0|com.example|123|null|10042"`
 
+### Requirement: Group summaries are not captured
+The system SHALL NOT capture a notification that carries `FLAG_GROUP_SUMMARY`: it is not stored, no rule is evaluated against it and no action runs on it. Messaging apps post each message as a grouped child plus a summary repeating its text, so the child is captured and the summary adds nothing. Acting on the summary would also break snoozing: Android snoozes a group's summary together with its only child, and a summary re-processed at the release would snooze the whole group again (see "Snooze release is not immediately re-batched" in `docs/specs/snooze-scheduling/spec.md`). Trade-off: an app that flags a standalone notification as a group summary is not captured either.
+
+#### Scenario: WhatsApp-style message
+- **WHEN** an app posts a grouped child and then a group summary with the same title and text
+- **THEN** only the child is captured and evaluated against rules
+- **AND** the summary is skipped before normalization, leaving it in the shade untouched
+
 ### Requirement: Dismiss action execution
 The system SHALL dismiss the Android notification when a matched rule has an enabled `DISMISS_NOTIFICATION` action. Dismissal SHALL use `NotificationListenerService.cancelNotification(sbnKey)`.
 

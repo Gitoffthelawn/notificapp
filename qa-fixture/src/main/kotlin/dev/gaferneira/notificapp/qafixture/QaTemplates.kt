@@ -15,24 +15,27 @@ import kotlin.random.Random
  * [render]), so reposting is never dropped by Notificapp's duplicate detection (same app + title + text).
  */
 object QaTemplates {
-    data class Sample(val key: String, val title: String, val text: String)
+    /** What the matching rule template mainly does; the fixture screen colours each button by it. */
+    enum class Kind { TRACK, QUIET, ALERT, ACT }
+
+    data class Sample(val key: String, val title: String, val text: String, val kind: Kind)
 
     val all: List<Sample> = listOf(
-        Sample("appointment-tracker", "Clinic", "Your appointment with Dr. Lee is on Nov 21 at 3:30 PM"),
-        Sample("bank-payment-tracker", "Payment received", "Your payment of \$54.20 to Coffee House was paid on Nov 18"),
-        Sample("batch-news-every-2h", "Morning Brief", "Markets open higher after earnings"),
-        Sample("bill-due-today", "Billing reminder", "Your electricity bill of \$80.00 is due today"),
-        Sample("copy-otp-and-dismiss", "Acme", "Your verification code is {code}. It expires in 10 minutes"),
-        Sample("data-usage-tracker", "Data usage", "You have used 8 GB of your 10 GB data plan (80%)"),
-        Sample("device-alert-sound-vibration", "Battery", "Your device is fully charged"),
-        Sample("flash-verification-codes", "Acme", "Your verification code is {code}"),
-        Sample("large-purchase-alert", "Card alert", "Purchase of \$250.00 at Electro Store"),
-        Sample("mute-promotions", "Weekend offer", "Get 40% off everything today only"),
-        Sample("package-delivery-tracker", "Order 1Z999AA10123456784", "Your package was delivered to the front door"),
-        Sample("partner-priority-reminder", "Name", "Can you call me when you're free?"),
-        Sample("snooze-digests", "Tech Weekly", "Your weekly newsletter is here"),
-        Sample("throttle-chatty-group", "Group name", "Mia: who's bringing snacks?"),
-        Sample("wake-for-urgent-alerts", "Monitoring", "URGENT: server cpu above 95%"),
+        Sample("appointment-tracker", "Clinic", "Your appointment with Dr. Lee is on Nov 21 at 3:30 PM", Kind.TRACK),
+        Sample("bank-payment-tracker", "Payment received", "Your payment of \$54.20 to Coffee House was paid on Nov 18", Kind.TRACK),
+        Sample("batch-news-every-2h", "Morning Brief", "Markets open higher after earnings", Kind.QUIET),
+        Sample("bill-due-today", "Billing reminder", "Your electricity bill of \$80.00 is due today", Kind.ALERT),
+        Sample("copy-otp-and-dismiss", "Acme", "Your verification code is {code}. It expires in 10 minutes", Kind.ACT),
+        Sample("data-usage-tracker", "Data usage", "You have used 8 GB of your 10 GB data plan (80%)", Kind.TRACK),
+        Sample("device-alert-sound-vibration", "Battery", "Your device is fully charged", Kind.ALERT),
+        Sample("flash-verification-codes", "Acme", "Your verification code is {code}", Kind.ALERT),
+        Sample("large-purchase-alert", "Card alert", "Purchase of \$250.00 at Electro Store", Kind.ALERT),
+        Sample("mute-promotions", "Weekend offer", "Get 40% off everything today only", Kind.QUIET),
+        Sample("package-delivery-tracker", "Order 1Z999AA10123456784", "Your package was delivered to the front door", Kind.TRACK),
+        Sample("partner-priority-reminder", "Name", "Can you call me when you're free?", Kind.ALERT),
+        Sample("snooze-digests", "Tech Weekly", "Your weekly newsletter is here", Kind.QUIET),
+        Sample("throttle-chatty-group", "Group name", "Mia: who's bringing snacks?", Kind.QUIET),
+        Sample("wake-for-urgent-alerts", "Monitoring", "URGENT: server cpu above 95%", Kind.ALERT),
     )
 
     private const val CODE_PLACEHOLDER = "{code}"

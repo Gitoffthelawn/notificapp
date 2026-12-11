@@ -14,6 +14,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import dev.gaferneira.notificapp.core.common.isBlockedPackage
 import dev.gaferneira.notificapp.core.di.Dispatcher
 import dev.gaferneira.notificapp.core.di.DispatcherType
+import dev.gaferneira.notificapp.core.notification.NotificationCaptureFilter
 import dev.gaferneira.notificapp.core.notification.NotificationNormalizer
 import dev.gaferneira.notificapp.core.notification.ProcessNotificationUseCase
 import dev.gaferneira.notificapp.core.notification.action.CurrentTimeProvider
@@ -215,11 +216,17 @@ class NotificappListenerService :
             return
         }
 
+        val raw = sbn.toRawData()
+        if (!NotificationCaptureFilter.shouldCapture(raw)) {
+            Timber.d("Group summary ${sbn.key} not captured")
+            return
+        }
+
         serviceScope.launch {
             try {
                 // Normalize the notification
                 val appName = packageManager.resolveAppName(packageName)
-                val notification = normalizer.normalize(sbn.toRawData(), appName, timeProvider.zone())
+                val notification = normalizer.normalize(raw, appName, timeProvider.zone())
 
                 // Run the full pipeline: dedup, save, evaluate rules, execute actions, persist executions
                 processNotificationUseCase(notification)

@@ -18,6 +18,7 @@ package dev.gaferneira.notificapp.core.notification
  * @property textLines EXTRA_TEXT_LINES
  * @property subText EXTRA_SUB_TEXT
  * @property tickerText Notification ticker text
+ * @property isGroupSummary Whether the notification carries `FLAG_GROUP_SUMMARY` (see [NotificationCaptureFilter])
  */
 data class RawNotificationData(
     val packageName: String,
@@ -30,4 +31,5 @@ data class RawNotificationData(
     val textLines: List<String>,
     val subText: String?,
     val tickerText: String?,
+    val isGroupSummary: Boolean = false,
 )

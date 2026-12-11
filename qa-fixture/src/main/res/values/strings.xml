@@ -1,11 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Notificapp QA Fixture</string>
+    <string name="app_subtitle">Synthetic notifications for testing Notificapp rules</string>
     <string name="channel_name">QA alerts</string>
     <string name="run_marker">Run marker</string>
+    <string name="search_hint">Search templates and alerts</string>
+    <string name="custom_section">Custom notification</string>
+    <string name="custom_hint">Posts your title and text, plus the post-time stamp; the run marker goes in the sub text</string>
+    <string name="custom_title_hint">Title</string>
+    <string name="custom_text_hint">Text</string>
+    <string name="post_custom">Post custom notification</string>
+    <string name="open_custom">+ Custom</string>
+    <string name="post">Post</string>
+    <string name="cancel">Cancel</string>
+    <string name="quick_section">Quick alerts</string>
     <string name="post_bank_alert">Post bank alert</string>
+    <string name="post_grouped_message">Post grouped message</string>
     <string name="send_chat_alerts">Send five chat alerts</string>
     <string name="clear_test_alerts">Clear test alerts</string>
+    <string name="clear_test_alerts_detail">Cancels every notification this app has posted</string>
     <string name="template_samples">Rule template samples</string>
+    <string name="template_legend">Colour: green tracks data · blue quiets (snooze, batch, mute) · orange alerts · purple acts</string>
+    <string name="no_match">Nothing matches your search</string>
     <string name="status_idle">Nothing posted yet</string>
 </resources>

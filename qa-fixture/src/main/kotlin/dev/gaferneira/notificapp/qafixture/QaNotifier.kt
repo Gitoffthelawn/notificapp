@@ -8,23 +8,37 @@ import android.content.Context
 import android.content.pm.PackageManager
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Posts synthetic QA notifications on channel [CHANNEL_ID] (IMPORTANCE_DEFAULT). Synthetic content only.
  *
- * Exact text formats (E2E tests parse/match these; `<marker>` is the run marker):
- * - Bank alert:    title `QA Bank`, text `Card purchase of <currency> <amount> at <merchant>. Ref <marker>`
- *   (defaults: currency `USD`, amount `42.50`, merchant `Corner Cafe`), id [BANK_ID].
- * - Control:       title `QA Weather`, text `Sunny tomorrow <marker>`, id [CONTROL_ID].
- * - Chat alerts:   five notifications, title `QA Chat`, text `Message <n> of 5 <marker>` (n = 1..5),
- *   ids [CHAT_ID_BASE] + n.
+ * Every posted text ends with the post-time stamp [stamp] (` · posted HH:mm:ss`, device local time), so repeated
+ * posts are never identical (Notificapp drops a title+content it saw in the last 5 minutes) and the shade shows
+ * when each one was generated. Every post also gets a fresh notification id, so repeated posts are separate
+ * notifications (separate keys, snoozed and released independently) instead of replacing one another.
+ *
+ * Exact text formats (E2E tests parse/match these; `<marker>` is the run marker, `<stamp>` the post-time stamp):
+ * - Bank alert:    title `QA Bank`, text `Card purchase of <currency> <amount> at <merchant>. Ref <marker><stamp>`
+ *   (defaults: currency `USD`, amount `42.50`, merchant `Corner Cafe`).
+ * - Control:       title `QA Weather`, text `Sunny tomorrow <marker><stamp>`.
+ * - Chat alerts:   five notifications, title `QA Chat`, text `Message <n> of 5 <marker><stamp>` (n = 1..5).
  * - Template:     title and text from [QaTemplates] (one per bundled rule template; a `{code}` placeholder becomes a
- *   fresh random 6-digit code per post), sub text `<marker>`,
- *   id [TEMPLATE_ID_BASE] + index in [QaTemplates.all]; status `Posted template <key> (<marker>)`.
+ *   fresh random 6-digit code per post) followed by `<stamp>`, sub text `<marker>`;
+ *   status `Posted template <key> (<marker>)<stamp>`.
+ * - Grouped:      a child, then a group summary (same group `qa_group_<marker>`), both titled `QA Group` with text
+ *   `Grouped message <marker><stamp>`; status `Posted grouped message: <text>`.
+ * - Custom:       title and text as typed, text followed by `<stamp>`, sub text `<marker>`;
+ *   status `Posted custom notification: <title> | <text><stamp>` ([CUSTOM_EMPTY] when both are blank).
  * - Clear:         cancels every notification this app has posted; status `Cleared all test alerts (<marker>)`.
  * - If POST_NOTIFICATIONS is not granted nothing is posted and the status is [NOT_POSTED] (it never contains the marker).
  */
-class QaNotifier(private val context: Context) {
+class QaNotifier(
+    private val context: Context,
+    private val clock: () -> LocalTime = LocalTime::now,
+) {
     private val manager = context.getSystemService(NotificationManager::class.java)
 
     fun ensureChannel() {
@@ -39,22 +53,35 @@ class QaNotifier(private val context: Context) {
         currency: String = DEFAULT_CURRENCY,
         merchant: String = DEFAULT_MERCHANT,
     ): String {
-        val text = "Card purchase of $currency $amount at $merchant. Ref $marker"
-        if (!post(BANK_ID, "QA Bank", text)) return NOT_POSTED
+        val text = "Card purchase of $currency $amount at $merchant. Ref $marker${stamp()}"
+        if (!post("QA Bank", text)) return NOT_POSTED
         return "Posted bank alert: $text"
     }
 
     fun postControl(marker: String): String {
-        val text = "Sunny tomorrow $marker"
-        if (!post(CONTROL_ID, "QA Weather", text)) return NOT_POSTED
+        val text = "Sunny tomorrow $marker${stamp()}"
+        if (!post("QA Weather", text)) return NOT_POSTED
         return "Posted control alert: $text"
     }
 
     fun postChats(marker: String): String {
+        val stamp = stamp()
         for (n in 1..CHAT_COUNT) {
-            if (!post(CHAT_ID_BASE + n, "QA Chat", "Message $n of $CHAT_COUNT $marker")) return NOT_POSTED
+            if (!post("QA Chat", "Message $n of $CHAT_COUNT $marker$stamp")) return NOT_POSTED
         }
-        return "Posted $CHAT_COUNT chat alerts ($marker)"
+        return "Posted $CHAT_COUNT chat alerts ($marker)$stamp"
+    }
+
+    /**
+     * Posts one message the way WhatsApp does: a grouped child, then a group summary with the same title and text,
+     * both in group `qa_group_<marker>`. Status `Posted grouped message: <text>`.
+     */
+    fun postGrouped(marker: String): String {
+        val text = "Grouped message $marker${stamp()}"
+        val group = "qa_group_$marker"
+        if (!post(GROUPED_TITLE, text, group = group)) return NOT_POSTED
+        if (!post(GROUPED_TITLE, text, group = group, groupSummary = true)) return NOT_POSTED
+        return "Posted grouped message: $text"
     }
 
     fun postTemplate(
@@ -62,22 +89,53 @@ class QaNotifier(private val context: Context) {
         marker: String,
     ): String {
         val sample = QaTemplates.find(key) ?: return "Unknown template: $key"
-        val id = TEMPLATE_ID_BASE + QaTemplates.all.indexOf(sample)
-        if (!post(id, sample.title, QaTemplates.render(sample), subText = marker)) return NOT_POSTED
-        return "Posted template ${sample.key} ($marker)"
+        val stamp = stamp()
+        if (!post(sample.title, QaTemplates.render(sample) + stamp, subText = marker)) return NOT_POSTED
+        return "Posted template ${sample.key} ($marker)$stamp"
     }
+
+    /**
+     * Posts [title] and [text] as typed (either may be blank, not both) followed by the post-time stamp, with [marker]
+     * as the sub text. Status `Posted custom notification: <title> | <text><stamp>`.
+     */
+    fun postCustom(
+        title: String,
+        text: String,
+        marker: String,
+    ): String {
+        if (title.isBlank() && text.isBlank()) return CUSTOM_EMPTY
+        val content = text.trim() + stamp()
+        if (!post(title.trim(), content, subText = marker)) return NOT_POSTED
+        return "Posted custom notification: ${title.trim()} | $content"
+    }
+
+    /** What [postBank] (with default values) will post, for the button label. */
+    fun bankPreview(): String = "QA Bank: Card purchase of $DEFAULT_CURRENCY $DEFAULT_AMOUNT at $DEFAULT_MERCHANT. Ref <marker>$PREVIEW_STAMP"
+
+    /** What [postGrouped] will post, for the button label. */
+    fun groupedPreview(): String = "$GROUPED_TITLE: Grouped message <marker>$PREVIEW_STAMP (message + group summary, like WhatsApp)"
+
+    /** What [postChats] will post, for the button label. */
+    fun chatsPreview(): String = "$CHAT_COUNT× QA Chat: Message 1…$CHAT_COUNT of $CHAT_COUNT <marker>$PREVIEW_STAMP"
+
+    /** What [postTemplate] will post for [sample], for the button label. */
+    fun templatePreview(sample: QaTemplates.Sample): String = "${sample.title}: ${sample.text.replace("{code}", "<6-digit code>")}$PREVIEW_STAMP"
 
     fun clear(marker: String): String {
         manager.cancelAll()
         return "Cleared all test alerts ($marker)"
     }
 
+    /** ` · posted HH:mm:ss`: makes each post's content unique and shows when it was generated. */
+    private fun stamp(): String = " · posted " + clock().format(STAMP_FORMAT)
+
     @SuppressLint("MissingPermission") // Checked via hasPermission() below.
     private fun post(
-        id: Int,
         title: String,
         text: String,
         subText: String? = null,
+        group: String? = null,
+        groupSummary: Boolean = false,
     ): Boolean {
         ensureChannel()
         if (!hasPermission()) return false
@@ -88,8 +146,10 @@ class QaNotifier(private val context: Context) {
                 .setContentText(text)
                 .setAutoCancel(true)
                 .apply { subText?.let { setSubText(it) } }
+                .apply { group?.let { setGroup(it) } }
+                .setGroupSummary(groupSummary)
                 .build()
-        manager.notify(id, notification)
+        manager.notify(nextId.incrementAndGet(), notification)
         return true
     }
 
@@ -99,14 +159,19 @@ class QaNotifier(private val context: Context) {
 
     companion object {
         const val NOT_POSTED = "Not posted: POST_NOTIFICATIONS not granted"
+        const val CUSTOM_EMPTY = "Not posted: enter a title or text"
         const val CHANNEL_ID = "qa_fixture_alerts"
-        const val BANK_ID = 1001
-        const val CONTROL_ID = 1002
-        const val CHAT_ID_BASE = 2000
-        const val TEMPLATE_ID_BASE = 3000
         const val CHAT_COUNT = 5
+        const val GROUPED_TITLE = "QA Group"
         const val DEFAULT_AMOUNT = "42.50"
         const val DEFAULT_CURRENCY = "USD"
         const val DEFAULT_MERCHANT = "Corner Cafe"
+
+        private const val PREVIEW_STAMP = " · posted <time>"
+        private val STAMP_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss")
+
+        // Seeded from the clock so ids stay fresh across process restarts too (a reused id would replace, or update
+        // a snoozed copy of, an earlier fixture notification instead of posting a new one).
+        private val nextId = AtomicInteger((System.currentTimeMillis() / 1000 % 1_000_000).toInt())
     }
 }

@@ -102,6 +102,12 @@ This applies to both `DURATION` and `SCHEDULED` modes. Because the OS re-posts a
 - **WHEN** a `SCHEDULED`-mode match passes through unsnoozed (outside the window, or an invalid/non-future checkpoint)
 - **THEN** no release expectation is recorded for its key
 
+#### Scenario: Grouped message release shows the message
+- **WHEN** a rule snoozes the only child of a group (e.g. a WhatsApp message) until a checkpoint, so Android also snoozes the group summary
+- **AND** at the checkpoint Android re-posts the summary and the child
+- **THEN** the summary is not captured (group summaries never are; see `docs/specs/action-execution/spec.md`) and cannot snooze the group again
+- **AND** the child is recognized as the expected release and left visible
+
 ### Requirement: Throttle mode delivers the first match and opens a window
 The system SHALL support a `THROTTLE` snooze mode configured with a window duration (5m / 10m / 30m / 1h / custom). When a rule with an enabled `THROTTLE`-mode action matches and no prior delivery is recorded for that action+app scope within the window, the match SHALL deliver (post normally) and start a new window timed from that delivery.
 

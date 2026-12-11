@@ -31,6 +31,7 @@ fun StatusBarNotification.toRawData(): RawNotificationData {
             ?: emptyList(),
         subText = extras.getCharSequence(android.app.Notification.EXTRA_SUB_TEXT)?.toString(),
         tickerText = notification.tickerText?.toString(),
+        isGroupSummary = notification.flags and android.app.Notification.FLAG_GROUP_SUMMARY != 0,
     )
 }
 

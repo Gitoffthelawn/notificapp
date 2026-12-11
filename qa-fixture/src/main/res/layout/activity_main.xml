@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:clipToPadding="false">
 
 <LinearLayout
     android:layout_width="match_parent"
@@ -9,54 +11,143 @@
     android:orientation="vertical"
     android:padding="16dp">
 
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="@string/run_marker" />
-
-    <EditText
-        android:id="@+id/marker_input"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:autofillHints="no"
-        android:inputType="textNoSuggestions|textCapCharacters"
-        android:singleLine="true" />
-
-    <Button
-        android:id="@+id/post_bank_alert"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/post_bank_alert" />
-
-    <Button
-        android:id="@+id/send_chat_alerts"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/send_chat_alerts" />
-
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:text="@string/template_samples" />
-
     <LinearLayout
-        android:id="@+id/template_list"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical" />
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/app_name"
+                android:textAppearance="@android:style/TextAppearance.Material.Headline"
+                android:textColor="@color/qa_accent_dark" />
+
+            <TextView
+                style="@style/QaHint"
+                android:text="@string/app_subtitle" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/open_custom"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:backgroundTint="@color/qa_custom"
+            android:contentDescription="@string/post_custom"
+            android:text="@string/open_custom"
+            android:textAllCaps="false"
+            android:textColor="@color/qa_custom_text"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- Run marker and search -->
+    <LinearLayout style="@style/QaCard">
+
+        <TextView
+            style="@style/QaSectionTitle"
+            android:text="@string/run_marker" />
+
+        <EditText
+            android:id="@+id/marker_input"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:autofillHints="no"
+            android:inputType="textNoSuggestions|textCapCharacters"
+            android:singleLine="true" />
+
+        <EditText
+            android:id="@+id/search_input"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:autofillHints="no"
+            android:drawableStart="@android:drawable/ic_menu_search"
+            android:drawablePadding="8dp"
+            android:hint="@string/search_hint"
+            android:imeOptions="actionSearch"
+            android:inputType="text"
+            android:singleLine="true" />
+    </LinearLayout>
+
+    <!-- Quick alerts -->
+    <LinearLayout
+        android:id="@+id/quick_section"
+        style="@style/QaCard">
+
+        <TextView
+            style="@style/QaSectionTitle"
+            android:text="@string/quick_section" />
+
+        <Button
+            android:id="@+id/post_bank_alert"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:backgroundTint="@color/qa_quick"
+            android:text="@string/post_bank_alert" />
+
+        <Button
+            android:id="@+id/send_chat_alerts"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:backgroundTint="@color/qa_quick"
+            android:text="@string/send_chat_alerts" />
+
+        <Button
+            android:id="@+id/post_grouped_message"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:backgroundTint="@color/qa_quick"
+            android:text="@string/post_grouped_message" />
+    </LinearLayout>
+
+    <!-- Rule template samples -->
+    <LinearLayout style="@style/QaCard">
+
+        <TextView
+            style="@style/QaSectionTitle"
+            android:text="@string/template_samples" />
+
+        <TextView
+            style="@style/QaHint"
+            android:layout_marginBottom="4dp"
+            android:text="@string/template_legend" />
+
+        <LinearLayout
+            android:id="@+id/template_list"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+
+        <TextView
+            android:id="@+id/no_match_text"
+            style="@style/QaHint"
+            android:layout_marginTop="8dp"
+            android:text="@string/no_match"
+            android:visibility="gone" />
+    </LinearLayout>
 
     <Button
         android:id="@+id/clear_test_alerts"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="@string/clear_test_alerts" />
+        android:layout_marginTop="16dp"
+        android:backgroundTint="@color/qa_clear"
+        android:text="@string/clear_test_alerts"
+        android:textColor="@color/qa_on_strong" />
 
     <TextView
         android:id="@+id/status_text"
+        style="@style/QaHint"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
+        android:layout_marginTop="12dp"
         android:text="@string/status_idle" />
 
 </LinearLayout>

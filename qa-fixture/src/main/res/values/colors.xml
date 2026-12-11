@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="qa_accent">#5B4BDB</color>
+    <color name="qa_accent_dark">#3F32B5</color>
+    <color name="qa_background">#F4F2FB</color>
+    <color name="qa_card">#FFFFFF</color>
+    <color name="qa_text_secondary">#5F5A73</color>
+    <color name="qa_quick">#E3E0FA</color>
+    <color name="qa_kind_track">#D3EFDF</color>
+    <color name="qa_kind_quiet">#D9E6FB</color>
+    <color name="qa_kind_alert">#FDE2C8</color>
+    <color name="qa_kind_act">#EFDCF7</color>
+    <color name="qa_custom">#FFB300</color>
+    <color name="qa_custom_text">#3B2A00</color>
+    <color name="qa_clear">#D84343</color>
+    <color name="qa_on_strong">#FFFFFF</color>
+</resources>

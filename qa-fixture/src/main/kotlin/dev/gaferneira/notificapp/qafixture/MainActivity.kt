@@ -2,19 +2,32 @@ package dev.gaferneira.notificapp.qafixture
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
 import android.os.Build
 import android.os.Bundle
+import android.text.Editable
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.TextWatcher
+import android.text.style.RelativeSizeSpan
+import android.view.Gravity
+import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import java.util.Random
 
 /**
  * QA fixture screen. Intent extras (all optional Strings) let tests drive it without typing:
- * `marker` (overrides the field), `action` (`post_bank` | `post_chat` | `post_template` | `clear`),
+ * `marker` (overrides the field), `action` (`post_bank` | `post_chat` | `post_grouped` | `post_template` | `post_custom` | `clear`),
+ * for `post_custom`: `title` and `text` (posted as given, plus the post-time stamp),
  * for `post_template`: `template` (an asset file name without `.json`, e.g. `bank-payment-tracker`; see [QaTemplates],
  * the list screen has one button per template),
  * and for `post_bank`: `amount`, `currency`, `merchant`, `variant` (`control` posts a non-bank
@@ -26,6 +39,13 @@ class MainActivity : Activity() {
     private lateinit var statusText: TextView
     private lateinit var notifier: QaNotifier
 
+    /** Every post button with the lowercase text the search box matches against (its name and preview). */
+    private val searchable = mutableListOf<Pair<View, String>>()
+
+    // Last values typed in the custom-notification dialog (kept for this screen's lifetime).
+    private var customTitle = ""
+    private var customText = ""
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
@@ -34,27 +54,37 @@ class MainActivity : Activity() {
         markerInput = findViewById(R.id.marker_input)
         statusText = findViewById(R.id.status_text)
         markerInput.setText(randomMarker())
+        applySystemBarInsets(findViewById(R.id.root))
 
-        findViewById<android.view.View>(R.id.post_bank_alert).setOnClickListener {
-            show(notifier.postBank(marker()))
+        findViewById<Button>(R.id.open_custom).setOnClickListener { showCustomDialog() }
+        findViewById<Button>(R.id.post_bank_alert).apply {
+            describe(getString(R.string.post_bank_alert), notifier.bankPreview())
+            setOnClickListener { show(notifier.postBank(marker())) }
         }
-        findViewById<android.view.View>(R.id.send_chat_alerts).setOnClickListener {
-            show(notifier.postChats(marker()))
+        findViewById<Button>(R.id.send_chat_alerts).apply {
+            describe(getString(R.string.send_chat_alerts), notifier.chatsPreview())
+            setOnClickListener { show(notifier.postChats(marker())) }
+        }
+        findViewById<Button>(R.id.post_grouped_message).apply {
+            describe(getString(R.string.post_grouped_message), notifier.groupedPreview())
+            setOnClickListener { show(notifier.postGrouped(marker())) }
         }
         val templateList = findViewById<LinearLayout>(R.id.template_list)
         QaTemplates.all.forEach { sample ->
             templateList.addView(
                 Button(this).apply {
-                    text = sample.key
+                    describe(sample.key, notifier.templatePreview(sample))
+                    backgroundTintList = ColorStateList.valueOf(getColor(sample.kind.color()))
                     tag = "template_${sample.key}"
-                    isAllCaps = false
                     setOnClickListener { show(notifier.postTemplate(sample.key, marker())) }
                 },
             )
         }
-        findViewById<android.view.View>(R.id.clear_test_alerts).setOnClickListener {
-            show(notifier.clear(marker()))
+        findViewById<Button>(R.id.clear_test_alerts).apply {
+            describe(getString(R.string.clear_test_alerts), getString(R.string.clear_test_alerts_detail))
+            setOnClickListener { show(notifier.clear(marker())) }
         }
+        setUpSearch()
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -88,16 +118,116 @@ class MainActivity : Activity() {
                     )
                 }
             ACTION_POST_CHAT -> show(notifier.postChats(marker()))
+            ACTION_POST_GROUPED -> show(notifier.postGrouped(marker()))
             ACTION_POST_TEMPLATE ->
                 show(notifier.postTemplate(intent.getStringExtra(EXTRA_TEMPLATE).orEmpty(), marker()))
+            ACTION_POST_CUSTOM ->
+                show(
+                    notifier.postCustom(
+                        title = intent.getStringExtra(EXTRA_TITLE).orEmpty(),
+                        text = intent.getStringExtra(EXTRA_TEXT).orEmpty(),
+                        marker = marker(),
+                    ),
+                )
             ACTION_CLEAR -> show(notifier.clear(marker()))
+        }
+    }
+
+    /**
+     * The app targets an SDK that draws edge to edge, so the content would sit under the status and navigation bars;
+     * pad the scrolling root by the system bar, cutout and keyboard insets instead.
+     */
+    private fun applySystemBarInsets(root: View) {
+        val base = root.paddingTop
+        ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime(),
+            )
+            view.setPadding(base + bars.left, base + bars.top, base + bars.right, base + bars.bottom)
+            insets
+        }
+    }
+
+    /**
+     * Dialog with a title and a text field. Post keeps the dialog open when both are blank; the fields keep what was
+     * typed last, so a tester can post the same custom notification again with a fresh stamp.
+     */
+    private fun showCustomDialog() {
+        val form = layoutInflater.inflate(R.layout.dialog_custom, null)
+        val titleInput = form.findViewById<EditText>(R.id.custom_title_input).apply { setText(customTitle) }
+        val textInput = form.findViewById<EditText>(R.id.custom_text_input).apply { setText(customText) }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(R.string.post_custom)
+            .setView(form)
+            .setPositiveButton(R.string.post, null)
+            .setNegativeButton(R.string.cancel, null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                customTitle = titleInput.text.toString()
+                customText = textInput.text.toString()
+                val status = notifier.postCustom(customTitle, customText, marker())
+                show(status)
+                if (status != QaNotifier.CUSTOM_EMPTY) dialog.dismiss()
+            }
+        }
+        dialog.show()
+        titleInput.requestFocus()
+    }
+
+    /** Filters the post buttons as the user types; the quick-alerts card hides when none of its buttons match. */
+    private fun setUpSearch() {
+        val quickSection = findViewById<View>(R.id.quick_section)
+        val quickButtons = listOf(
+            findViewById<View>(R.id.post_bank_alert),
+            findViewById(R.id.send_chat_alerts),
+            findViewById(R.id.post_grouped_message),
+        )
+        val noMatch = findViewById<View>(R.id.no_match_text)
+        findViewById<EditText>(R.id.search_input).addTextChangedListener(
+            object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+
+                override fun afterTextChanged(s: Editable?) {
+                    val query = s?.toString()?.trim()?.lowercase().orEmpty()
+                    searchable.forEach { (view, text) -> view.visibility = if (text.contains(query)) View.VISIBLE else View.GONE }
+                    quickSection.visibility = if (quickButtons.any { it.visibility == View.VISIBLE }) View.VISIBLE else View.GONE
+                    noMatch.visibility = if (searchable.none { it.first.visibility == View.VISIBLE }) View.VISIBLE else View.GONE
+                }
+            },
+        )
+    }
+
+    private fun QaTemplates.Kind.color(): Int = when (this) {
+        QaTemplates.Kind.TRACK -> R.color.qa_kind_track
+        QaTemplates.Kind.QUIET -> R.color.qa_kind_quiet
+        QaTemplates.Kind.ALERT -> R.color.qa_kind_alert
+        QaTemplates.Kind.ACT -> R.color.qa_kind_act
+    }
+
+    /**
+     * Two-line label: [title], then a smaller line with what the button will post. Post buttons (all but Clear)
+     * become searchable by both lines.
+     */
+    private fun Button.describe(title: String, detail: String) {
+        if (id != R.id.clear_test_alerts) searchable += this to "$title $detail".lowercase()
+        isAllCaps = false
+        gravity = Gravity.START or Gravity.CENTER_VERTICAL
+        text = SpannableStringBuilder(title).append('\n').apply {
+            val start = length
+            append(detail)
+            setSpan(RelativeSizeSpan(DETAIL_TEXT_SCALE), start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
     }
 
     private fun marker(): String = markerInput.text.toString().trim().ifEmpty { randomMarker() }
 
+    /** Shows [message] in the status line and as a short toast, so every post is confirmed on screen. */
     private fun show(message: String) {
         statusText.text = message
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
     }
 
     private fun randomMarker(): String {
@@ -106,6 +236,7 @@ class MainActivity : Activity() {
     }
 
     companion object {
+        private const val DETAIL_TEXT_SCALE = 0.8f
         const val EXTRA_MARKER = "marker"
         const val EXTRA_ACTION = "action"
         const val EXTRA_AMOUNT = "amount"
@@ -113,9 +244,13 @@ class MainActivity : Activity() {
         const val EXTRA_MERCHANT = "merchant"
         const val EXTRA_VARIANT = "variant"
         const val EXTRA_TEMPLATE = "template"
+        const val EXTRA_TITLE = "title"
+        const val EXTRA_TEXT = "text"
         const val ACTION_POST_BANK = "post_bank"
         const val ACTION_POST_CHAT = "post_chat"
+        const val ACTION_POST_GROUPED = "post_grouped"
         const val ACTION_POST_TEMPLATE = "post_template"
+        const val ACTION_POST_CUSTOM = "post_custom"
         const val ACTION_CLEAR = "clear"
         const val VARIANT_CONTROL = "control"
         private const val REQUEST_POST_NOTIFICATIONS = 1
