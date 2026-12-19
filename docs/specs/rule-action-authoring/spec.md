@@ -288,6 +288,8 @@ The Read aloud sheet SHALL let the user author a spoken-text template with a chi
 ### Requirement: Copy-to-clipboard configuration sheet
 The Copy to clipboard sheet SHALL let the user choose the "Text to copy" source from a radio list: one option per extraction field of the rule (labelled with the field name), one per built-in token (title, content, app_name, package_name, timestamp, raw_content) and a final "Custom text" option. Choosing a field or built-in SHALL store exactly one `{{field.<id>}}` / `{{<builtin>}}` token as `copy_to_clipboard_template` and hide the text box; choosing "Custom text" SHALL show the placeholder chip row and free-text field. A new action SHALL default to the first field, or to "Custom text" when the rule has no fields. When reopening an action, a template that is exactly one token matching a known field or built-in SHALL open as that source; any other template, including a lone token whose field no longer exists, SHALL open as "Custom text" with the raw template. The confirm button SHALL be disabled while the resulting template is blank. Everything SHALL be committed only on confirm.
 
+Switching from a field or built-in to Custom text SHALL show an empty draft unless the user already has a custom draft in the sheet, in which case it SHALL be retained, including when it was cleared.
+
 #### Scenario: Confirm disabled for a blank template
 - **GIVEN** the Copy to clipboard sheet with "Custom text" selected and an empty text field
 - **THEN** the confirm button is disabled

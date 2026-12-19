@@ -92,10 +92,6 @@ fun CopyToClipboardBottomSheet(
             source = source,
             ruleFields = ruleFields,
             onSelect = { selected ->
-                if (selected is ClipboardSource.Custom && customValue.text.isEmpty()) {
-                    val seed = source.toTemplate()
-                    customValue = TextFieldValue(text = seed, selection = TextRange(seed.length))
-                }
                 source = selected
             },
         )
