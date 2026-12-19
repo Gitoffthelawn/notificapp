@@ -27,7 +27,10 @@ The checks live in `app/src/androidTest/kotlin/dev/gaferneira/notificapp/e2e/`. 
 ```bash
 ANDROID_SERIAL=emulator-5554 scripts/qa-e2e.sh                                # all checks
 ANDROID_SERIAL=emulator-5554 scripts/qa-e2e.sh DismissWithEvidenceE2ETest     # one class
+ANDROID_SERIAL=emulator-5554 scripts/qa-e2e.sh --repeat 3 AlarmStartStopE2ETest  # a new or changed check
 ```
+
+Each run starts from the home screen with the shade closed and saves its instrument output, logcat and failure screenshots/UI dumps under `build/e2e/<timestamp>/run-<n>/`. A run counts as failed when a test fails **or** its cleanup failed, since a leftover `QA E2E` rule or notification leaks into the next run. Run a new or changed check three times in a row before calling it stable; one pass proves little for UI Automator flows.
 
 The script installs the debug app, its test APK and the fixture, then runs the tests with `am instrument`. It avoids `connectedAndroidTest`, which uninstalls the app and its data afterwards. The tests grant notification access and posting permission through shell commands, select the fixture in the app picker, and only create or delete rules whose names start with `QA E2E`. Before and after each test they also delete, through the Inbox and each notification's detail screen, every fixture notification carrying a `QA-E2E-XXXXXX` marker. Clearing the Inbox filters removes the dismissible "Since" and app chips and then selects the "All" status chip. The app removes a notification together with its rule executions and extracted values, so a run leaves no `QA E2E` history in Insights or the Data browser. Notifications from other apps are never deleted. On failure they save a screenshot and UI dump to the app's external files directory under `e2e-failures/`.
 
@@ -71,5 +74,17 @@ Fixtures must be deterministic: no `System.currentTimeMillis()` or other wall-cl
 7. **Send webhook.** Receive a marker-bearing POST at an emulator-local HTTP listener and verify that the notification details say **Accepted for delivery**. The test removes its own webhook and uses an ephemeral port.
 
 Settings navigation (hub, Data & storage, About, licenses, theme sheet) is no longer an end-to-end check: it needs no second app or system UI, so it is covered by the Compose UI tests (`SettingsScreenContentTest` and siblings) and the Settings hub screenshot test (`ShotSettingsHubFitsPixel7`, proving the About row fits without scrolling). The rule check is folded into check 2 because both share the same setup.
+
+## Writing reliable checks
+
+These came from debugging real flaky runs; follow them in new checks.
+
+- **Tap what is clickable.** In the notification shade, a synthetic click on a notification's title text never fires its content intent; tap the enclosing `com.android.systemui:id/expandableNotificationRow` (see `AlarmStartStopE2ETest.openAlarmNotification`).
+- **Re-tap until the next screen shows.** A tap on a screen that is still settling (a tab switch, a details screen opening) can be swallowed. Use `E2eUi.clickUntil { find target } expected`, not `click` followed by `require`.
+- **Look the object up again when it went stale.** Retrying `click()` on a `UiObject2` that threw `StaleObjectException` fails every time; put the lookup *inside* `retryOnStale { }`.
+- **Leave failure state visible.** Helpers must not tidy up (press Home, close the shade) when the check throws; `E2eRule` saves the screenshot first and then closes the shade before cleanup.
+- **Prove the app side by hand when a tap does nothing.** Before changing app code, trigger the state and tap manually; if the app reacts, the problem is the test's interaction, not the app.
+- **Read the platform log around the step.** `ActivityTaskManager: START u0 ...` in `logcat.txt` tells whether a tap launched an activity at all.
+- `am start` printing *"Activity not started, its current task has been brought to the front"* for the fixture is harmless: the fixture is `singleTop` and still receives the command (`QaFixture` logs `Command ... success=true`).
 
 Wait for observable state with a bounded timeout rather than fixed sleeps. Clear fixture notifications and isolate test rules and data between runs. On failures, keep screenshots or targeted logs from the synthetic-only environment. Use the same fixture for the synthetic notifications in the [manual release checklist](manual-qa.md).

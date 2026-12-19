@@ -44,6 +44,7 @@ internal class E2eRule : TestRule {
                 saveScreenshot(description)
                 throw t
             } finally {
+                device.pressHome() // closes a shade a failed check left open, so cleanup can reach the app
                 runCatching { resetState() }.onFailure { Log.w(QaFixture.TAG, "Cleanup failed", it) }
                 device.pressHome()
             }

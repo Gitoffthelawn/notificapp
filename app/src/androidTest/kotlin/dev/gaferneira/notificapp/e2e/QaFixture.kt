@@ -89,15 +89,16 @@ internal class QaFixture(private val instrumentation: Instrumentation, private v
         device.waitForIdle()
     }
 
-    /** Opens the shade, runs [block], then closes it again (also when [block] throws). */
+    /**
+     * Opens the shade, runs [block], then closes it again. When [block] throws, the shade stays open so
+     * [E2eRule]'s failure screenshot shows what the check saw; the rule closes it before cleaning up.
+     */
     fun <T> inShade(block: () -> T): T {
         check(device.openNotification()) { "Could not open the notification shade" }
         ui.require(By.res("com.android.systemui", "notification_stack_scroller"), "notification shade")
-        try {
-            return block()
-        } finally {
-            device.pressHome()
-        }
+        val result = block()
+        device.pressHome()
+        return result
     }
 
     companion object {
