@@ -4,9 +4,12 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.core.app.NotificationCompat
+import androidx.core.app.RemoteInput
 import androidx.core.content.ContextCompat
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -25,6 +28,8 @@ import java.util.concurrent.atomic.AtomicInteger
  *   (defaults: currency `USD`, amount `42.50`, merchant `Corner Cafe`).
  * - Control:       title `QA Weather`, text `Sunny tomorrow <marker><stamp>`.
  * - Chat alerts:   five notifications, title `QA Chat`, text `Message <n> of 5 <marker><stamp>` (n = 1..5).
+ * - Reply:        title `QA Messenger`, text `Can you reply? <marker><stamp>`, a `Reply` action with a RemoteInput; status
+ *   `Posted reply-able message: <text>`. [ReplyReceiver] handles the reply (see there).
  * - Template:     title and text from [QaTemplates] (one per bundled rule template; a `{code}` placeholder becomes a
  *   fresh random 6-digit code per post) followed by `<stamp>`, sub text `<marker>`;
  *   status `Posted template <key> (<marker>)<stamp>`.
@@ -76,13 +81,39 @@ class QaNotifier(
      * Posts one message the way WhatsApp does: a grouped child, then a group summary with the same title and text,
      * both in group `qa_group_<marker>`. Status `Posted grouped message: <text>`.
      */
-    fun postGrouped(marker: String): String {
-        val text = "Grouped message $marker${stamp()}"
+    fun postGrouped(marker: String, title: String = GROUPED_TITLE, body: String = "Grouped message"): String {
+        val text = "$body $marker${stamp()}"
         val group = "qa_group_$marker"
-        if (!post(GROUPED_TITLE, text, group = group)) return NOT_POSTED
-        if (!post(GROUPED_TITLE, text, group = group, groupSummary = true)) return NOT_POSTED
+        val childId = nextId.incrementAndGet()
+        val summaryId = nextId.incrementAndGet()
+        if (!post(title, text, group = group, notificationId = childId)) return NOT_POSTED
+        if (!post(title, text, group = group, groupSummary = true, notificationId = summaryId)) return NOT_POSTED
+        android.util.Log.i("QaFixture", "Grouped $marker child=$childId summary=$summaryId")
         return "Posted grouped message: $text"
     }
+
+    /** Posts a message with a `Reply` RemoteInput action (what Notificapp's Send reply action needs), handled by [ReplyReceiver]. */
+    fun postReply(marker: String): String {
+        val text = "Can you reply? $marker${stamp()}"
+        if (!post(REPLY_TITLE, text, replyMarker = marker)) return NOT_POSTED
+        return "Posted reply-able message: $text"
+    }
+
+    /** Updates notification [id] to `Replied: <text>`, like real messaging apps, which also stops the RemoteInput spinner. */
+    @SuppressLint("MissingPermission") // The notification being updated was posted with the permission.
+    fun showReplied(id: Int, text: String) {
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentTitle(REPLY_TITLE)
+            .setContentText("Replied: $text")
+            .setOnlyAlertOnce(true)
+            .setAutoCancel(true)
+            .build()
+        manager.notify(id, notification)
+    }
+
+    /** What [postReply] will post, for the button label. */
+    fun replyPreview(): String = "$REPLY_TITLE: Can you reply? <marker>$PREVIEW_STAMP (with a Reply action)"
 
     fun postTemplate(
         key: String,
@@ -136,9 +167,12 @@ class QaNotifier(
         subText: String? = null,
         group: String? = null,
         groupSummary: Boolean = false,
+        replyMarker: String? = null,
+        notificationId: Int? = null,
     ): Boolean {
         ensureChannel()
         if (!hasPermission()) return false
+        val id = notificationId ?: nextId.incrementAndGet()
         val notification =
             NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(android.R.drawable.ic_dialog_info)
@@ -148,9 +182,27 @@ class QaNotifier(
                 .apply { subText?.let { setSubText(it) } }
                 .apply { group?.let { setGroup(it) } }
                 .setGroupSummary(groupSummary)
+                .apply { replyMarker?.let { addAction(replyAction(id, it)) } }
                 .build()
-        manager.notify(nextId.incrementAndGet(), notification)
+        manager.notify(id, notification)
         return true
+    }
+
+    /** `Reply` action: a RemoteInput delivered to [ReplyReceiver] through a mutable PendingIntent (the system fills in the text). */
+    private fun replyAction(id: Int, marker: String): NotificationCompat.Action {
+        val intent = Intent(context, ReplyReceiver::class.java)
+            .putExtra(ReplyReceiver.EXTRA_ID, id)
+            .putExtra(ReplyReceiver.EXTRA_MARKER, marker)
+        val pending = PendingIntent.getBroadcast(
+            context,
+            id,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
+        )
+        val input = RemoteInput.Builder(ReplyReceiver.KEY_TEXT).setLabel("Reply").build()
+        return NotificationCompat.Action.Builder(android.R.drawable.ic_menu_send, "Reply", pending)
+            .addRemoteInput(input)
+            .build()
     }
 
     private fun hasPermission(): Boolean = android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU ||
@@ -163,6 +215,7 @@ class QaNotifier(
         const val CHANNEL_ID = "qa_fixture_alerts"
         const val CHAT_COUNT = 5
         const val GROUPED_TITLE = "QA Group"
+        const val REPLY_TITLE = "QA Messenger"
         const val DEFAULT_AMOUNT = "42.50"
         const val DEFAULT_CURRENCY = "USD"
         const val DEFAULT_MERCHANT = "Corner Cafe"

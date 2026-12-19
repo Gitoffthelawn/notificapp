@@ -42,9 +42,8 @@ internal class QaFixture(private val instrumentation: Instrumentation, private v
 
     fun postBank(marker: String, amount: String? = null, currency: String? = null, merchant: String? = null) {
         drive(
+            "post_bank",
             marker,
-            "action" to "post_bank",
-            "marker" to marker,
             "amount" to amount,
             "currency" to currency,
             "merchant" to merchant,
@@ -52,28 +51,41 @@ internal class QaFixture(private val instrumentation: Instrumentation, private v
     }
 
     fun postControl(marker: String) {
-        drive(marker, "action" to "post_bank", "variant" to "control", "marker" to marker)
+        drive("post_bank", marker, "variant" to "control")
+    }
+
+    fun postReply(marker: String) {
+        drive("post_reply", marker)
+    }
+
+    fun postCustom(marker: String, title: String, text: String) {
+        drive("post_custom", marker, "title" to title, "text" to "$text $marker")
+    }
+
+    fun postGrouped(marker: String) {
+        drive("post_grouped", marker, "title" to "E2E grouped alert", "text" to "E2E grouped message")
     }
 
     fun clearNotifications() {
-        val nonce = newMarker("CLR")
-        drive(nonce, "action" to "clear", "marker" to nonce)
+        drive("clear", newMarker("CLR"))
     }
 
     /**
-     * Starts the fixture's launcher activity with String [extras] (nulls skipped) and waits until its status line
-     * contains [expectedStatus].
+     * Wait for the marker-specific command result even if the status line is off screen.
      */
-    private fun drive(expectedStatus: String, vararg extras: Pair<String, String?>) {
+    private fun drive(action: String, marker: String, vararg extras: Pair<String, String?>) {
         val intent = Intent().setClassName(FIXTURE_PACKAGE, "$FIXTURE_PACKAGE.MainActivity")
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            .putExtra("action", action)
+            .putExtra("marker", marker)
         extras.forEach { (key, value) -> if (value != null) intent.putExtra(key, value) }
         instrumentation.context.startActivity(intent)
-        // The fixture posts from onCreate/onNewIntent and reports in status_text; wait for it as the posted signal.
-        ui.require(
-            By.res(FIXTURE_PACKAGE, "status_text").textContains(expectedStatus),
-            "fixture status mentioning '$expectedStatus'",
-        )
+        val statusPrefix = "Command $action ($marker) success="
+        ui.poll("fixture to finish $action for $marker") {
+            val status = shell("logcat -d -s -v raw QaFixture:I").lineSequence().firstOrNull { it.startsWith(statusPrefix) }
+            if (status != null) check(status == "${statusPrefix}true") { "Fixture failed to $action for $marker" }
+            status != null
+        }
         device.waitForIdle()
     }
 
@@ -94,8 +106,9 @@ internal class QaFixture(private val instrumentation: Instrumentation, private v
         const val FIXTURE_LABEL = "Notificapp QA Fixture"
         const val APP_PACKAGE = "dev.gaferneira.notificapp"
         const val LISTENER_CLASS = "dev.gaferneira.notificapp.features.notification.NotificappListenerService"
+        const val MARKER_PREFIX = "QA-E2E"
 
-        fun newMarker(prefix: String = "QA"): String = "$prefix-" + java.util.UUID.randomUUID().toString().take(MARKER_LENGTH).uppercase()
+        fun newMarker(prefix: String = MARKER_PREFIX): String = "$prefix-" + java.util.UUID.randomUUID().toString().take(MARKER_LENGTH).uppercase()
 
         private const val MARKER_LENGTH = 6
     }

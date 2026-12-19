@@ -2,12 +2,15 @@ package dev.gaferneira.notificapp.e2e
 
 import android.app.Instrumentation
 import android.content.Intent
+import android.os.Bundle
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.annotation.StringRes
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import dev.gaferneira.notificapp.R
+import org.junit.AssumptionViolatedException
 import java.util.regex.Pattern
 
 /** Drives Notificapp's real UI (via accessibility text resolved from string resources) for the E2E flows. */
@@ -16,19 +19,33 @@ internal class NotificappRobot(
     private val device: UiDevice,
     private val ui: E2eUi,
 ) {
+    private var openedTestEditor = false
 
     /**
-     * Launches Notificapp on a fresh task and gets it to the main tabs, from whatever state it is in:
-     * completes onboarding (get started, notification access already granted by shell provisioning) and the
-     * first-run app picker when they show.
+     * Resumes the current task and returns to the main tabs. A pre-existing editor is left open so
+     * the test cannot discard a user's draft.
      */
     fun launch() {
         val intent = Intent().setClassName(QaFixture.APP_PACKAGE, "${QaFixture.APP_PACKAGE}.MainActivity")
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         instrumentation.context.startActivity(intent)
+        ui.require(By.pkg(QaFixture.APP_PACKAGE), "Notificapp to come to the foreground")
         ui.poll("Notificapp to reach its main tabs", ONBOARDING_TIMEOUT_MS) {
             when {
-                ui.has(By.text(ui.str(R.string.nav_home))) && ui.has(By.text(ui.str(R.string.settings_title))) -> true
+                ui.has(ui.text(R.string.rule_editor_discard_title)) -> {
+                    preserveExistingEditor()
+                    ui.click(ui.text(R.string.rule_editor_discard_confirm), "discard this run's test draft")
+                    openedTestEditor = false
+                    false
+                }
+                isRuleEditorScreen() -> {
+                    preserveExistingEditor()
+                    backWithinApp()
+                }
+                ui.has(ui.text(R.string.nav_home)) && ui.has(ui.text(R.string.settings_title)) -> {
+                    openedTestEditor = false
+                    true
+                }
                 ui.has(ui.text(R.string.onboarding_get_started)) -> {
                     ui.find(ui.text(R.string.onboarding_get_started))?.click()
                     false
@@ -37,9 +54,31 @@ internal class NotificappRobot(
                     selectFixtureInPicker()
                     false
                 }
+                openedTestEditor || isTestNavigationScreen() -> backWithinApp()
                 else -> false
             }
         }
+    }
+
+    private fun preserveExistingEditor() {
+        if (!openedTestEditor) throw AssumptionViolatedException("Notificapp already has a rule editor open. Its draft was preserved.")
+    }
+
+    private fun isRuleEditorScreen(): Boolean = !isTestNavigationScreen() &&
+        (ui.has(ui.text(R.string.rule_editor_title_new)) || ui.has(ui.text(R.string.rule_editor_title_edit)))
+
+    private fun isTestNavigationScreen(): Boolean = listOf(
+        R.string.inbox_title,
+        R.string.notification_detail_title,
+        R.string.notification_detail_menu_delete,
+        R.string.rule_trace_title,
+        R.string.data_title,
+    ).any { ui.has(ui.text(it)) }
+
+    private fun backWithinApp(): Boolean {
+        device.pressBack()
+        device.waitForIdle()
+        return false
     }
 
     /** Makes sure "Notificapp QA Fixture" is a monitored app, choosing it in the real app picker. Idempotent. */
@@ -100,15 +139,22 @@ internal class NotificappRobot(
     /** Insights tab, then the "Captured" stat: the Inbox. */
     fun openInbox() {
         openTab(R.string.insights_title)
-        ui.click(statCell(R.string.insights_tile_captured), "Captured stat", E2eUi.CAPTURE_TIMEOUT_MS)
-        ui.require(ui.text(R.string.inbox_title), "Inbox screen")
+        // A tap while the tab is still settling is swallowed, so re-tap until the Inbox shows.
+        ui.clickUntil(
+            { ui.require(statCell(R.string.insights_tile_captured), "Captured stat", E2eUi.CAPTURE_TIMEOUT_MS) },
+            ui.text(R.string.inbox_title),
+            "the Inbox screen",
+        )
     }
 
     /** Insights tab, then the "Values" stat: the Data tab. */
     fun openDataBrowser() {
         openTab(R.string.insights_title)
-        ui.click(statCell(R.string.insights_tile_values_extracted), "Values stat", E2eUi.CAPTURE_TIMEOUT_MS)
-        ui.require(ui.text(R.string.data_title), "Extracted data screen")
+        ui.clickUntil(
+            { ui.require(statCell(R.string.insights_tile_values_extracted), "Values stat", E2eUi.CAPTURE_TIMEOUT_MS) },
+            ui.text(R.string.data_title),
+            "the Extracted data screen",
+        )
     }
 
     /**
@@ -152,6 +198,7 @@ internal class NotificappRobot(
 
     /** From the Inbox, waits for the captured notification carrying [marker] (expanding its run) and opens its detail screen. */
     fun openNotificationDetail(marker: String) {
+        searchInbox(marker.replace('-', ' '))
         val entry = By.textContains(marker)
         ui.waitForAny("the inbox entry or run for $marker", entry, collapsedRunSelector(), timeoutMs = E2eUi.CAPTURE_TIMEOUT_MS)
         ui.retryOnStale {
@@ -170,8 +217,9 @@ internal class NotificappRobot(
      */
     private fun clickCreateRule() {
         val button = ui.text(R.string.notification_detail_create_rule_from_notification)
-        if (device.findObjects(button).isNotEmpty()) {
-            ui.click(button, "'Create rule from this notification' button")
+        val create = ui.find(button, MENU_TIMEOUT_MS) ?: ui.scrollToOrNull(button, maxSwipes = 2)
+        if (create != null) {
+            ui.retryOnStale { ui.require(button, "'Create rule from this notification' button").click() }
             return
         }
         openDetailOverflowMenu()
@@ -184,11 +232,24 @@ internal class NotificappRobot(
      * Opens the guided editor from a notification detail screen and advances to its Do step. The editor starts on
      * When with the app, a condition and (when the notification has values) an Extract data action prefilled.
      */
-    fun startRuleFromNotification() {
+    fun startRuleFromNotification(addTextCondition: String? = null) {
         clickCreateRule()
         ui.require(ui.text(R.string.rule_editor_action_next), "the guided editor's When step (Next button)")
+        openedTestEditor = true
+        if (addTextCondition != null) addTextCondition(addTextCondition)
         ui.click(ui.text(R.string.rule_editor_action_next), "Next to the Do step")
         ui.scrollTo(ui.text(R.string.rule_editor_add_action), "the Do step (Add action button)")
+    }
+
+    private fun addTextCondition(value: String) {
+        ui.scrollTo(ui.text(R.string.rule_editor_add_condition), "Add condition").click()
+        val title = ui.text(R.string.matching_logic_title_add)
+        ui.require(title, "the condition sheet")
+        val valueField = By.clazz("android.widget.EditText").hasDescendant(ui.text(R.string.matching_logic_value_label))
+        ui.scrollTo(valueField, "the condition value").text = value
+        ui.require(By.text(value), "the entered condition value")
+        ui.click(ui.text(R.string.rule_editor_action_add), "save the condition")
+        ui.waitGone(title, "the condition sheet")
     }
 
     /** Adds the action [labelRes] from the editor's action picker; the config sheet (if any) is left to the caller. */
@@ -199,6 +260,40 @@ internal class NotificappRobot(
             description = "the action picker",
         )
         ui.click(ui.text(labelRes), "action '${ui.str(labelRes)}' in the picker")
+    }
+
+    /** Configures a duration snooze at the slider's one-minute minimum. */
+    fun configureOneMinuteSnooze() {
+        pickAction(R.string.action_type_snooze_label)
+        ui.scrollTo(ui.text(R.string.rule_editor_custom), "custom snooze duration").click()
+        ui.scrollTo(By.clazz(SLIDER_CLASS), "snooze duration slider")
+        val slider = checkNotNull(findSlider(instrumentation.uiAutomation.rootInActiveWindow))
+        val arguments = Bundle().apply { putFloat(AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE, 1f) }
+        check(slider.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.id, arguments)) {
+            "The snooze slider did not accept a one-minute duration"
+        }
+        ui.poll("snooze slider to report one minute") {
+            findSlider(instrumentation.uiAutomation.rootInActiveWindow)?.rangeInfo?.current == 1f
+        }
+        ui.click(ui.text(R.string.rule_editor_action_add_action), "confirm snooze action")
+    }
+
+    private fun findSlider(node: AccessibilityNodeInfo?): AccessibilityNodeInfo? = when {
+        node == null -> null
+        node.className == SLIDER_CLASS -> node
+        else -> (0 until node.childCount).firstNotNullOfOrNull { findSlider(node.getChild(it)) }
+    }
+
+    /** Count captured entries for this marker, expanding same-app runs first. */
+    fun countInboxEntries(marker: String): Int {
+        searchInbox(marker.replace('-', ' '))
+        ui.waitForAny("the inbox entry or run for $marker", By.textContains(marker), collapsedRunSelector())
+        findInboxEntry(By.textContains(marker))
+        return device.findObjects(By.textContains(marker)).size
+    }
+
+    private fun searchInbox(query: String) {
+        ui.require(By.clazz("android.widget.EditText"), "the Inbox search field").text = query
     }
 
     /**
@@ -248,6 +343,7 @@ internal class NotificappRobot(
         ui.editTexts().first().text = name
         ui.click(ui.text(R.string.rule_editor_action_save), "Save rule")
         ui.waitGone(ui.text(R.string.rule_editor_field_name), "the rule editor")
+        openedTestEditor = false
     }
 
     /**
@@ -267,7 +363,12 @@ internal class NotificappRobot(
             val name = rule.text
             rule.click()
             ui.require(By.desc(ui.str(R.string.rule_details_more_options)), "rule details screen")
-            ui.click(By.desc(ui.str(R.string.rule_details_more_options)), "rule details menu")
+            // The menu tap can be swallowed while the details screen settles; re-tap until Delete shows.
+            ui.clickUntil(
+                { ui.require(By.desc(ui.str(R.string.rule_details_more_options)), "rule details menu") },
+                ui.text(R.string.rule_details_delete),
+                "Delete in the rule menu",
+            )
             ui.click(ui.text(R.string.rule_details_delete), "Delete in the rule menu")
             ui.require(ui.text(R.string.rule_details_delete_title), "the delete confirmation")
             ui.bottomMost(ui.text(R.string.rule_details_delete), "Delete in the confirmation dialog").click()
@@ -290,6 +391,7 @@ internal class NotificappRobot(
         var deleted = 0
         openInbox()
         clearInboxFilters()
+        searchInbox(QaFixture.MARKER_PREFIX.replace('-', ' '))
         awaitInboxLoaded()
         while (deleted < MAX_NOTIFICATION_DELETIONS) {
             val entry = findInboxEntry(By.text(MARKER_PATTERN)) ?: break
@@ -323,12 +425,13 @@ internal class NotificappRobot(
         ).map(ui::str).toSet()
         val checkedChip = By.checkable(true).checked(true).hasChild(By.clazz("android.widget.TextView"))
         repeat(MAX_FILTER_CHIPS) {
-            val category = ui.retryOnStale {
+            // Find and click in one retry: a stale chip must be looked up again, not clicked again.
+            val clicked = ui.retryOnStale {
                 device.findObjects(checkedChip).firstOrNull { chip ->
                     chip.findObject(By.clazz("android.widget.TextView"))?.text?.let { it !in statusLabels } == true
-                }
-            } ?: return
-            ui.retryOnStale { category.click() }
+                }?.click() != null
+            }
+            if (!clicked) return
             device.waitForIdle()
         }
     }
@@ -407,10 +510,11 @@ internal class NotificappRobot(
 
     companion object {
         private const val ONBOARDING_TIMEOUT_MS = 60_000L
+        private const val SLIDER_CLASS = "android.widget.SeekBar"
         const val RULE_NAME_PREFIX = "QA E2E"
 
-        /** Markers from [QaFixture.newMarker] ("QA-" plus six hex digits), also in the fixture's control variant. */
-        private val MARKER_PATTERN: Pattern = Pattern.compile(".*\\bQA-[0-9A-F]{6}\\b.*")
+        /** Match E2E posts and leave manually posted fixture data alone. */
+        private val MARKER_PATTERN: Pattern = Pattern.compile(".*\\b${QaFixture.MARKER_PREFIX}-[0-9A-F]{6}\\b.*")
         private const val MAX_NOTIFICATION_DELETIONS = 500
         private const val MAX_FILTER_CHIPS = 5
         private const val MAX_RUN_EXPANSIONS = 40

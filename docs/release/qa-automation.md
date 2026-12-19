@@ -1,6 +1,6 @@
 # Android QA automation plan
 
-**Status: first slice implemented.** The notification fixture ([`qa-fixture/`](../../qa-fixture/README.md)) and the two end-to-end checks below run on a local emulator. The Gradle-managed emulator and CI job are not set up yet. See [manual QA](manual-qa.md) for the current release checklist.
+The [notification fixture](../../qa-fixture/README.md) and end-to-end checks below run against a local emulator. See [manual QA](manual-qa.md) for the release checklist.
 
 ## Use a real notification fixture
 
@@ -25,13 +25,15 @@ Prefer the native test stack over adding Maestro as the main suite: the repo alr
 The checks live in `app/src/androidTest/kotlin/dev/gaferneira/notificapp/e2e/`. Run them against an emulator, not a personal phone:
 
 ```bash
-ANDROID_SERIAL=emulator-5554 scripts/qa-e2e.sh                                # both checks
+ANDROID_SERIAL=emulator-5554 scripts/qa-e2e.sh                                # all checks
 ANDROID_SERIAL=emulator-5554 scripts/qa-e2e.sh DismissWithEvidenceE2ETest     # one class
 ```
 
-The script installs the debug app, its test APK and the fixture, then runs the tests with `am instrument`. It avoids `connectedAndroidTest`, which uninstalls the app and its data afterwards. The tests grant notification access and posting permission through shell commands, select the fixture in the app picker, and only create or delete rules whose names start with `QA E2E`. Before and after each test they also delete, through the Inbox and each notification's detail screen, every fixture notification carrying a `QA-XXXXXX` marker. Clearing the Inbox filters removes the dismissible "Since" and app chips and then selects the "All" status chip. The app removes a notification together with its rule executions and extracted values, so a run leaves no `QA E2E` history in Insights or the Data browser. Notifications from other apps are never deleted. On failure they save a screenshot and UI dump to the app's external files directory under `e2e-failures/`.
+The script installs the debug app, its test APK and the fixture, then runs the tests with `am instrument`. It avoids `connectedAndroidTest`, which uninstalls the app and its data afterwards. The tests grant notification access and posting permission through shell commands, select the fixture in the app picker, and only create or delete rules whose names start with `QA E2E`. Before and after each test they also delete, through the Inbox and each notification's detail screen, every fixture notification carrying a `QA-E2E-XXXXXX` marker. Clearing the Inbox filters removes the dismissible "Since" and app chips and then selects the "All" status chip. The app removes a notification together with its rule executions and extracted values, so a run leaves no `QA E2E` history in Insights or the Data browser. Notifications from other apps are never deleted. On failure they save a screenshot and UI dump to the app's external files directory under `e2e-failures/`.
 
 Other rules on the device that match the fixture's alerts still run. The assertions are isolated by unique rule names and markers, but an "all apps" rule with an audible action will fire during the run.
+
+The E2E runner skips the test if it finds an existing rule editor. Leave any draft you encounter during manual QA open and report it. Use [the fixture script](../../qa-fixture/README.md#intent-extras) with an explicit device serial for synthetic text. After moving a slider, find the sheet's confirmation button again by its displayed label before tapping.
 
 ## Compose preview screenshot tests
 
@@ -62,6 +64,9 @@ Fixtures must be deterministic: no `System.currentTimeMillis()` or other wall-cl
 
 1. **Bank notification to typed record.** Post a synthetic alert and find it in Inbox. Create an extraction rule from that notification. Post a second alert with a unique marker and assert that the Data tab shows its typed amount, currency, and merchant. The currency is part of the typed amount value (for example `EUR 17.25`), not a separate field.
 2. **Dismiss with evidence, then rule check.** Create a Dismiss rule from a bank alert, then post a matching alert and a non-matching control with distinct markers. Verify that only the matching alert is absent from the shade, and that Notificapp records its dismiss outcome: the notification detail's summary shows the merged `Dismiss, Succeeded` chip, and the QA rule's "Rules that ran" row opens a trace whose Actions step shows what was recorded. Check the control remains visible so a notification-permission or posting failure can't make the test pass. Then open the control in the Inbox and the QA rule from its "Rules that didn't run" row (the rule covers the fixture app, so it is listed with its reason). Assert the rule check screen says it stopped at Conditions, names the rule and app in the subtitle, and that the failing condition shows what the notification had (`Saw: "QA Weather"`).
+3. **Duration snooze.** Follow the matching notification key through a one-minute Android snooze and release. Verify that it stays active, the control remains visible, and the Inbox shows one recorded execution.
+4. **Grouped snooze.** Track the fixture's distinct child and summary keys. Verify that both reappear and stay active and that the Inbox captures only the child.
+6. **Send reply.** Check the fixture receipt and Android notification update for the exact reply. Verify the recorded outcomes for a notification with direct reply, a matching notification without it, and the updated reply text.
 
 Settings navigation (hub, Data & storage, About, licenses, theme sheet) is no longer an end-to-end check: it needs no second app or system UI, so it is covered by the Compose UI tests (`SettingsScreenContentTest` and siblings) and the Settings hub screenshot test (`ShotSettingsHubFitsPixel7`, proving the About row fits without scrolling). The rule check is folded into check 2 because both share the same setup.
 

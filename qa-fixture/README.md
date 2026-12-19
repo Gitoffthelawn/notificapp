@@ -21,7 +21,7 @@ adb shell pm grant dev.gaferneira.notificapp.qafixture android.permission.POST_N
   `custom_text_input`) and **Post** / **Cancel**. Post stays open while both fields are blank; the fields keep the
   last values typed.
 - **Quick alerts**: **Post bank alert** (`post_bank_alert`), **Send five chat alerts** (`send_chat_alerts`) and
-  **Post grouped message** (`post_grouped_message`).
+  **Post grouped message** (`post_grouped_message`) and **Post reply-able message** (`post_reply_message`).
 - **Rule template samples**: one button per template (tag `template_<key>`), coloured by what the template mainly does
   (green tracks data, blue quiets, orange alerts, purple acts).
 - **Clear test alerts** (`clear_test_alerts`, red) and the status line (`status_text`, also shown as a short toast).
@@ -35,16 +35,20 @@ All String extras on the launcher activity (handled in `onCreate` and `onNewInte
 | Extra | Meaning |
 | --- | --- |
 | `marker` | Overrides the run marker |
-| `action` | `post_bank`, `post_chat`, `post_grouped`, `post_template`, `post_custom`, or `clear` |
-| `title`, `text` | With `post_custom`: the notification title and text (at least one non-blank) |
+| `action` | `post_bank`, `post_chat`, `post_grouped`, `post_reply`, `post_template`, `post_custom`, or `clear` |
+| `title`, `text` | With `post_custom`: the notification title and text (at least one non-blank). With `post_grouped`: optional overrides for both children and summary to isolate a test rule. |
 | `template` | With `post_template`: a bundled template asset name without `.json` (`bank-payment-tracker`, `package-delivery-tracker`, ...; all 15 listed in `QaTemplates.kt`) |
 | `amount`, `currency`, `merchant` | Bank alert fields (defaults `42.50`, `USD`, `Corner Cafe`) |
 | `variant` | With `post_bank`: `control` posts a non-bank notification instead |
 
+Run from the repository root with the serial shown by `adb devices`. The script sends each value as one Android intent extra, including values with spaces or apostrophes.
+
 ```bash
-adb shell am start -n dev.gaferneira.notificapp.qafixture/.MainActivity \
-  --es action post_bank --es marker QA-TEST1 --es amount 42.50 --es currency USD --es merchant "Corner Cafe"
+scripts/qa-fixture.sh emulator-5554 post_bank marker QA-TEST1 amount 42.50 currency USD merchant "Corner Cafe"
+scripts/qa-fixture.sh emulator-5554 post_custom marker QA-TEST2 title "QA bank" text "Today's two words"
 ```
+
+Template posts log the template key, marker, and whether a button or intent triggered them under the `QaFixture` logcat tag. Use the same device serial when reading the log.
 
 ## Notification formats
 
@@ -60,7 +64,12 @@ Two taps within the same second still produce identical text.
 - Chat: five notifications, title `QA Chat`, text `Message <n> of 5 <marker><stamp>`; status `Posted 5 chat alerts (<marker>)<stamp>`
 - Grouped (`post_grouped`): one message posted the way WhatsApp does: a grouped child, then a group summary (group
   `qa_group_<marker>`), both titled `QA Group` with text `Grouped message <marker><stamp>`. Use it to test how rules
-  treat group summaries (Android snoozes a summary together with its only child).
+  treat group summaries (Android snoozes a summary together with its only child). The fixture logs the child and summary IDs with the run marker under `QaFixture`.
+- Reply (`post_reply`): title `QA Messenger`, text `Can you reply? <marker><stamp>`, with a `Reply` action (RemoteInput,
+  mutable PendingIntent to a non-exported receiver), so Notificapp's Send reply action can answer it. The receiver logs
+  `Reply received for <marker>: <text>` (tag `QaFixture`), updates the same notification to `Replied: <text>` and shows
+  `Last reply: <marker>: <text>` in the status line when the screen next resumes. Verify with
+  `adb logcat -s QaFixture` or `adb shell dumpsys notification --noredact | grep Replied`.
 - Custom (`post_custom`): title and text as given, text followed by `<stamp>`, run marker in the sub text.
 - `clear` cancels all of the fixture's notifications and reports `Cleared all test alerts (<marker>)` (pass a fresh `marker` nonce to wait on).
 - If POST_NOTIFICATIONS is not granted, post actions report `Not posted: POST_NOTIFICATIONS not granted` (no marker in the status).

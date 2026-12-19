@@ -13,6 +13,7 @@ import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.TextWatcher
 import android.text.style.RelativeSizeSpan
+import android.util.Log
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
@@ -26,7 +27,7 @@ import java.util.Random
 
 /**
  * QA fixture screen. Intent extras (all optional Strings) let tests drive it without typing:
- * `marker` (overrides the field), `action` (`post_bank` | `post_chat` | `post_grouped` | `post_template` | `post_custom` | `clear`),
+ * `marker` (overrides the field), `action` (`post_bank` | `post_chat` | `post_grouped` | `post_reply` | `post_template` | `post_custom` | `clear`),
  * for `post_custom`: `title` and `text` (posted as given, plus the post-time stamp),
  * for `post_template`: `template` (an asset file name without `.json`, e.g. `bank-payment-tracker`; see [QaTemplates],
  * the list screen has one button per template),
@@ -69,6 +70,10 @@ class MainActivity : Activity() {
             describe(getString(R.string.post_grouped_message), notifier.groupedPreview())
             setOnClickListener { show(notifier.postGrouped(marker())) }
         }
+        findViewById<Button>(R.id.post_reply_message).apply {
+            describe(getString(R.string.post_reply_message), notifier.replyPreview())
+            setOnClickListener { show(notifier.postReply(marker())) }
+        }
         val templateList = findViewById<LinearLayout>(R.id.template_list)
         QaTemplates.all.forEach { sample ->
             templateList.addView(
@@ -76,7 +81,7 @@ class MainActivity : Activity() {
                     describe(sample.key, notifier.templatePreview(sample))
                     backgroundTintList = ColorStateList.valueOf(getColor(sample.kind.color()))
                     tag = "template_${sample.key}"
-                    setOnClickListener { show(notifier.postTemplate(sample.key, marker())) }
+                    setOnClickListener { show(postTemplate(sample.key, marker(), source = "button")) }
                 },
             )
         }
@@ -94,6 +99,16 @@ class MainActivity : Activity() {
         if (savedInstanceState == null) handle(intent)
     }
 
+    /** Shows a reply captured by [ReplyReceiver] since the last time the screen was shown. */
+    override fun onResume() {
+        super.onResume()
+        val prefs = getSharedPreferences(ReplyReceiver.PREFS, MODE_PRIVATE)
+        if (prefs.getBoolean(ReplyReceiver.KEY_UNSEEN, false)) {
+            show("Last reply: ${prefs.getString(ReplyReceiver.KEY_LAST_REPLY, "")}")
+            prefs.edit().putBoolean(ReplyReceiver.KEY_UNSEEN, false).apply()
+        }
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -103,34 +118,48 @@ class MainActivity : Activity() {
     private fun handle(intent: Intent?) {
         intent ?: return
         intent.getStringExtra(EXTRA_MARKER)?.takeIf { it.isNotBlank() }?.let { markerInput.setText(it) }
-        when (intent.getStringExtra(EXTRA_ACTION)) {
+        val action = intent.getStringExtra(EXTRA_ACTION) ?: return
+        val runMarker = marker()
+        val result = when (action) {
             ACTION_POST_BANK ->
                 if (intent.getStringExtra(EXTRA_VARIANT) == VARIANT_CONTROL) {
-                    show(notifier.postControl(marker()))
+                    notifier.postControl(runMarker)
                 } else {
-                    show(
-                        notifier.postBank(
-                            marker = marker(),
-                            amount = intent.getStringExtra(EXTRA_AMOUNT) ?: QaNotifier.DEFAULT_AMOUNT,
-                            currency = intent.getStringExtra(EXTRA_CURRENCY) ?: QaNotifier.DEFAULT_CURRENCY,
-                            merchant = intent.getStringExtra(EXTRA_MERCHANT) ?: QaNotifier.DEFAULT_MERCHANT,
-                        ),
+                    notifier.postBank(
+                        marker = runMarker,
+                        amount = intent.getStringExtra(EXTRA_AMOUNT) ?: QaNotifier.DEFAULT_AMOUNT,
+                        currency = intent.getStringExtra(EXTRA_CURRENCY) ?: QaNotifier.DEFAULT_CURRENCY,
+                        merchant = intent.getStringExtra(EXTRA_MERCHANT) ?: QaNotifier.DEFAULT_MERCHANT,
                     )
                 }
-            ACTION_POST_CHAT -> show(notifier.postChats(marker()))
-            ACTION_POST_GROUPED -> show(notifier.postGrouped(marker()))
-            ACTION_POST_TEMPLATE ->
-                show(notifier.postTemplate(intent.getStringExtra(EXTRA_TEMPLATE).orEmpty(), marker()))
+            ACTION_POST_CHAT -> notifier.postChats(runMarker)
+            ACTION_POST_GROUPED -> notifier.postGrouped(
+                runMarker,
+                intent.getStringExtra(EXTRA_TITLE)?.takeIf { it.isNotBlank() } ?: QaNotifier.GROUPED_TITLE,
+                intent.getStringExtra(EXTRA_TEXT)?.takeIf { it.isNotBlank() } ?: "Grouped message",
+            )
+            ACTION_POST_REPLY -> notifier.postReply(runMarker)
+            ACTION_POST_TEMPLATE -> postTemplate(intent.getStringExtra(EXTRA_TEMPLATE).orEmpty(), runMarker, source = "intent")
             ACTION_POST_CUSTOM ->
-                show(
-                    notifier.postCustom(
-                        title = intent.getStringExtra(EXTRA_TITLE).orEmpty(),
-                        text = intent.getStringExtra(EXTRA_TEXT).orEmpty(),
-                        marker = marker(),
-                    ),
+                notifier.postCustom(
+                    title = intent.getStringExtra(EXTRA_TITLE).orEmpty(),
+                    text = intent.getStringExtra(EXTRA_TEXT).orEmpty(),
+                    marker = runMarker,
                 )
-            ACTION_CLEAR -> show(notifier.clear(marker()))
+            ACTION_CLEAR -> notifier.clear(runMarker)
+            else -> return
         }
+        val success = result.startsWith("Posted ") || result.startsWith("Cleared ")
+        Log.i("QaFixture", "Command $action ($runMarker) success=$success")
+        show(result)
+    }
+
+    private fun postTemplate(key: String, runMarker: String, source: String): String {
+        val result = notifier.postTemplate(key, runMarker)
+        if (result.startsWith("Posted template ")) {
+            Log.i("QaFixture", "Posted template $key ($runMarker) from $source")
+        }
+        return result
     }
 
     /**
@@ -182,6 +211,7 @@ class MainActivity : Activity() {
             findViewById<View>(R.id.post_bank_alert),
             findViewById(R.id.send_chat_alerts),
             findViewById(R.id.post_grouped_message),
+            findViewById(R.id.post_reply_message),
         )
         val noMatch = findViewById<View>(R.id.no_match_text)
         findViewById<EditText>(R.id.search_input).addTextChangedListener(
@@ -249,6 +279,7 @@ class MainActivity : Activity() {
         const val ACTION_POST_BANK = "post_bank"
         const val ACTION_POST_CHAT = "post_chat"
         const val ACTION_POST_GROUPED = "post_grouped"
+        const val ACTION_POST_REPLY = "post_reply"
         const val ACTION_POST_TEMPLATE = "post_template"
         const val ACTION_POST_CUSTOM = "post_custom"
         const val ACTION_CLEAR = "clear"

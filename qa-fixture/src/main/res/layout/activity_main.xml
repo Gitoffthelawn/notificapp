@@ -106,6 +106,13 @@
             android:layout_height="wrap_content"
             android:backgroundTint="@color/qa_quick"
             android:text="@string/post_grouped_message" />
+
+        <Button
+            android:id="@+id/post_reply_message"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:backgroundTint="@color/qa_quick"
+            android:text="@string/post_reply_message" />
     </LinearLayout>
 
     <!-- Rule template samples -->

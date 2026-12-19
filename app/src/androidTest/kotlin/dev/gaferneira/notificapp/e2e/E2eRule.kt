@@ -30,6 +30,8 @@ internal class E2eRule : TestRule {
             fixture.provision()
             try {
                 resetState()
+            } catch (e: AssumptionViolatedException) {
+                throw e
             } catch (t: Throwable) {
                 saveScreenshot(description)
                 throw t
