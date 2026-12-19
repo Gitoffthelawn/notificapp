@@ -41,6 +41,8 @@ Prefer these docs over inlining their content here. Read the relevant one **befo
 
 **`docs/specs/` sync rule:** a PR that changes behavior updates the affected `docs/specs/<area>/spec.md` in the same PR (no delta specs, no archive step). Task planning for larger changes uses ODD in `odd/tasks/` (gitignored).
 
+**ODD task naming:** this repo has no ticket numbers, so name task docs `odd/tasks/YYYYMMDD-<feature>.md`, using the date the doc is created (e.g. `20261211-action-device-qa.md`). The Engram mirror topic uses the same identity: `odd/YYYYMMDD-<feature>/tasks`. Older docs without a prefix keep their names.
+
 **`docs/capabilities.md` sync rule:** update it in the same PR whenever you touch `domain/model/RuleCondition.kt`, `RuleField.ExtractionMethod`, `RuleAction`/`ActionType`, or add/remove a screen under `features/*`.
 
 ## Mandatory Pre-Flight Checklist
@@ -170,7 +172,7 @@ Not every audit finding is a mechanical rule — regex recompilation on hot path
 | Common patterns (new screen/repo/extraction method/action) | `docs/guides/common-patterns.md` |
 | Navigation setup guide | `docs/guides/navigation-guide.md` |
 | Behavior specs | `docs/specs/[area]/spec.md` |
-| In-progress task plans (ODD, local) | `odd/tasks/[feature].md` |
+| In-progress task plans (ODD, local) | `odd/tasks/YYYYMMDD-[feature].md` |
 | Architecture Decisions | `docs/adr/00N-title.md` |
 | Domain models / repository interfaces | `.../domain/model/`, `.../domain/repository/` |
 | Repository implementations | `.../core/data/repository/` |

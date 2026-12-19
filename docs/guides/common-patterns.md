@@ -63,7 +63,7 @@ Every user-facing string goes through `strings.xml`, never a literal in a Compos
 ## Adding a New Screen (Spec + PR Workflow)
 
 1. Write or update the behavior spec: `docs/specs/[area]/spec.md` (format in `docs/specs/README.md`)
-2. For multi-step work, plan it as an ODD task doc in `odd/tasks/[feature].md` (local, gitignored)
+2. For multi-step work, plan it as an ODD task doc in `odd/tasks/YYYYMMDD-[feature].md` (local, gitignored; date the doc is created)
 3. Implement task by task, test-first where a deterministic test exists
 4. Validate: confirm every scenario in the spec has a test and an implementation
 5. Update `docs/capabilities.md` (new screen) and open a PR that includes the spec diff

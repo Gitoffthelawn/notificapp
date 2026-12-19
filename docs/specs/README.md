@@ -9,7 +9,7 @@ They are plain markdown, not tied to any tool. Humans, AI agents, and reviewers 
 | Concern | Where it lives | Lifetime |
 |---------|----------------|----------|
 | Current, intended behavior | `docs/specs/<area>/spec.md` | Permanent, edited in place |
-| How one change gets built (plan, tasks, log) | `odd/tasks/<feature>.md` (gitignored, local) | Ends with the change |
+| How one change gets built (plan, tasks, log) | `odd/tasks/YYYYMMDD-<feature>.md` (gitignored, local) | Ends with the change |
 | Why an architectural choice was made | `docs/adr/` | Permanent, append-only |
 | User-facing feature map | `docs/capabilities.md` | Permanent, edited in place |
 
