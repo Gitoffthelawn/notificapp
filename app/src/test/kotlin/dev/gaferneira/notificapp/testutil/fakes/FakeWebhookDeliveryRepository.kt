@@ -23,6 +23,12 @@ class FakeWebhookDeliveryRepository(initial: List<WebhookDelivery> = emptyList()
 
     override suspend fun getById(id: String): Result<WebhookDelivery?> = Result.success(deliveries[id])
 
+    override suspend fun claimForRetry(delivery: WebhookDelivery): Result<Boolean> {
+        if (deliveries[delivery.id] != delivery) return Result.success(false)
+        deliveries[delivery.id] = delivery.copy(failureType = null)
+        return Result.success(true)
+    }
+
     override suspend fun markDelivered(id: String): Result<Unit> {
         deliveries.remove(id)
         return Result.success(Unit)

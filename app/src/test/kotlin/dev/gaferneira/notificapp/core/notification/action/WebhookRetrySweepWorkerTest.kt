@@ -34,8 +34,7 @@ class WebhookRetrySweepWorkerTest {
     private val server = WebhookDelivery(id = "d-server", webhookId = "wh-2", payload = "{}", failureType = WebhookFailureType.SERVER, attemptCount = 4)
     private val all = listOf(pending, waiting, lanDenied, client, server)
 
-    private fun buildWorker(mode: WebhookRetrySweepWorker.Mode, webhookId: String? = null): WebhookRetrySweepWorker {
-        val deliveryRepo = FakeWebhookDeliveryRepository(all)
+    private fun buildWorker(mode: WebhookRetrySweepWorker.Mode, webhookId: String? = null, deliveryRepo: FakeWebhookDeliveryRepository = FakeWebhookDeliveryRepository(all)): WebhookRetrySweepWorker {
         val context: Context = mockk(relaxed = true)
         val factory = object : WorkerFactory() {
             override fun createWorker(appContext: Context, workerClassName: String, workerParameters: WorkerParameters): ListenableWorker = WebhookRetrySweepWorker(appContext, workerParameters, deliveryRepo, enqueuer, testDispatcher)
@@ -53,14 +52,15 @@ class WebhookRetrySweepWorkerTest {
 
     private fun verifyEnqueued(vararg expected: WebhookDelivery) {
         expected.forEach {
-            coVerify(exactly = 1) { enqueuer.enqueue(it.copy(failureType = null), 0L, ExistingWorkPolicy.REPLACE) }
+            coVerify(exactly = 1) { enqueuer.scheduleExisting(it.id, any(), any()) }
         }
-        coVerify(exactly = expected.size) { enqueuer.enqueue(any(), any(), any()) }
+        coVerify(exactly = expected.size) { enqueuer.scheduleExisting(any(), any(), any()) }
     }
 
     @BeforeEach
     fun setUp() {
-        coEvery { enqueuer.enqueue(any(), any(), any()) } returns Unit
+        coEvery { enqueuer.scheduleExisting(any(), any(), any()) } returns Result.success(Unit)
+        coEvery { enqueuer.hasUnfinishedAttempt(any()) } returns false
         coEvery { enqueuer.isAttemptRunning(any()) } returns false
     }
 
@@ -70,6 +70,42 @@ class WebhookRetrySweepWorkerTest {
 
         result shouldBe WorkResult.success()
         verifyEnqueued(pending, waiting, lanDenied)
+    }
+
+    @Test
+    fun `automatic sweep preserves existing server delay including legacy unclassified rows`() = runTest(testDispatcher) {
+        val rows = listOf(
+            pending.copy(id = "server-wait", failureType = WebhookFailureType.SERVER, attemptCount = 1, lastAttemptAt = 1L),
+            pending.copy(id = "legacy-wait", attemptCount = 2, lastAttemptAt = 1L),
+        )
+        coEvery { enqueuer.hasUnfinishedAttempt(any()) } returns true
+
+        buildWorker(WebhookRetrySweepWorker.Mode.AUTOMATIC, deliveryRepo = FakeWebhookDeliveryRepository(rows)).doWork()
+
+        coVerify(exactly = 0) { enqueuer.scheduleExisting(any(), any(), any()) }
+    }
+
+    @Test
+    fun `automatic sweep restores missing scheduled server retry`() = runTest(testDispatcher) {
+        val row = pending.copy(failureType = WebhookFailureType.SERVER, attemptCount = 1, lastAttemptAt = 1L)
+
+        buildWorker(WebhookRetrySweepWorker.Mode.AUTOMATIC, deliveryRepo = FakeWebhookDeliveryRepository(listOf(row))).doWork()
+
+        coVerify(exactly = 1) { enqueuer.scheduleExisting(row.id, 0L, ExistingWorkPolicy.KEEP) }
+    }
+
+    @Test
+    fun `sweep does not recreate a delivery removed after reading it`() = runTest(testDispatcher) {
+        val repo = FakeWebhookDeliveryRepository(listOf(waiting))
+        coEvery { enqueuer.isAttemptRunning(waiting.id) } coAnswers {
+            repo.markDelivered(waiting.id)
+            false
+        }
+
+        buildWorker(WebhookRetrySweepWorker.Mode.AUTOMATIC, deliveryRepo = repo).doWork()
+
+        repo.currentDeliveries() shouldBe emptyList()
+        coVerify(exactly = 0) { enqueuer.scheduleExisting(any(), any(), any()) }
     }
 
     @Test

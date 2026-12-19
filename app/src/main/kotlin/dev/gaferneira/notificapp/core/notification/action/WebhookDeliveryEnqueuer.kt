@@ -7,10 +7,12 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import androidx.work.await
 import androidx.work.workDataOf
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.gaferneira.notificapp.domain.model.WebhookDelivery
 import dev.gaferneira.notificapp.domain.repository.WebhookDeliveryRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import timber.log.Timber
 import java.util.concurrent.TimeUnit
@@ -36,8 +38,7 @@ class WebhookDeliveryEnqueuer @Inject constructor(
 
     /**
      * Persists [delivery] (insert-or-replace) then enqueues delivery work for its row id, gated on
-     * connectivity. Errors persisting the row are logged and swallowed - `SendWebhookActionExecutor`
-     * treats the action as "handed off" regardless.
+     * connectivity. Persistence errors are returned to the caller.
      *
      * [initialDelayMillis] lets [WebhookDeliveryWorker] re-enqueue a server-classified failure on
      * the fixed `[1m, 5m, 30m]` schedule - WorkManager's own `EXPONENTIAL` backoff from a
@@ -53,11 +54,31 @@ class WebhookDeliveryEnqueuer @Inject constructor(
         delivery: WebhookDelivery,
         initialDelayMillis: Long = 0L,
         existingWorkPolicy: ExistingWorkPolicy = ExistingWorkPolicy.KEEP,
-    ) {
-        deliveryRepository.enqueue(delivery)
-            .onSuccess { enqueueWork(delivery.id, initialDelayMillis, existingWorkPolicy) }
-            .onFailure { e -> Timber.e(e, "Failed to enqueue webhook delivery ${delivery.id}") }
+    ): Result<Unit> {
+        val persisted = deliveryRepository.enqueue(delivery)
+        if (persisted.isFailure) return persisted
+        return scheduleExisting(delivery.id, initialDelayMillis, existingWorkPolicy)
     }
+
+    @Suppress("TooGenericExceptionCaught") // WorkManager reports enqueue failures through Operation.await().
+    suspend fun scheduleExisting(
+        deliveryId: String,
+        delayMillis: Long = 0L,
+        policy: ExistingWorkPolicy = ExistingWorkPolicy.REPLACE,
+    ): Result<Unit> = try {
+        enqueueWork(deliveryId, delayMillis, policy)
+        Result.success(Unit)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Timber.e(e, "Failed to schedule webhook delivery $deliveryId")
+        Result.failure(e)
+    }
+
+    suspend fun hasUnfinishedAttempt(deliveryId: String): Boolean = WorkManager.getInstance(context)
+        .getWorkInfosForUniqueWorkFlow(uniqueWorkName(deliveryId))
+        .first()
+        .any { !it.state.isFinished }
 
     /**
      * True when an attempt for [deliveryId] is executing right now. The retry sweep skips such
@@ -69,7 +90,7 @@ class WebhookDeliveryEnqueuer @Inject constructor(
         .first()
         .any { it.state == WorkInfo.State.RUNNING }
 
-    private fun enqueueWork(deliveryId: String, initialDelayMillis: Long, existingWorkPolicy: ExistingWorkPolicy) {
+    private suspend fun enqueueWork(deliveryId: String, initialDelayMillis: Long, existingWorkPolicy: ExistingWorkPolicy) {
         val constraints = Constraints.Builder()
             .setRequiredNetworkType(NetworkType.CONNECTED)
             .build()
@@ -78,7 +99,7 @@ class WebhookDeliveryEnqueuer @Inject constructor(
             .setConstraints(constraints)
             .setInitialDelay(initialDelayMillis, TimeUnit.MILLISECONDS)
             .build()
-        WorkManager.getInstance(context).enqueueUniqueWork(uniqueWorkName(deliveryId), existingWorkPolicy, request)
+        WorkManager.getInstance(context).enqueueUniqueWork(uniqueWorkName(deliveryId), existingWorkPolicy, request).await()
     }
 
     companion object {

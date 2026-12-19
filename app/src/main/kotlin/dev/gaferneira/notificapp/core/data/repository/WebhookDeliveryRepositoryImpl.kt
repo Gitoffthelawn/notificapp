@@ -33,6 +33,12 @@ internal class WebhookDeliveryRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun claimForRetry(delivery: WebhookDelivery): Result<Boolean> = withContext(ioDispatcher) {
+        dbCatching("Failed to claim webhook delivery: ${delivery.id}") {
+            dao.claimForRetry(delivery.id, delivery.failureType, delivery.attemptCount, delivery.lastAttemptAt) == 1
+        }
+    }
+
     override suspend fun markDelivered(id: String): Result<Unit> = withContext(ioDispatcher) {
         dbCatching("Failed to mark webhook delivery delivered: $id") {
             dao.deleteById(id)

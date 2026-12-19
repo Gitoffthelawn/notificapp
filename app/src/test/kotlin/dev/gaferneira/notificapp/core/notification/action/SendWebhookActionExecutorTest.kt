@@ -44,7 +44,7 @@ class SendWebhookActionExecutorTest {
         val notification = createTestNotification()
         val action = createTestAction(type = ActionType.SEND_WEBHOOK, config = mapOf(WEBHOOK_ID_KEY to "wh-1"))
         every { payloadBuilder.build(notification, action, ExtractedFields.EMPTY) } returns """{"title":"hi"}"""
-        coEvery { enqueuer.enqueue(any(), any(), any()) } returns Unit
+        coEvery { enqueuer.enqueue(any(), any(), any()) } returns Result.success(Unit)
 
         val outcome = executor.execute(notification, action, ExtractedFields.EMPTY)
 
@@ -56,6 +56,16 @@ class SendWebhookActionExecutorTest {
                 any(),
             )
         }
+    }
+
+    @Test
+    fun `persistence failure yields FAILED`() = runTest {
+        val notification = createTestNotification()
+        val action = createTestAction(type = ActionType.SEND_WEBHOOK, config = mapOf(WEBHOOK_ID_KEY to "wh-1"))
+        every { payloadBuilder.build(notification, action, ExtractedFields.EMPTY) } returns "{}"
+        coEvery { enqueuer.enqueue(any(), any(), any()) } returns Result.failure(IllegalStateException())
+
+        executor.execute(notification, action, ExtractedFields.EMPTY) shouldBe ActionOutcome.FAILED
     }
 
     @Test

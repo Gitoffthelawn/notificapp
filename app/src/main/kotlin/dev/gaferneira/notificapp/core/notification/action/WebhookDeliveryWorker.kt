@@ -61,6 +61,13 @@ internal class WebhookDeliveryWorker @AssistedInject constructor(
             return@withContext WorkResult.success()
         }
 
+        // A stale recovery request must not resend a terminal row. Manual retries clear its type.
+        if (delivery.failureType == WebhookFailureType.CLIENT ||
+            (delivery.failureType == WebhookFailureType.SERVER && delivery.attemptCount > SERVER_RETRY_DELAYS_MS.size)
+        ) {
+            return@withContext WorkResult.success()
+        }
+
         val webhook = webhookRepo.getWebhook(delivery.webhookId).getOrNull()
         if (webhook == null) {
             Timber.w("Webhook ${delivery.webhookId} no longer exists, dropping delivery $deliveryId")
@@ -88,12 +95,12 @@ internal class WebhookDeliveryWorker @AssistedInject constructor(
         // The target is not reachable from here: wait on a fixed cadence without consuming the
         // server-retry budget (attemptCount unchanged). The enqueuer persists the NETWORK row.
         Timber.d("Network error delivering webhook delivery ${delivery.id}, retrying in 15 minutes")
-        enqueuer.enqueue(
+        val scheduled = enqueuer.enqueue(
             delivery.copy(failureType = WebhookFailureType.NETWORK, lastAttemptAt = System.currentTimeMillis()),
             initialDelayMillis = NETWORK_RETRY_DELAY_MS,
             existingWorkPolicy = ExistingWorkPolicy.APPEND_OR_REPLACE,
         )
-        return WorkResult.success()
+        return if (scheduled.isSuccess) WorkResult.success() else WorkResult.failure()
     }
 
     private suspend fun onServerError(delivery: WebhookDelivery, webhookId: String): WorkResult {
@@ -101,12 +108,12 @@ internal class WebhookDeliveryWorker @AssistedInject constructor(
         val nextAttempt = delivery.attemptCount + 1
         val retryDelay = SERVER_RETRY_DELAYS_MS.getOrNull(delivery.attemptCount)
         return if (retryDelay != null) {
-            enqueuer.enqueue(
-                delivery.copy(attemptCount = nextAttempt, lastAttemptAt = at),
+            val scheduled = enqueuer.enqueue(
+                delivery.copy(failureType = WebhookFailureType.SERVER, attemptCount = nextAttempt, lastAttemptAt = at),
                 initialDelayMillis = retryDelay,
                 existingWorkPolicy = ExistingWorkPolicy.APPEND_OR_REPLACE,
             )
-            WorkResult.success()
+            if (scheduled.isSuccess) WorkResult.success() else WorkResult.failure()
         } else {
             deliveryRepo.markFailed(delivery.id, WebhookFailureType.SERVER, nextAttempt, at)
             webhookRepo.updateDeliveryStatus(webhookId, WebhookDeliveryStatus.UNREACHABLE, at)
@@ -135,6 +142,6 @@ internal class WebhookDeliveryWorker @AssistedInject constructor(
          * 5m, 30m), indexed by the row's `attemptCount`. Once every delay is used, the next server
          * failure marks the delivery failed (UNREACHABLE).
          */
-        private val SERVER_RETRY_DELAYS_MS = listOf(1L, 5L, 30L).map { it * 60_000L }
+        internal val SERVER_RETRY_DELAYS_MS = listOf(1L, 5L, 30L).map { it * 60_000L }
     }
 }

@@ -39,8 +39,11 @@ class SendWebhookActionExecutor @Inject constructor(
             ActionOutcome.SKIPPED
         } else {
             val payload = payloadBuilder.build(notification, action, extractedFields)
-            deliveryEnqueuer.enqueue(WebhookDelivery(webhookId = webhookId, payload = payload))
-            ActionOutcome.SUCCESS
+            if (deliveryEnqueuer.enqueue(WebhookDelivery(webhookId = webhookId, payload = payload)).isSuccess) {
+                ActionOutcome.SUCCESS
+            } else {
+                ActionOutcome.FAILED
+            }
         }
     }
 }

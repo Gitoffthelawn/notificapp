@@ -81,10 +81,10 @@ private fun OutcomeSummary.summaryText(): String = when {
 @Composable
 private fun ActionChip(chip: ActionResultChip, modifier: Modifier = Modifier) {
     val label = stringResource(chip.type.ui().labelRes)
-    val full = stringResource(R.string.notification_detail_action_with_outcome, label, stringResource(chip.outcome.labelRes()))
+    val full = stringResource(R.string.notification_detail_action_with_outcome, label, stringResource(if (chip.type == dev.gaferneira.notificapp.domain.model.ActionType.SEND_WEBHOOK && chip.outcome == ActionOutcome.SUCCESS) R.string.notification_detail_outcome_accepted else chip.outcome.labelRes()))
     StatusPill(
         icon = chip.outcome.icon(),
-        text = if (chip.outcome == ActionOutcome.SUCCESS) label else full,
+        text = if (chip.outcome == ActionOutcome.SUCCESS && chip.type != dev.gaferneira.notificapp.domain.model.ActionType.SEND_WEBHOOK) label else full,
         tone = when (chip.outcome) {
             ActionOutcome.SUCCESS -> StatusPillTone.Positive
             ActionOutcome.FAILED -> StatusPillTone.Error

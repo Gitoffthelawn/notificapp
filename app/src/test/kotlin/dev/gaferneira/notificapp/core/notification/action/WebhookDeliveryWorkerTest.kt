@@ -12,6 +12,7 @@ import dev.gaferneira.notificapp.core.network.WebhookDeliveryClient
 import dev.gaferneira.notificapp.domain.model.Webhook
 import dev.gaferneira.notificapp.domain.model.WebhookDelivery
 import dev.gaferneira.notificapp.domain.model.WebhookDeliveryStatus
+import dev.gaferneira.notificapp.domain.model.WebhookFailureType
 import dev.gaferneira.notificapp.domain.repository.WebhookDeliveryRepository
 import dev.gaferneira.notificapp.domain.repository.WebhookRepository
 import io.kotest.matchers.shouldBe
@@ -108,13 +109,13 @@ class WebhookDeliveryWorkerTest {
         coEvery { deliveryRepo.getById("delivery-1") } returns Result.success(delivery(attemptCount = 0))
         coEvery { webhookRepo.getWebhook("wh-1") } returns Result.success(webhook())
         coEvery { deliveryClient.post(any(), any()) } returns DeliveryResult.ServerError(500)
-        coEvery { enqueuer.enqueue(any(), any(), any()) } returns Unit
+        coEvery { enqueuer.enqueue(any(), any(), any()) } returns Result.success(Unit)
 
         val result = buildWorker().doWork()
 
         result shouldBe WorkResult.success()
         coVerify(exactly = 1) {
-            enqueuer.enqueue(match<WebhookDelivery> { it.attemptCount == 1 }, 60_000L, ExistingWorkPolicy.APPEND_OR_REPLACE)
+            enqueuer.enqueue(match<WebhookDelivery> { it.attemptCount == 1 && it.failureType == WebhookFailureType.SERVER }, 60_000L, ExistingWorkPolicy.APPEND_OR_REPLACE)
         }
         coVerify(exactly = 0) { deliveryRepo.markFailed(any(), any(), any(), any()) }
     }
@@ -124,13 +125,13 @@ class WebhookDeliveryWorkerTest {
         coEvery { deliveryRepo.getById("delivery-1") } returns Result.success(delivery(attemptCount = 1))
         coEvery { webhookRepo.getWebhook("wh-1") } returns Result.success(webhook())
         coEvery { deliveryClient.post(any(), any()) } returns DeliveryResult.ServerError(500)
-        coEvery { enqueuer.enqueue(any(), any(), any()) } returns Unit
+        coEvery { enqueuer.enqueue(any(), any(), any()) } returns Result.success(Unit)
 
         val result = buildWorker().doWork()
 
         result shouldBe WorkResult.success()
         coVerify(exactly = 1) {
-            enqueuer.enqueue(match<WebhookDelivery> { it.attemptCount == 2 }, 300_000L, ExistingWorkPolicy.APPEND_OR_REPLACE)
+            enqueuer.enqueue(match<WebhookDelivery> { it.attemptCount == 2 && it.failureType == WebhookFailureType.SERVER }, 300_000L, ExistingWorkPolicy.APPEND_OR_REPLACE)
         }
     }
 
@@ -139,13 +140,13 @@ class WebhookDeliveryWorkerTest {
         coEvery { deliveryRepo.getById("delivery-1") } returns Result.success(delivery(attemptCount = 2))
         coEvery { webhookRepo.getWebhook("wh-1") } returns Result.success(webhook())
         coEvery { deliveryClient.post(any(), any()) } returns DeliveryResult.ServerError(500)
-        coEvery { enqueuer.enqueue(any(), any(), any()) } returns Unit
+        coEvery { enqueuer.enqueue(any(), any(), any()) } returns Result.success(Unit)
 
         val result = buildWorker().doWork()
 
         result shouldBe WorkResult.success()
         coVerify(exactly = 1) {
-            enqueuer.enqueue(match<WebhookDelivery> { it.attemptCount == 3 }, 1_800_000L, ExistingWorkPolicy.APPEND_OR_REPLACE)
+            enqueuer.enqueue(match<WebhookDelivery> { it.attemptCount == 3 && it.failureType == WebhookFailureType.SERVER }, 1_800_000L, ExistingWorkPolicy.APPEND_OR_REPLACE)
         }
         coVerify(exactly = 0) { deliveryRepo.markFailed(any(), any(), any(), any()) }
     }
@@ -185,7 +186,7 @@ class WebhookDeliveryWorkerTest {
         coEvery { webhookRepo.getWebhook("wh-1") } returns Result.success(webhook())
         coEvery { deliveryClient.post(any(), any()) } returns DeliveryResult.NetworkError
         val enqueued = slot<WebhookDelivery>()
-        coEvery { enqueuer.enqueue(capture(enqueued), any(), any()) } returns Unit
+        coEvery { enqueuer.enqueue(capture(enqueued), any(), any()) } returns Result.success(Unit)
 
         val result = buildWorker().doWork()
 
@@ -201,7 +202,7 @@ class WebhookDeliveryWorkerTest {
         coEvery { webhookRepo.getWebhook("wh-1") } returns Result.success(webhook())
         coEvery { deliveryClient.post(any(), any()) } returns DeliveryResult.NetworkError
         val enqueued = slot<WebhookDelivery>()
-        coEvery { enqueuer.enqueue(capture(enqueued), any(), any()) } returns Unit
+        coEvery { enqueuer.enqueue(capture(enqueued), any(), any()) } returns Result.success(Unit)
 
         buildWorker().doWork()
 
@@ -213,7 +214,7 @@ class WebhookDeliveryWorkerTest {
         coEvery { deliveryRepo.getById("delivery-1") } returns Result.success(delivery())
         coEvery { webhookRepo.getWebhook("wh-1") } returns Result.success(webhook())
         coEvery { deliveryClient.post(any(), any()) } returns DeliveryResult.NetworkError
-        coEvery { enqueuer.enqueue(any(), any(), any()) } returns Unit
+        coEvery { enqueuer.enqueue(any(), any(), any()) } returns Result.success(Unit)
 
         buildWorker().doWork()
 

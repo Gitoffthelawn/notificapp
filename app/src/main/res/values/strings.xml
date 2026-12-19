@@ -1925,4 +1925,5 @@
     <string name="webhook_test_invalid_url">Failed: invalid URL</string>
     <string name="webhook_test_local_network_denied">Failed: local network access denied</string>
     <string name="webhook_test_tls_error">Failed: TLS/certificate error</string>
+    <string name="notification_detail_outcome_accepted">Accepted for delivery</string>
 </resources>

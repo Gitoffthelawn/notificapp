@@ -1957,4 +1957,5 @@
     <string name="webhook_test_invalid_url">Error: URL no válida</string>
     <string name="webhook_test_local_network_denied">Error: acceso a la red local denegado</string>
     <string name="webhook_test_tls_error">Error: fallo de TLS o del certificado</string>
+    <string name="notification_detail_outcome_accepted">Aceptado para entrega</string>
 </resources>

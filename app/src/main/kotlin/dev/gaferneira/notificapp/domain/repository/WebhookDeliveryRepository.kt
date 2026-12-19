@@ -16,6 +16,9 @@ interface WebhookDeliveryRepository {
     /** Loads a single row by id, or null if it no longer exists (e.g. already resolved). */
     suspend fun getById(id: String): Result<WebhookDelivery?>
 
+    /** Reset a still-unchanged row for retry without recreating a resolved delivery. */
+    suspend fun claimForRetry(delivery: WebhookDelivery): Result<Boolean>
+
     /** Delivery succeeded (2xx): removes the row - it's fully resolved. */
     suspend fun markDelivered(id: String): Result<Unit>
 

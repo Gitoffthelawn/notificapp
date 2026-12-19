@@ -31,6 +31,9 @@ internal interface WebhookDeliveryDao {
     @Query("SELECT webhook_id AS webhookId, COUNT(*) AS count FROM webhook_deliveries GROUP BY webhook_id")
     fun observeUnresolvedCounts(): Flow<List<WebhookPendingCount>>
 
+    @Query("UPDATE webhook_deliveries SET failure_type = NULL WHERE id = :id AND failure_type IS :failureType AND attempt_count = :attemptCount AND last_attempt_at IS :lastAttemptAt")
+    suspend fun claimForRetry(id: String, failureType: String?, attemptCount: Int, lastAttemptAt: Long?): Int
+
     @Query("DELETE FROM webhook_deliveries WHERE id = :id")
     suspend fun deleteById(id: String)
 

@@ -67,6 +67,7 @@ Fixtures must be deterministic: no `System.currentTimeMillis()` or other wall-cl
 3. **Duration snooze.** Follow the matching notification key through a one-minute Android snooze and release. Verify that it stays active, the control remains visible, and the Inbox shows one recorded execution.
 4. **Grouped snooze.** Track the fixture's distinct child and summary keys. Verify that both reappear and stay active and that the Inbox captures only the child.
 6. **Send reply.** Check the fixture receipt and Android notification update for the exact reply. Verify the recorded outcomes for a notification with direct reply, a matching notification without it, and the updated reply text.
+7. **Send webhook.** Receive a marker-bearing POST at an emulator-local HTTP listener and verify that the notification details say **Accepted for delivery**. The test removes its own webhook and uses an ephemeral port.
 
 Settings navigation (hub, Data & storage, About, licenses, theme sheet) is no longer an end-to-end check: it needs no second app or system UI, so it is covered by the Compose UI tests (`SettingsScreenContentTest` and siblings) and the Settings hub screenshot test (`ShotSettingsHubFitsPixel7`, proving the About row fits without scrolling). The rule check is folded into check 2 because both share the same setup.
 
