@@ -285,6 +285,19 @@ fun findArchViolations(srcDir: File): List<ArchViolation> {
             }
         }
 
+    // Rule 15: ui-no-repository — a feature's ui/ (screens, Activities, composables) reads and writes
+    // data only through its ViewModel (MVI, ADR 001); importing a domain repository there bypasses it.
+    val uiNoRepositoryRegex = Regex("""^import dev\.gaferneira\.notificapp\.domain\.repository\.""")
+    ktFiles(srcDir)
+        .filter { Regex("""dev/gaferneira/notificapp/features/[^/]+/ui/""").containsMatchIn(relPath(it)) }
+        .forEach { f ->
+            f.readLines().forEachIndexed { idx, line ->
+                if (uiNoRepositoryRegex.containsMatchIn(line)) {
+                    violations += ArchViolation("ui-no-repository", relPath(f), idx + 1)
+                }
+            }
+        }
+
     return violations.distinct().sortedBy { it.toString() }
 }
 
@@ -294,7 +307,7 @@ val architectureCheck =
         description = "Fails on NEW violations of Notificapp architecture rules not covered by Detekt " +
             "(data-layer visibility, dispatcher injection, MVI effect collection, platform statics in " +
             "ViewModels/domain, domain/features dependency direction, unmapped repository exceptions, " +
-            "contract purity, design-system styling, hardcoded rule-editor/settings/app-selection/onboarding/notification-detail/rules/inbox/backup/rule-templates UI strings, core -> features imports, OnConflictStrategy.REPLACE in DAOs, design-system isolation, hardcoded visuals in migrated screens, retired core/ui/components package). Pre-existing violations are grandfathered in " +
+            "contract purity, design-system styling, hardcoded rule-editor/settings/app-selection/onboarding/notification-detail/rules/inbox/backup/rule-templates UI strings, core -> features imports, OnConflictStrategy.REPLACE in DAOs, design-system isolation, hardcoded visuals in migrated screens, retired core/ui/components package, repositories imported by feature UI). Pre-existing violations are grandfathered in " +
             "config/architecture/baseline.txt."
 
         val srcDir = file("src/main/kotlin")

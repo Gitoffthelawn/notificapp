@@ -138,7 +138,7 @@ No `.git/hooks/pre-commit` is installed yet — these are enforced by CI / `./gr
 **Boy-scout baseline policy (TD-16):** the baseline is meant to shrink, not accumulate. When a PR meaningfully touches a file with baseline entries, fix those entries in the same PR and regenerate — the diff must show the count going *down*. Never regenerate to *add* entries except via the explicit rule above (intentionally accepted new debt, called out in the PR description).
 
 ### Architecture Check (`./gradlew architectureCheck`)
-Implemented in `buildSrc/src/main/kotlin/architecture-check.gradle.kts` (precompiled script plugin applied from `app/build.gradle.kts`), grandfathered violations in `config/architecture/baseline.txt`. Runs as part of `check`. Enforces fourteen rules Detekt can't express:
+Implemented in `buildSrc/src/main/kotlin/architecture-check.gradle.kts` (precompiled script plugin applied from `app/build.gradle.kts`), grandfathered violations in `config/architecture/baseline.txt`. Runs as part of `check`. Enforces fifteen rules Detekt can't express:
 
 1. **Visibility** — `core/data/repository/*Impl` and every DAO/entity/mapper under `core/data/local` must be `internal`.
 2. **Dispatcher injection** (ADR 008) — no hardcoded `Dispatchers.IO`/`Default`/`Main` outside `core/di/DispatchersModule.kt`.
@@ -154,8 +154,9 @@ Implemented in `buildSrc/src/main/kotlin/architecture-check.gradle.kts` (precomp
 12. **Design-system isolation** (ADR 017) — `core/designsystem/**` (tokens + domain-agnostic components) must not import `domain`, `features`, `core.ui`, `core.data` or `core.extraction`. Starts clean.
 13. **Hardcoded visuals** — migrated screens' `features/*/ui` (files named `*Previews.kt` exempt) must not contain `Color(0x...)` or numeric `.dp`/`.sp` literals; take values from `NotificappTheme.tokens`. Starts clean.
 14. **No `core/ui/components`** — the package was dissolved; no file may exist under `core/ui/components` and no main/test/androidTest file may import it. Put domain-free visuals in `core/designsystem/component`, domain-aware shared UI in `core/ui/{app,rule,mapping,text}`. Starts clean.
+15. **No repositories in feature UI** — `features/*/ui/**` (screens, Activities, composables) must not import `domain.repository`; read and write data through the ViewModel (MVI). Starts clean.
 
-All fourteen rules start clean: `config/architecture/baseline.txt` is empty. It stays as a shrink-only escape hatch (never add entries except for intentionally accepted debt called out in the PR description); the build fails on any violation not in the baseline.
+All fifteen rules start clean: `config/architecture/baseline.txt` is empty. It stays as a shrink-only escape hatch (never add entries except for intentionally accepted debt called out in the PR description); the build fails on any violation not in the baseline.
 
 Not every audit finding is a mechanical rule — regex recompilation on hot paths (PERF-001/002) and N+1 DAO fan-out (PERF-008, DATA-01/03/05) need real data-flow analysis; a naive text-matching rule would be too fragile. Those stay as manual review checklist items in `.claude/commands/review-pr.md`.
 
