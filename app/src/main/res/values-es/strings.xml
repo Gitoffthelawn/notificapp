@@ -38,6 +38,7 @@
     <string name="onboarding_permission_toggle_title">Acceso a notificaciones</string>
     <string name="onboarding_permission_toggle_subtitle">Permitir que la app lea las alertas</string>
     <string name="onboarding_permission_toggle_status">Actívalo en la configuración del sistema</string>
+    <string name="onboarding_permission_status_click_label">Abrir la configuración de acceso a notificaciones</string>
     <string name="onboarding_permission_denied_hint">Aún no está habilitado — toca Conceder acceso para volver a intentarlo.</string>
     <string name="onboarding_permission_data_disclosure">El contenido de las notificaciones de las apps que selecciones, incluidos mensajes y códigos, se guarda solo en este dispositivo. No hay analíticas, y los datos solo se envían a través de los webhooks que configures.</string>
     <string name="onboarding_step_indicator_cd">Paso %1$d de %2$d</string>

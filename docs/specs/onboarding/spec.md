@@ -20,12 +20,17 @@ Initial setup SHALL consist of three steps shown with a consistent progress indi
 - THEN the Permission Explanation is shown with step 2 of 3 active
 
 ### Requirement: Permission step
-The Permission step SHALL explain why notification access is needed, state that notification content (including messages and codes) from selected apps is stored only on the device, that there are no analytics, and that data leaves the device only through webhooks the user sets up, and SHALL link to the Privacy Policy with a touch target of at least 48dp. The access status label SHALL read "Turn on in system settings" (it is not a toggle). "Grant access" SHALL open this app's notification-listener detail screen on API 30+, falling back to the notification-listener list and then general settings if a screen cannot be launched.
+The Permission step SHALL explain why notification access is needed, state that notification content (including messages and codes) from selected apps is stored only on the device, that there are no analytics, and that data leaves the device only through webhooks the user sets up, and SHALL link to the Privacy Policy with a touch target of at least 48dp. The access status label SHALL read "Turn on in system settings" (it is not a toggle); the whole status card SHALL be a button (role Button, click label "Open notification access settings") that does the same as "Grant access". "Grant access" SHALL open this app's notification-listener detail screen on API 30+, falling back to the notification-listener list and then general settings if a screen cannot be launched.
 
 #### Scenario: Grant access opens the app's own settings screen
 - GIVEN the Permission step is shown on API 30 or higher
 - WHEN the user taps "Grant access"
 - THEN the system notification-access detail screen for Notificapp's listener opens
+
+#### Scenario: Status card opens settings like Grant access
+- GIVEN the Permission step is shown
+- WHEN the user taps the notification access status card
+- THEN the same system notification-access settings open as with "Grant access"
 
 #### Scenario: Detail screen unavailable
 - GIVEN the detail settings screen cannot be resolved on the device

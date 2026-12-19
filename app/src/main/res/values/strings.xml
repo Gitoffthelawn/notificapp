@@ -396,6 +396,7 @@
     <string name="onboarding_permission_toggle_title">Notification Access</string>
     <string name="onboarding_permission_toggle_subtitle">Allow app to read alerts</string>
     <string name="onboarding_permission_toggle_status">Turn on in system settings</string>
+    <string name="onboarding_permission_status_click_label">Open notification access settings</string>
     <string name="onboarding_permission_denied_hint">Access not enabled yet — tap Grant access to try again.</string>
     <string name="onboarding_permission_data_disclosure">Notification content from the apps you select, including messages and codes, is stored only on this device. There are no analytics, and data is sent out only through webhooks you set up.</string>
     <string name="onboarding_step_indicator_cd">Step %1$d of %2$d</string>

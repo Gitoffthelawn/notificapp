@@ -1,6 +1,7 @@
 package dev.gaferneira.notificapp.features.onboarding.ui
 
 import android.content.res.Configuration
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -26,8 +28,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -72,7 +76,7 @@ internal fun PermissionExplanationContent(
             Column(verticalArrangement = Arrangement.spacedBy(tokens.spacing.sectionGap)) {
                 PermissionExplanationHeader(onBackClicked = { onEvent(UiEvent.OnBackClicked) })
                 PermissionHero()
-                PermissionStatusCard()
+                PermissionStatusCard(onClick = { onEvent(UiEvent.OnGrantAccessClicked) })
                 PermissionDetails()
                 RetentionChoice(
                     selected = retentionPeriod,
@@ -169,12 +173,22 @@ private fun PermissionHero() {
  *
  * The actual toggle lives in system settings, not in this app - rendering a fake `Switch`-shaped
  * control here would look interactive but do nothing, which teaches distrust right before the
- * highest-friction step of onboarding. The status pill is a plain label.
+ * highest-friction step of onboarding. Instead the whole card is a real button that opens those
+ * settings (same action as "Grant access", via [onClick]), so the settings-gear status pill is
+ * not a dead affordance.
  */
 @Composable
-private fun PermissionStatusCard() {
+private fun PermissionStatusCard(onClick: () -> Unit) {
     val tokens = NotificappTheme.tokens
-    NotificappCard {
+    NotificappCard(
+        modifier = Modifier
+            .clip(RoundedCornerShape(tokens.radius.card))
+            .clickable(
+                role = Role.Button,
+                onClickLabel = stringResource(R.string.onboarding_permission_status_click_label),
+                onClick = onClick,
+            ),
+    ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(tokens.spacing.md),

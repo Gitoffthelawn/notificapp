@@ -128,6 +128,15 @@ class OnboardingScreenContentTest {
     }
 
     @Test
+    fun permission_statusCard_sendsGrantAccessEvent() {
+        setContent(permissionStep())
+
+        composeRule.onNodeWithText(str(R.string.onboarding_permission_toggle_status)).performScrollTo().performClick()
+
+        events shouldContainExactly listOf(UiEvent.OnGrantAccessClicked)
+    }
+
+    @Test
     fun permission_back_sendsEvent() {
         setContent(permissionStep())
 
