@@ -43,7 +43,7 @@ Areas already built and in the app, one line each. **For the full functional det
 - **Webhooks** — webhook library (methods, headers, auth, query params, test payload), `SEND_WEBHOOK` action (fields + template payload modes), WorkManager delivery with retry/backoff + local queue + per-webhook status
 - **Repo, trust & privacy** — README + `CONTRIBUTING`/issue+PR templates/`CODE_OF_CONDUCT`/`SECURITY`, CI (Spotless + Detekt + tests + debug build), GPL-3.0 license, `PRIVACY.md`
 - **Release hardening** — R8 code and resource shrinking on release builds, a local crash report the user can share from Settings > About (never sent automatically), and the v1 freeze of the database schema, rule export format and backup format (fixtures pinned in tests)
-- **Tech-debt hardening** — see the Detekt/architecture baseline policies in `CLAUDE.md`
+- **Tech-debt hardening** — see the Detekt/architecture baseline policies in `.claude/rules/architecture-check.md`
 
 ---
 

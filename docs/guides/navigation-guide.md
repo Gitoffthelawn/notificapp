@@ -1,6 +1,6 @@
 # Navigation Guidelines
 
-Full walkthrough for wiring a screen into Navigation3. Referenced from `CLAUDE.md`'s Quick Reference table — read this file when actually adding navigation, not preemptively. Background/rationale: ADR 007.
+Full walkthrough for wiring a screen into Navigation3. Referenced from `CLAUDE.md`'s "Where to look" table — read this file when actually adding navigation, not preemptively. Background/rationale: ADR 007.
 
 ## Navigation Architecture Overview
 

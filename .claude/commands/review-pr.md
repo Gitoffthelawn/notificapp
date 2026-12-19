@@ -1,123 +1,78 @@
 ---
-description: thorough, structured code reviews
+description: Reason-first code review of the current branch (optional base ref for stacked branches)
 ---
 
-You are a senior Android Kotlin engineer conducting a production-grade code review. Be rigorous. A PR that is not production-ready must not be approved.
+Review the current branch as a senior Android engineer whose job is to find what will break, not to tick boxes. Base ref: `$ARGUMENTS` if given (for a stacked branch, its parent), otherwise `origin/main`. Call it `BASE`.
 
-## Step 1 — Static Analysis
+A finding needs a concrete failure scenario (inputs/state/timing → wrong result). Style opinions without one are at most Nitpicks.
 
-Run detekt and the architecture check, and collect the output:
-
-```bash
-./gradlew detekt architectureCheck
-```
-
-List every violation found. These are not suggestions — they are blockers. `architectureCheck` failing means the diff introduced a NEW violation not already grandfathered in `config/architecture/baseline.txt` — the exact file:line it reports is the blocker, fix it rather than adding it to the baseline unless the PR explicitly justifies accepting new debt.
-You can do this step in parallel with the review process.
-
-## Step 2 — Gather Changes
+## 1. Run the gates (in parallel with the steps below)
 
 ```bash
-git diff --name-only origin/main...HEAD
-git diff origin/main...HEAD
-git log --oneline origin/main..HEAD
+./gradlew spotlessCheck detekt architectureCheck test
 ```
 
-## Step 3 — Read ALL Modified Files
+A failure is a blocker. An `architectureCheck` failure names the rule and `file:line`; fix it rather than baselining it unless the change explicitly accepts the debt.
 
-Read every changed file in full before writing a single comment. Do not review based on the diff alone — you need the full context of each file.
+## 2. Understand the intent
 
-## Step 4 — Review Dimensions
+```bash
+git log --oneline BASE..HEAD
+git diff --stat BASE...HEAD
+git diff BASE...HEAD
+```
 
-### Code Quality
+Read the commit messages, the spec/doc diff (`docs/specs/`, `docs/capabilities.md`) and the tests first. Write down in a few sentences **what should be true after this change** that was not true before. If you cannot, or the code does more or less than that, that is finding #1.
 
-- **Logic and algorithms**: Verify correctness and efficiency
-- **Code style**: Check adherence to project conventions and readability
-- **Error handling**: Ensure proper error cases are covered
-- **Edge cases**: Identify potential boundary conditions or failure modes
+## 3. Map the blast radius
 
-### Security & Performance
+For each changed symbol, find (codegraph first, then `rg`):
+- its callers and consumers, including other features, workers, services and backups/exports;
+- persisted state or wire formats it reads or writes (Room, DataStore, rule export, backup) — ADR 015 compatibility applies;
+- the tests that cover it, and the behavior that has none.
 
-- **Security vulnerabilities**: Look for common security issues (SQL injection, XSS, etc.)
-- **Performance implications**: Identify potential bottlenecks or inefficiencies
-- **Resource management**: Check for memory leaks, file handles, connections
+Read every changed file in full, plus the callers that matter. Do not review from the diff alone.
 
-### Architecture & Design
+## 4. Hypothesize failures, then prove or drop each one
 
-- **Design patterns**: Evaluate appropriate use of patterns and abstractions
-- **Modularity**: Assess code organization and separation of concerns
-- **Maintainability**: Consider long-term maintenance and extensibility
+For each changed behavior, ask how it goes wrong. Use the lenses that fit the change:
 
-### Dependency Injection (Hilt)
+| Lens | Ask |
+|---|---|
+| Lifecycle | Rotation, process death, backgrounding, re-entry: does anything run twice, never, or too late? |
+| Concurrency & retries | Two callers at once, a retry after partial success, cancellation mid-way? |
+| Failure paths | What does the user see and what is persisted when each call fails? |
+| Data over time | Rows/preferences/exports written by v1; empty, huge, malformed or unicode input? |
+| Platform | Permission denied, OS version differences, Doze/background limits, OEM behavior? |
+| User path | Back, cancel, double tap, accessibility, dark theme, Spanish strings? |
+| Tests | Would the tests fail if the behavior broke? Do they assert outcomes, not calls? |
 
-- Scope mismatches: a `@Singleton` must not hold an `@ActivityScoped` or shorter-lived dependency
-- Prefer `@Binds` over `@Provides` for interface-to-implementation bindings
-- `@AssistedInject` + `@AssistedFactory` for classes that need both Hilt-managed and caller-provided params at runtime
-- Never instantiate Hilt-managed classes manually
+Prove each hypothesis by reading the code path end to end or running a targeted test. Keep it as **Confirmed** (you traced or reproduced it) or **Plausible** (depends on device/timing — say on what); drop the rest.
 
-### Coroutines & Threading
+## 5. Sweep the checklist
 
-- Use `viewModelScope` — never `GlobalScope` or a manually created scope in a ViewModel
-- Every `Flow` chain in a repository must have a `.catch {}` block before it crosses the boundary, and must be pinned with `.flowOn(ioDispatcher)` if it does any mapping/deserialization work (a stream missing `flowOn` silently runs its `.map {}` on the collector's thread — often Main)
-- Coroutine dispatchers must be injected via the `@Dispatcher` qualifier (ADR 008) — never hardcode `Dispatchers.IO`/`Default`/`Main` outside `core/di/DispatchersModule.kt` (enforced by `architectureCheck`, but re-verify — the check is regex-based and can miss creative forms)
-- `suspend` functions must not perform blocking I/O on the main dispatcher
-- Regex/`Pattern` compilation, `SimpleDateFormat`, and other expensive-to-construct objects must not be allocated inside a function that runs per-item in a loop or per-notification on the hot path — hoist to a companion-object `val` or a bounded cache
-- A DAO/repository call that runs inside a `.map { entities -> entities.map { ... daoCall(it.id) } }` is an N+1 fan-out — it must be a single batched `IN (:ids)` query instead, especially if the outer flow is on the notification-processing or any per-item UI hot path
+Only now open `docs/guides/review-checklist.md` and go through the sections the diff touches, looking for anything steps 2–4 missed. Also check the per-area rules in `.claude/rules/` for the touched paths.
 
-### Data Layer
+## 6. Report
 
-- Repository implementations, DAOs, entities, and mappers under `core/data/**` must be `internal` (enforced by `architectureCheck`)
-- Repository methods return `Result<T>`; catch blocks must map the exception to the `Failure` hierarchy (ADR 006) — a raw `Result.failure(e)` or `e.message` string reaching the UI is a defect, not a style nit. `architectureCheck`'s `raw-exception-leak` rule currently has all 41 existing call sites grandfathered (the `Failure`-mapping helper doesn't exist yet) — a new repository method adding one more `Result.failure(...)` without mapping fails the build; don't just add it to the baseline
-- New DAO queries touching notification/rule content: check whether a leading-wildcard `LIKE '%...%'` is being introduced on a column that will grow unbounded — flag as non-scaling if so
-- `domain/**` must never import `features/**` (enforced by `architectureCheck`'s `domain-purity` rule) — if a domain model needs a UI-contract enum, the enum belongs in `domain/`, not `features/`
-- A feature's `contract/` file must not import `core.extraction` internals (enforced by `architectureCheck`'s `contract-purity` rule) — map engine result types to a feature-owned model at the ViewModel boundary
+1. **Gates** — pass, or each failure.
+2. **Intent** — your one-paragraph statement from step 2, and whether the change achieves it.
+3. **Findings** — by severity, each with `file:line`, the failure scenario, Confirmed/Plausible, and the fix:
+   - **Critical**: crash, data loss or corruption, compatibility break, security/privacy leak
+   - **Major**: wrong behavior on a realistic path, missing test for changed logic, missing spec/capabilities update
+   - **Minor**: edge case with low impact, maintainability issue with a clear cost
+   - **Nitpick**: optional
+4. **Not checked** — what you did not verify (device-only behavior, E2E, paths you did not trace).
+5. **Verdict** — Approved · Approved with minor comments · Changes requested (Major) · Blocked (Critical or failing gates).
 
-### Jetpack Compose & UI
+## Reviewing several branches
 
-- State observed with `collectAsStateWithLifecycle()` — never `collectAsState()`
-- One-off effects handled via `CollectOneOffEffects(viewModel.effect)` — never `LaunchedEffect` for this (enforced by `architectureCheck`)
-- No direct repository access from a Composable — only through ViewModel
-- Identify lambda captures or unstable types that cause unnecessary recompositions; new domain/contract models used as Composable parameters should be `@Immutable` with `ImmutableList`/`ImmutableMap` collections, not raw `List`/`Map` — check whether the model already follows this project's stability convention before approving a new unstable one
-- No unmemoized `groupBy`/`mapNotNull`/derived-list computation directly in composable body scope — must be wrapped in `remember(keys) { }`
-- `@Preview` for both light and dark themes on all screen-level Composables, wrapped in `NotificappTheme(dynamicColor = false)` — not a bare `MaterialTheme {}` (bare `MaterialTheme` ignores `uiMode` and always renders light)
-- No hardcoded colors, sizes, or typography — use design system tokens only
-- Content descriptions and semantic properties for accessibility
-- New navigation destinations constructed via the `Routes` factory (ADR 007), never `Screen.X(...)` inline in a Composable
+When asked to review a set of branches (for example a stack before squash-merging, see `docs/guides/git-workflow.md`):
 
-### Testing & Documentation
+1. **Map the stack** — each branch's parent; review each against its parent so a child does not re-report its parent's changes.
+2. **Size to risk** — read small mechanical branches yourself; give a reviewer subagent each branch with real logic, and the most capable model to branches touching concurrency, lifecycle, persistence or migrations.
+3. **Brief reviewers with code, not conclusions** — branch, parent, this command; never your own suspicions, or they come back confirmed.
+4. **Verify every finding yourself** before reporting it (step 4 rules).
+5. **One table** — branch, verdict, confirmed findings by severity — then per-branch details. Fix findings on the branch that introduced them and rebase its children.
 
-- **Test coverage**: Verify adequate testing for new functionality — a new ViewModel, repository, or `domain/model` file with no matching `app/src/test/**` change is a Major finding, not optional
-- **Fakes over mocks**: a new ViewModel test stubbing a repository with `mockk<XRepository>()` is a smell for local data layers — prefer a deterministic Fake (`testutil/fakes`) so tests can assert on resulting state, not just verify interactions
-- **Platform statics**: a ViewModel or `domain/**` file directly calling `PackageManager`/`Settings.Secure`/other static Android APIs is untestable on the JVM — it must go through an injected seam (enforced by `architectureCheck`)
-- **Documentation**: Check for necessary code comments and documentation updates
-- **Breaking changes**: Identify any breaking changes and migration needs
-
-## Output Format
-
-### 1. Static Analysis Results
-List all detekt violations found in Step 1. If none, state that explicitly.
-
-### 2. Summary
-Brief overview of what the PR does and the overall quality assessment.
-
-### 3. Strengths
-Positive aspects worth highlighting.
-
-### 4. Issues
-
-Group by severity:
-
-- **Critical** — Must fix before merge (crashes, data loss, security vulnerabilities, architectural violations)
-- **Major** — Should fix before merge (logic errors, missing error handling, missing tests for changed code, MVI violations)
-- **Minor** — Address if time permits (style, minor optimizations, missing previews)
-- **Nitpick** — Optional suggestions
-
-For each issue, include: file path + line number, the problem, and the required fix.
-
-### 5. Approval Status
-
-One of:
-- **Approved** — Production-ready, no blocking issues
-- **Approved with Minor Comments** — Can merge after addressing minor/nitpick items
-- **Changes Requested** — Has Major issues that must be resolved before merge
-- **Blocked** — Has Critical issues; do not merge under any circumstances
+For the full automated pipeline (gates, parallel review, verification, optional E2E), use the `validate-change` workflow.

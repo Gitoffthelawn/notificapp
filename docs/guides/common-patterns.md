@@ -1,6 +1,6 @@
 # Common Patterns
 
-Step-by-step checklists for recurring implementation tasks. Referenced from `CLAUDE.md`'s Quick Reference table — read this file when actually doing one of these tasks, not preemptively.
+Step-by-step checklists for recurring implementation tasks. Referenced from `CLAUDE.md`'s "Where to look" table — read this file when actually doing one of these tasks, not preemptively.
 
 ## Adding a New Screen
 

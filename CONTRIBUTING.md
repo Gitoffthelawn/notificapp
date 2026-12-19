@@ -30,7 +30,7 @@ cd Notificapp
 
 - **Small fixes** (bugs, typos, docs): just open a PR
 - **Features or behavior changes**: open an issue first so we can agree on direction before you invest time — the [roadmap](docs/roadmap.md) defines the v1 scope and post-v1 ideas, and features on the [out-of-scope list](docs/roadmap.md#out-of-scope-architectural-non-goals) won't be merged
-- Read the architecture ground rules: [`CLAUDE.md`](CLAUDE.md) (quick reference), [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) (full guide), and [`docs/adr/`](docs/adr/) (decision records). Key expectations:
+- Read the architecture ground rules: [`CLAUDE.md`](CLAUDE.md) (quick reference; per-area rules in [`.claude/rules/`](.claude/rules/)), [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) (full guide), and [`docs/adr/`](docs/adr/) (decision records). Key expectations:
   - MVI pattern with per-feature Contract objects (ADR 001/002)
   - Feature-first packaging: new screens live in `features/[name]/` with `contract/`, `ui/`, `viewmodel/`
   - No DAO or entity access outside `core/data` — go through repositories (ADR 005)
@@ -46,13 +46,13 @@ cd Notificapp
 ./gradlew test            # all tests must pass
 ```
 
-Add unit tests for new logic (JUnit 5 + Kotest + MockK; see the Testing sections in `CLAUDE.md`). Extraction-engine changes without tests won't be merged — that code is pure Kotlin and cheap to test.
+Add unit tests for new logic (JUnit 5 + Kotest + MockK; see [`.claude/rules/testing.md`](.claude/rules/testing.md)). Extraction-engine changes without tests won't be merged — that code is pure Kotlin and cheap to test.
 
-If your PR meaningfully touches a file with pre-existing Detekt baseline entries (`config/detekt/baseline.xml`), fix them and regenerate the baseline (`./gradlew detektBaseline`) as part of the same PR — see the boy-scout policy in `CLAUDE.md`.
+If your PR meaningfully touches a file with pre-existing Detekt baseline entries (`config/detekt/baseline.xml`), fix them and regenerate the baseline (`./gradlew detektBaseline`) as part of the same PR — see the boy-scout policy in [`.claude/rules/architecture-check.md`](.claude/rules/architecture-check.md).
 
 ### Commits and PRs
 
-- Branch from `main` (`feature/...` or `fix/...`)
+- Branch from `main` (`feat/...`, `fix/...`, `test/...`, `docs/...`); stacked branches and squash-merging: [docs/guides/git-workflow.md](docs/guides/git-workflow.md)
 - Conventional-style commit messages, as in the existing history: `feat: ...`, `fix: ...`, `refactor: ...`
 - Fill in the PR template; keep PRs focused — one concern per PR
 - If your change alters architecture, update the relevant doc/ADR in the same PR
