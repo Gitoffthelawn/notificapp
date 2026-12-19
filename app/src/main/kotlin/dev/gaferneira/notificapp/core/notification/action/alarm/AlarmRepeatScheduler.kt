@@ -37,13 +37,14 @@ class AlarmRepeatScheduler @Inject constructor(
      * interval of `0` (or negative) means "off": nothing is scheduled and any loop is cancelled.
      */
     @Synchronized
-    fun start(intervalSeconds: Int, onRepeat: () -> Unit) {
+    fun start(intervalSeconds: Int, awaitPass: suspend () -> Unit = {}, onRepeat: () -> Unit) {
         job?.cancel()
         job = null
         val interval = normalizeAlarmRepeatIntervalSeconds(intervalSeconds)
         if (interval <= 0) return
         job = scope.launch {
             while (isActive) {
+                awaitPass()
                 delay(interval * MS_PER_SECOND)
                 onRepeat()
             }

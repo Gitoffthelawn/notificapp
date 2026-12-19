@@ -161,6 +161,19 @@ const val DEFAULT_ALARM_REPEAT_INTERVAL_SECONDS = 0
 const val MIN_ALARM_REPEAT_INTERVAL_SECONDS = 10
 const val MAX_ALARM_REPEAT_INTERVAL_SECONDS = 3_600
 
+/** Maximum duration of an unanswered ringing session. A missing key or zero means Never. */
+const val ALARM_SILENCE_AFTER_SECONDS_KEY = "alarm_silence_after_seconds"
+const val DEFAULT_ALARM_SILENCE_AFTER_SECONDS = 0
+const val DEFAULT_NEW_ALARM_SILENCE_AFTER_SECONDS = 60
+const val MIN_ALARM_SILENCE_AFTER_SECONDS = 15
+const val MAX_ALARM_SILENCE_AFTER_SECONDS = 600
+
+internal fun normalizeAlarmSilenceAfterSeconds(seconds: Int): Int = if (seconds <= 0) {
+    DEFAULT_ALARM_SILENCE_AFTER_SECONDS
+} else {
+    seconds.coerceIn(MIN_ALARM_SILENCE_AFTER_SECONDS, MAX_ALARM_SILENCE_AFTER_SECONDS)
+}
+
 /**
  * Normalizes a repeat interval: `0` or negative means off, anything else is clamped to
  * [MIN_ALARM_REPEAT_INTERVAL_SECONDS]..[MAX_ALARM_REPEAT_INTERVAL_SECONDS].
@@ -261,6 +274,10 @@ fun RuleAction.getAlarmRepeatIntervalSeconds(): Int = normalizeAlarmRepeatInterv
     config[ALARM_REPEAT_INTERVAL_SECONDS_KEY]?.toIntOrNull() ?: DEFAULT_ALARM_REPEAT_INTERVAL_SECONDS,
 )
 
+fun RuleAction.getAlarmSilenceAfterSeconds(): Int = normalizeAlarmSilenceAfterSeconds(
+    config[ALARM_SILENCE_AFTER_SECONDS_KEY]?.toIntOrNull() ?: DEFAULT_ALARM_SILENCE_AFTER_SECONDS,
+)
+
 /**
  * Grouping value object for the extended `CREATE_ALARM` options ([RuleAction.createAlarm]),
  * including the `fullScreenEnabled` flag, that don't fit as flat parameters without
@@ -275,7 +292,13 @@ data class AlarmOptionsConfig(
     val snooze: AlarmSnoozeConfig = AlarmSnoozeConfig(),
     val background: AlarmBackgroundConfig = AlarmBackgroundConfig(),
     val cooldownSeconds: Int = DEFAULT_ALARM_COOLDOWN_SECONDS,
+    val timing: AlarmPlaybackTiming = AlarmPlaybackTiming(),
+)
+
+/** Repeat cadence and the maximum duration of the entire ringing session. */
+data class AlarmPlaybackTiming(
     val repeatIntervalSeconds: Int = DEFAULT_ALARM_REPEAT_INTERVAL_SECONDS,
+    val silenceAfterSeconds: Int = DEFAULT_ALARM_SILENCE_AFTER_SECONDS,
 )
 
 /**

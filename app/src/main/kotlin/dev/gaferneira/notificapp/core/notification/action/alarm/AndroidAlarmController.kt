@@ -1,5 +1,6 @@
 package dev.gaferneira.notificapp.core.notification.action.alarm
 
+import android.app.NotificationManager
 import android.content.Context
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -21,7 +22,7 @@ class AndroidAlarmController @Inject constructor(
 ) : AlarmController {
 
     override fun start(request: AlarmRequest): Boolean {
-        if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) {
+        if (!alarmNotificationsAvailable(context)) {
             Timber.w("Alarm not started: notifications are disabled, so it could not be stopped")
             return false
         }
@@ -35,4 +36,10 @@ class AndroidAlarmController @Inject constructor(
         if (alarmStateHolder.ringingSourceKey.value != sourceKey) return
         ContextCompat.startForegroundService(context, AlarmService.stopForSourceIntent(context, sourceKey))
     }
+}
+
+internal fun alarmNotificationsAvailable(context: Context): Boolean {
+    val manager = NotificationManagerCompat.from(context)
+    return manager.areNotificationsEnabled() &&
+        manager.getNotificationChannel(AlarmService.CHANNEL_ID)?.importance != NotificationManager.IMPORTANCE_NONE
 }

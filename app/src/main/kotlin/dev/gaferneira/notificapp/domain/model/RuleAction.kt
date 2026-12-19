@@ -154,8 +154,10 @@ data class RuleAction(
                 put(ALARM_BACKGROUND_IMAGE_IS_DARK_KEY, options.background.imageIsDark.toString())
                 put(ALARM_COOLDOWN_SECONDS_KEY, options.cooldownSeconds.toString())
                 // Additive key: only written when repeating, so existing rules serialize unchanged.
-                normalizeAlarmRepeatIntervalSeconds(options.repeatIntervalSeconds).takeIf { it > 0 }
+                normalizeAlarmRepeatIntervalSeconds(options.timing.repeatIntervalSeconds).takeIf { it > 0 }
                     ?.let { put(ALARM_REPEAT_INTERVAL_SECONDS_KEY, it.toString()) }
+                normalizeAlarmSilenceAfterSeconds(options.timing.silenceAfterSeconds).takeIf { it > 0 }
+                    ?.let { put(ALARM_SILENCE_AFTER_SECONDS_KEY, it.toString()) }
             },
         )
 

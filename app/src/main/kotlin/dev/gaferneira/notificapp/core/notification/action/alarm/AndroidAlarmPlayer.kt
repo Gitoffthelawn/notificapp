@@ -13,6 +13,8 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.gaferneira.notificapp.domain.model.VibrationPattern
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -44,6 +46,7 @@ class AndroidAlarmPlayer @Inject constructor(
         .build()
 
     private var mediaPlayer: MediaPlayer? = null
+    private var soundCompletion = CompletableDeferred<Unit>().apply { complete(Unit) }
     private var focusRequest: AudioFocusRequest? = null
 
     @Synchronized
@@ -67,7 +70,12 @@ class AndroidAlarmPlayer @Inject constructor(
 
         requestAudioFocus()
         mediaPlayer = player
+        soundCompletion = CompletableDeferred()
         if (!loop) player.setOnCompletionListener { onSoundCompleted(it) }
+        player.setOnErrorListener { failedPlayer, _, _ ->
+            onSoundCompleted(failedPlayer)
+            true
+        }
         player.start()
     }
 
@@ -80,6 +88,18 @@ class AndroidAlarmPlayer @Inject constructor(
         // A single-cycle pass (-1) is used by the repeat reminder, which re-triggers on its own.
         vibrator.vibrate(VibrationEffect.createWaveform(pattern.timings, if (repeat) pattern.repeatIndex else NO_REPEAT))
     }
+
+    override suspend fun awaitSoundCompletion() {
+        val (completion, player, limitMs) = synchronized(this) {
+            Triple(soundCompletion, mediaPlayer, alarmSoundPassLimitMs(mediaPlayer?.durationOrUnknown() ?: 0))
+        }
+        if (withTimeoutOrNull(limitMs) { completion.await() } == null) {
+            Timber.w("Alarm sound pass did not complete within $limitMs ms; stopping it")
+            synchronized(this) { if (mediaPlayer === player) stopSound() }
+        }
+    }
+
+    private fun MediaPlayer.durationOrUnknown(): Int = runCatching { duration }.getOrDefault(-1)
 
     @Synchronized
     override fun stop() {
@@ -101,6 +121,7 @@ class AndroidAlarmPlayer @Inject constructor(
             player.release()
         }
         mediaPlayer = null
+        soundCompletion.complete(Unit)
         abandonAudioFocus()
     }
 

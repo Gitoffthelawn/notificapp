@@ -299,9 +299,13 @@
 
     <!-- Alarm action (ringing notification) -->
     <string name="alarm_channel_name">Alarms</string>
+    <string name="alarm_missed_channel_name">Missed alarms</string>
+    <string name="alarm_missed_notification_title">Missed alarm</string>
     <string name="alarm_channel_description">Ringing alarms triggered by your rules</string>
     <string name="alarm_notification_title">Alarm</string>
     <string name="alarm_notification_text">A rule triggered an alarm</string>
+    <string name="alarm_notification_content">%1$s — %2$s</string>
+    <string name="alarm_action_stop">Stop alarm</string>
     <string name="alarm_action_dismiss">Dismiss</string>
     <string name="alarm_action_snooze">Snooze</string>
     <string name="alarm_action_snooze_with_duration">Snooze (%1$d min)</string>
@@ -315,6 +319,8 @@
     <string name="alarm_background_image_dark_label">Dark image (use light text)</string>
     <string name="alarm_options_title">Alarm options</string>
     <string name="alarm_off_label">Off</string>
+    <string name="alarm_silence_after_label">Silence after</string>
+    <string name="alarm_silence_never">Never</string>
     <string name="alarm_repeat_label">Repeat reminder</string>
     <string name="alarm_repeat_subtitle">Every %1$s until dismissed</string>
     <string name="alarm_sound_label">Sound</string>

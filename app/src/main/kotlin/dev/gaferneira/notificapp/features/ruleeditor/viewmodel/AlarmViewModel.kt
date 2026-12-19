@@ -9,6 +9,7 @@ import dev.gaferneira.notificapp.domain.model.getAlarmBackgroundPresetId
 import dev.gaferneira.notificapp.domain.model.getAlarmBackgroundType
 import dev.gaferneira.notificapp.domain.model.getAlarmCooldownSeconds
 import dev.gaferneira.notificapp.domain.model.getAlarmRepeatIntervalSeconds
+import dev.gaferneira.notificapp.domain.model.getAlarmSilenceAfterSeconds
 import dev.gaferneira.notificapp.domain.model.getAlarmSnoozeDurationMinutes
 import dev.gaferneira.notificapp.domain.model.getAlarmSnoozeMaxCount
 import dev.gaferneira.notificapp.domain.model.getAlarmSoundUri
@@ -62,6 +63,7 @@ class AlarmViewModel @Inject constructor(
         is UiEvent.OnSnoozeDurationChange -> copy(snoozeDurationMinutes = event.minutes)
         is UiEvent.OnSnoozeMaxCountChange -> copy(snoozeMaxCount = event.count)
         is UiEvent.OnCooldownSecondsChange -> copy(cooldownSeconds = event.seconds)
+        is UiEvent.OnSilenceAfterChange -> copy(silenceAfterSeconds = event.seconds)
         is UiEvent.OnRepeatIntervalChange -> copy(repeatIntervalSeconds = normalizeAlarmRepeatIntervalSeconds(event.seconds))
         is UiEvent.OnBackgroundImageIsDarkToggle -> copy(backgroundImageIsDark = event.isDark)
         else -> this
@@ -86,6 +88,7 @@ class AlarmViewModel @Inject constructor(
         snoozeMaxCount = getAlarmSnoozeMaxCount(),
         cooldownSeconds = getAlarmCooldownSeconds(),
         repeatIntervalSeconds = getAlarmRepeatIntervalSeconds(),
+        silenceAfterSeconds = getAlarmSilenceAfterSeconds(),
         backgroundType = getAlarmBackgroundType(),
         backgroundPresetId = getAlarmBackgroundPresetId(),
         backgroundImageUri = getAlarmBackgroundImageUri(),

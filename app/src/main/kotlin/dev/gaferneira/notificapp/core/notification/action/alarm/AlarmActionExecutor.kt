@@ -4,6 +4,7 @@ import dev.gaferneira.notificapp.core.notification.action.NotificationThrottleTr
 import dev.gaferneira.notificapp.domain.action.ActionExecutor
 import dev.gaferneira.notificapp.domain.model.ActionOutcome
 import dev.gaferneira.notificapp.domain.model.AlarmBackgroundConfig
+import dev.gaferneira.notificapp.domain.model.AlarmPlaybackTiming
 import dev.gaferneira.notificapp.domain.model.ExtractedFields
 import dev.gaferneira.notificapp.domain.model.Notification
 import dev.gaferneira.notificapp.domain.model.RuleAction
@@ -12,6 +13,7 @@ import dev.gaferneira.notificapp.domain.model.getAlarmBackgroundPresetId
 import dev.gaferneira.notificapp.domain.model.getAlarmBackgroundType
 import dev.gaferneira.notificapp.domain.model.getAlarmCooldownSeconds
 import dev.gaferneira.notificapp.domain.model.getAlarmRepeatIntervalSeconds
+import dev.gaferneira.notificapp.domain.model.getAlarmSilenceAfterSeconds
 import dev.gaferneira.notificapp.domain.model.getAlarmSnoozeDurationMinutes
 import dev.gaferneira.notificapp.domain.model.getAlarmSnoozeMaxCount
 import dev.gaferneira.notificapp.domain.model.getAlarmSoundUri
@@ -65,10 +67,12 @@ class AlarmActionExecutor @Inject constructor(
                 text = notification.content.orEmpty(),
                 appName = notification.appName,
                 options = AlarmRingOptions(
-                    vibrationEnabled = action.isAlarmVibrationEnabled(),
-                    fullScreenEnabled = action.isAlarmFullScreenEnabled(),
-                    soundEnabled = action.isAlarmSoundEnabled(),
-                    vibrationPattern = action.getAlarmVibrationPattern(),
+                    presentation = AlarmPresentationOptions(
+                        vibrationEnabled = action.isAlarmVibrationEnabled(),
+                        fullScreenEnabled = action.isAlarmFullScreenEnabled(),
+                        soundEnabled = action.isAlarmSoundEnabled(),
+                        vibrationPattern = action.getAlarmVibrationPattern(),
+                    ),
                     snooze = AlarmSnoozeSettings(
                         enabled = action.isAlarmSnoozeEnabled(),
                         durationMinutes = action.getAlarmSnoozeDurationMinutes(),
@@ -80,7 +84,11 @@ class AlarmActionExecutor @Inject constructor(
                         imageUri = action.getAlarmBackgroundImageUri(),
                         imageIsDark = action.isAlarmBackgroundImageDark(),
                     ),
-                    repeatIntervalSeconds = action.getAlarmRepeatIntervalSeconds(),
+                    timing = AlarmPlaybackTiming(
+                        repeatIntervalSeconds = action.getAlarmRepeatIntervalSeconds(),
+                        silenceAfterSeconds = action.getAlarmSilenceAfterSeconds(),
+                    ),
+                    sourceTimestamp = notification.timestamp,
                 ),
                 sourceKey = notification.sbnKey,
             ),

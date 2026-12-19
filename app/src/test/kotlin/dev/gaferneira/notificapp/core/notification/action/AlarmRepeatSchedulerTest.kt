@@ -2,6 +2,7 @@ package dev.gaferneira.notificapp.core.notification.action
 
 import dev.gaferneira.notificapp.core.notification.action.alarm.AlarmRepeatScheduler
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -36,6 +37,26 @@ class AlarmRepeatSchedulerTest {
         scheduler.cancel()
         advanceTimeBy(600_000)
         ticks shouldBe 3
+        scheduler.close()
+    }
+
+    @Test
+    fun `quiet interval starts after the pass completes and replacement cancels waiting`() = runTest {
+        val scheduler = scheduler()
+        val pass = CompletableDeferred<Unit>()
+        var ticks = 0
+        scheduler.start(10, awaitPass = { pass.await() }) { ticks++ }
+        advanceTimeBy(30_000)
+        ticks shouldBe 0
+        pass.complete(Unit)
+        runCurrent()
+        advanceTimeBy(9_999)
+        ticks shouldBe 0
+        advanceTimeBy(2)
+        ticks shouldBe 1
+        scheduler.start(0) { ticks++ }
+        advanceTimeBy(30_000)
+        ticks shouldBe 1
         scheduler.close()
     }
 

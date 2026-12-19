@@ -354,3 +354,6 @@ Every action configuration sheet (snooze, alarm, flash, extract data, webhook, r
 #### Scenario: Pinned buttons
 - **WHEN** an action sheet's body is taller than the screen or the keyboard is open
 - **THEN** the body scrolls and the Cancel / Add buttons remain visible
+
+### Requirement: Alarm silence duration
+The alarm sheet SHALL offer a Silence after selection of 15 seconds, 30 seconds, 1 minute, 2 minutes, 5 minutes, 10 minutes, or Never. New alarms default to 1 minute. Editing preserves the saved duration, including legacy alarms with no duration, which select Never. A saved non-preset duration remains visible and selected until changed. The selection is committed only on confirm and does not change manual snooze or repeat reminder settings.

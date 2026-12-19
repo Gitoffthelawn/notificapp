@@ -38,6 +38,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.gaferneira.notificapp.R
 import dev.gaferneira.notificapp.core.designsystem.component.NotificappCard
 import dev.gaferneira.notificapp.core.designsystem.theme.NotificappTheme
+import dev.gaferneira.notificapp.core.notification.action.alarm.AlarmPresentationOptions
 import dev.gaferneira.notificapp.core.notification.action.alarm.AlarmRequest
 import dev.gaferneira.notificapp.core.notification.action.alarm.AlarmRingOptions
 import dev.gaferneira.notificapp.core.notification.action.alarm.AlarmService
@@ -47,6 +48,7 @@ import dev.gaferneira.notificapp.core.ui.mvi.CollectOneOffEffects
 import dev.gaferneira.notificapp.domain.model.ActionType
 import dev.gaferneira.notificapp.domain.model.AlarmBackgroundConfig
 import dev.gaferneira.notificapp.domain.model.AlarmBackgroundType
+import dev.gaferneira.notificapp.domain.model.AlarmPlaybackTiming
 import dev.gaferneira.notificapp.domain.model.RuleAction
 import dev.gaferneira.notificapp.domain.model.VibrationPattern
 import dev.gaferneira.notificapp.features.alarm.ui.AlarmActivity
@@ -61,6 +63,7 @@ import dev.gaferneira.notificapp.features.ruleeditor.ui.components.CooldownSecon
 import dev.gaferneira.notificapp.features.ruleeditor.ui.components.FullScreenIntentPermissionHint
 import dev.gaferneira.notificapp.features.ruleeditor.ui.components.RepeatRow
 import dev.gaferneira.notificapp.features.ruleeditor.ui.components.SettingLabel
+import dev.gaferneira.notificapp.features.ruleeditor.ui.components.SilenceAfterRow
 import dev.gaferneira.notificapp.features.ruleeditor.ui.components.SnoozeRow
 import dev.gaferneira.notificapp.features.ruleeditor.ui.components.SoundRow
 import dev.gaferneira.notificapp.features.ruleeditor.ui.components.VibrationRow
@@ -174,10 +177,13 @@ private fun AlarmOptions.toSimulationRequest(title: String, text: String): Alarm
     text = text,
     appName = "",
     options = AlarmRingOptions(
-        vibrationEnabled = vibrationEnabled,
-        fullScreenEnabled = fullScreenEnabled,
-        soundEnabled = soundEnabled,
-        vibrationPattern = vibrationPattern,
+        isPreview = true,
+        presentation = AlarmPresentationOptions(
+            vibrationEnabled = vibrationEnabled,
+            fullScreenEnabled = fullScreenEnabled,
+            soundEnabled = soundEnabled,
+            vibrationPattern = vibrationPattern,
+        ),
         snooze = AlarmSnoozeSettings(
             enabled = snoozeEnabled,
             durationMinutes = snoozeDurationMinutes,
@@ -189,7 +195,10 @@ private fun AlarmOptions.toSimulationRequest(title: String, text: String): Alarm
             imageUri = backgroundImageUri,
             imageIsDark = backgroundImageIsDark,
         ),
-        repeatIntervalSeconds = repeatIntervalSeconds,
+        timing = AlarmPlaybackTiming(
+            repeatIntervalSeconds = repeatIntervalSeconds,
+            silenceAfterSeconds = silenceAfterSeconds,
+        ),
     ),
 )
 
@@ -230,6 +239,7 @@ fun AlarmOptionsSelector(
 
             OptionDivider()
 
+            SilenceAfterRow(options = options, onEvent = onEvent)
             RepeatRow(options = options, onEvent = onEvent)
 
             OptionDivider()

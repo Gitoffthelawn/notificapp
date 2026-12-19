@@ -1,6 +1,7 @@
 package dev.gaferneira.notificapp.features.ruleeditor.viewmodel
 
 import app.cash.turbine.test
+import dev.gaferneira.notificapp.domain.model.ALARM_SILENCE_AFTER_SECONDS_KEY
 import dev.gaferneira.notificapp.domain.model.AlarmBackgroundConfig
 import dev.gaferneira.notificapp.domain.model.AlarmBackgroundPreset
 import dev.gaferneira.notificapp.domain.model.AlarmBackgroundType
@@ -9,6 +10,7 @@ import dev.gaferneira.notificapp.domain.model.AlarmSnoozeConfig
 import dev.gaferneira.notificapp.domain.model.RuleAction
 import dev.gaferneira.notificapp.domain.model.VibrationPattern
 import dev.gaferneira.notificapp.domain.model.getAlarmRepeatIntervalSeconds
+import dev.gaferneira.notificapp.domain.model.getAlarmSilenceAfterSeconds
 import dev.gaferneira.notificapp.domain.repository.RuleRepository
 import dev.gaferneira.notificapp.features.ruleeditor.contract.AlarmContract
 import io.kotest.matchers.shouldBe
@@ -64,6 +66,31 @@ class AlarmViewModelTest {
             state.backgroundImageUri shouldBe null
             state.cooldownSeconds shouldBe 0
             state.repeatIntervalSeconds shouldBe 0
+            state.silenceAfterSeconds shouldBe 60
+            state.toRuleAction().getAlarmSilenceAfterSeconds() shouldBe 60
+        }
+
+        @Test
+        fun `editing a legacy alarm preserves never`() {
+            val action = RuleAction.createAlarm(id = "legacy").let {
+                it.copy(config = it.config - ALARM_SILENCE_AFTER_SECONDS_KEY)
+            }
+            viewModel.onEvent(AlarmContract.UiEvent.Initialize(action))
+
+            viewModel.uiState.value.silenceAfterSeconds shouldBe 0
+            viewModel.uiState.value.toRuleAction().getAlarmSilenceAfterSeconds() shouldBe 0
+        }
+
+        @Test
+        fun `confirm saves selected silence duration`() = runTest(testDispatcher) {
+            viewModel.onEvent(AlarmContract.UiEvent.Initialize(null))
+            viewModel.onEvent(AlarmContract.UiEvent.OnSilenceAfterChange(120))
+
+            viewModel.effect.test {
+                viewModel.onEvent(AlarmContract.UiEvent.OnConfirmClicked)
+                val effect = awaitItem().shouldBeInstanceOf<AlarmContract.UiEffect.ConfirmSave>()
+                effect.action.getAlarmSilenceAfterSeconds() shouldBe 120
+            }
         }
 
         @Test

@@ -4,6 +4,7 @@ import dev.gaferneira.notificapp.domain.model.AlarmBackgroundConfig
 import dev.gaferneira.notificapp.domain.model.AlarmBackgroundPreset
 import dev.gaferneira.notificapp.domain.model.AlarmBackgroundType
 import dev.gaferneira.notificapp.domain.model.AlarmOptionsConfig
+import dev.gaferneira.notificapp.domain.model.AlarmPlaybackTiming
 import dev.gaferneira.notificapp.domain.model.AlarmSnoozeConfig
 import dev.gaferneira.notificapp.domain.model.DEFAULT_ALARM_BACKGROUND_IMAGE_IS_DARK
 import dev.gaferneira.notificapp.domain.model.DEFAULT_ALARM_COOLDOWN_SECONDS
@@ -14,6 +15,7 @@ import dev.gaferneira.notificapp.domain.model.DEFAULT_ALARM_SNOOZE_ENABLED
 import dev.gaferneira.notificapp.domain.model.DEFAULT_ALARM_SNOOZE_MAX_COUNT
 import dev.gaferneira.notificapp.domain.model.DEFAULT_ALARM_SOUND_ENABLED
 import dev.gaferneira.notificapp.domain.model.DEFAULT_ALARM_VIBRATION_ENABLED
+import dev.gaferneira.notificapp.domain.model.DEFAULT_NEW_ALARM_SILENCE_AFTER_SECONDS
 import dev.gaferneira.notificapp.domain.model.RuleAction
 import dev.gaferneira.notificapp.domain.model.VibrationPattern
 import dev.gaferneira.notificapp.features.ruleeditor.domain.AlarmOptions
@@ -47,6 +49,7 @@ object AlarmContract {
         val backgroundImageIsDark: Boolean = DEFAULT_ALARM_BACKGROUND_IMAGE_IS_DARK,
         val cooldownSeconds: Int = DEFAULT_ALARM_COOLDOWN_SECONDS,
         val repeatIntervalSeconds: Int = DEFAULT_ALARM_REPEAT_INTERVAL_SECONDS,
+        val silenceAfterSeconds: Int = DEFAULT_NEW_ALARM_SILENCE_AFTER_SECONDS,
     ) {
         fun toOptions(): AlarmOptions = AlarmOptions(
             soundUri = soundUri,
@@ -63,6 +66,7 @@ object AlarmContract {
             backgroundImageIsDark = backgroundImageIsDark,
             cooldownSeconds = cooldownSeconds,
             repeatIntervalSeconds = repeatIntervalSeconds,
+            silenceAfterSeconds = silenceAfterSeconds,
         )
 
         fun toRuleAction(): RuleAction = RuleAction.createAlarm(
@@ -82,7 +86,10 @@ object AlarmContract {
                     imageIsDark = backgroundImageIsDark,
                 ),
                 cooldownSeconds = cooldownSeconds,
-                repeatIntervalSeconds = repeatIntervalSeconds,
+                timing = AlarmPlaybackTiming(
+                    repeatIntervalSeconds = repeatIntervalSeconds,
+                    silenceAfterSeconds = silenceAfterSeconds,
+                ),
             ),
         )
     }
@@ -106,6 +113,7 @@ object AlarmContract {
 
         /** Repeat-reminder interval in seconds; `0` turns it off, other values are clamped to the allowed range. */
         data class OnRepeatIntervalChange(val seconds: Int) : UiEvent()
+        data class OnSilenceAfterChange(val seconds: Int) : UiEvent()
         data class OnBackgroundPresetSelected(val preset: AlarmBackgroundPreset) : UiEvent()
 
         /** A new background image was picked; see [AlarmViewModel.onEvent] for the URI-release logic */

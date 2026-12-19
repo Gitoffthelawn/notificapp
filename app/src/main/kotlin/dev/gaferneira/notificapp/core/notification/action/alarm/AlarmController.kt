@@ -2,8 +2,8 @@ package dev.gaferneira.notificapp.core.notification.action.alarm
 
 import dev.gaferneira.notificapp.domain.model.AlarmBackgroundConfig
 import dev.gaferneira.notificapp.domain.model.AlarmBackgroundType
+import dev.gaferneira.notificapp.domain.model.AlarmPlaybackTiming
 import dev.gaferneira.notificapp.domain.model.DEFAULT_ALARM_FULLSCREEN_ENABLED
-import dev.gaferneira.notificapp.domain.model.DEFAULT_ALARM_REPEAT_INTERVAL_SECONDS
 import dev.gaferneira.notificapp.domain.model.DEFAULT_ALARM_SNOOZE_DURATION_MINUTES
 import dev.gaferneira.notificapp.domain.model.DEFAULT_ALARM_SNOOZE_ENABLED
 import dev.gaferneira.notificapp.domain.model.DEFAULT_ALARM_SNOOZE_MAX_COUNT
@@ -37,10 +37,10 @@ data class AlarmRequest(
     val options: AlarmRingOptions = AlarmRingOptions(),
     val sourceKey: String? = null,
 ) {
-    val vibrationEnabled: Boolean get() = options.vibrationEnabled
-    val fullScreenEnabled: Boolean get() = options.fullScreenEnabled
-    val soundEnabled: Boolean get() = options.soundEnabled
-    val vibrationPattern: VibrationPattern get() = options.vibrationPattern
+    val vibrationEnabled: Boolean get() = options.presentation.vibrationEnabled
+    val fullScreenEnabled: Boolean get() = options.presentation.fullScreenEnabled
+    val soundEnabled: Boolean get() = options.presentation.soundEnabled
+    val vibrationPattern: VibrationPattern get() = options.presentation.vibrationPattern
     val snoozeEnabled: Boolean get() = options.snooze.enabled
     val snoozeDurationMinutes: Int get() = options.snooze.durationMinutes
     val snoozeMaxCount: Int get() = options.snooze.maxCount
@@ -49,7 +49,10 @@ data class AlarmRequest(
     val backgroundImageUri: String? get() = options.background.imageUri
     val backgroundImageIsDark: Boolean get() = options.background.imageIsDark
     val suppressNotification: Boolean get() = options.suppressNotification
-    val repeatIntervalSeconds: Int get() = options.repeatIntervalSeconds
+    val repeatIntervalSeconds: Int get() = options.timing.repeatIntervalSeconds
+    val silenceAfterSeconds: Int get() = options.timing.silenceAfterSeconds
+    val sourceTimestamp: Long get() = options.sourceTimestamp
+    val isPreview: Boolean get() = options.isPreview
 
     /**
      * Whether this alarm can still be snoozed for this ringing episode. Pure over [snoozeCount]/
@@ -68,16 +71,22 @@ data class AlarmRequest(
  * the ringing seam needs.
  */
 data class AlarmRingOptions(
-    val vibrationEnabled: Boolean = DEFAULT_ALARM_VIBRATION_ENABLED,
-    val fullScreenEnabled: Boolean = DEFAULT_ALARM_FULLSCREEN_ENABLED,
-    val soundEnabled: Boolean = DEFAULT_ALARM_SOUND_ENABLED,
-    val vibrationPattern: VibrationPattern = VibrationPattern.BASIC_CALL,
+    val presentation: AlarmPresentationOptions = AlarmPresentationOptions(),
     val snooze: AlarmSnoozeSettings = AlarmSnoozeSettings(),
     val background: AlarmBackgroundConfig = AlarmBackgroundConfig(),
     /** Skips the ongoing notification (and its foreground promotion) — used by the sheet's preview, which already shows [AlarmActivity][dev.gaferneira.notificapp.features.alarm.ui.AlarmActivity] directly. */
     val suppressNotification: Boolean = false,
     /** Re-fire the alarm every N seconds while ringing (`0` = off: loop continuously). */
-    val repeatIntervalSeconds: Int = DEFAULT_ALARM_REPEAT_INTERVAL_SECONDS,
+    val timing: AlarmPlaybackTiming = AlarmPlaybackTiming(),
+    val sourceTimestamp: Long = 0,
+    val isPreview: Boolean = false,
+)
+
+data class AlarmPresentationOptions(
+    val vibrationEnabled: Boolean = DEFAULT_ALARM_VIBRATION_ENABLED,
+    val fullScreenEnabled: Boolean = DEFAULT_ALARM_FULLSCREEN_ENABLED,
+    val soundEnabled: Boolean = DEFAULT_ALARM_SOUND_ENABLED,
+    val vibrationPattern: VibrationPattern = VibrationPattern.BASIC_CALL,
 )
 
 /**

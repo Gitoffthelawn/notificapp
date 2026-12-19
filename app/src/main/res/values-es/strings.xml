@@ -1171,6 +1171,8 @@
 
     <!-- Additional translations -->
     <string name="action_back">Atrás</string>
+    <string name="alarm_notification_content">%1$s — %2$s</string>
+    <string name="alarm_action_stop">Detener alarma</string>
     <string name="alarm_action_dismiss">Descartar</string>
     <string name="alarm_action_snooze">Posponer</string>
     <string name="alarm_action_snooze_with_duration">Posponer (%1$d min)</string>
@@ -1180,6 +1182,8 @@
     <string name="alarm_background_label">Fondo</string>
     <string name="alarm_channel_description">Alarmas sonando activadas por tus reglas</string>
     <string name="alarm_channel_name">Alarmas</string>
+    <string name="alarm_missed_channel_name">Alarmas perdidas</string>
+    <string name="alarm_missed_notification_title">Alarma perdida</string>
     <string name="alarm_dialog_close">Cerrar</string>
     <string name="alarm_fullscreen_permission_grant">Permitir alarmas a pantalla completa</string>
     <string name="alarm_fullscreen_permission_warning">Permite las alarmas a pantalla completa para que la pantalla estilo llamada aparezca sobre la pantalla de bloqueo. Sin este permiso, esta alarma solo se mostrará como notificación.</string>
@@ -1194,6 +1198,8 @@
     <string name="alarm_simulate_title">Probar alarma</string>
     <string name="alarm_snooze_delay_label">Retraso</string>
     <string name="alarm_snooze_delay_value">%1$d min</string>
+    <string name="alarm_silence_after_label">Silenciar después de</string>
+    <string name="alarm_silence_never">Nunca</string>
     <string name="alarm_repeat_label">Repetir recordatorio</string>
     <string name="alarm_repeat_subtitle">Cada %1$s hasta descartar</string>
     <string name="alarm_snooze_label">Posponer</string>

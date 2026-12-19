@@ -4,6 +4,7 @@
 
     <!-- Vibration for the alarm action -->
     <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <!-- Foreground service that owns a ringing alarm (looping audio) until dismissed/snoozed -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />

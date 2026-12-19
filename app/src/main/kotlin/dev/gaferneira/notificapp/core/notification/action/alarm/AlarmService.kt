@@ -11,6 +11,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
@@ -18,6 +19,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import dev.gaferneira.notificapp.R
 import dev.gaferneira.notificapp.domain.model.AlarmBackgroundConfig
 import dev.gaferneira.notificapp.domain.model.AlarmBackgroundType
+import dev.gaferneira.notificapp.domain.model.AlarmPlaybackTiming
 import dev.gaferneira.notificapp.domain.model.DEFAULT_ALARM_BACKGROUND_IMAGE_IS_DARK
 import dev.gaferneira.notificapp.domain.model.DEFAULT_ALARM_FULLSCREEN_ENABLED
 import dev.gaferneira.notificapp.domain.model.DEFAULT_ALARM_REPEAT_INTERVAL_SECONDS
@@ -28,6 +30,10 @@ import dev.gaferneira.notificapp.domain.model.DEFAULT_ALARM_SOUND_ENABLED
 import dev.gaferneira.notificapp.domain.model.DEFAULT_ALARM_VIBRATION_ENABLED
 import dev.gaferneira.notificapp.domain.model.VibrationPattern
 import dev.gaferneira.notificapp.domain.model.normalizeAlarmRepeatIntervalSeconds
+import dev.gaferneira.notificapp.domain.model.normalizeAlarmSilenceAfterSeconds
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import timber.log.Timber
 import javax.inject.Inject
 
@@ -35,7 +41,7 @@ import javax.inject.Inject
  * Foreground service that owns a ringing [dev.gaferneira.notificapp.domain.model.ActionType.CREATE_ALARM]
  * alarm for its whole lifetime: looping audio + repeating vibration (via [AlarmPlayer]) plus the
  * ongoing Dismiss/Snooze notification. Decoupling playback from the notification-listener coroutine
- * that triggered it is what lets the alarm keep ringing until the user acts.
+ * that triggered it lets playback outlive notification processing.
  *
  * Commands arrive as intents: [ACTION_START] (from [AndroidAlarmController] and the snooze re-ring),
  * [ACTION_DISMISS] and [ACTION_SNOOZE] (from the notification actions), and [ACTION_STOP_FOR_SOURCE]
@@ -57,6 +63,9 @@ class AlarmService : Service() {
     @Inject
     lateinit var alarmUiIntentFactory: AlarmUiIntentFactory
 
+    @Inject
+    lateinit var alarmTimeoutScheduler: AlarmTimeoutScheduler
+    private var timeoutWakeLock: PowerManager.WakeLock? = null
     private var current: AlarmRequest = EMPTY_REQUEST
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -79,35 +88,56 @@ class AlarmService : Service() {
 
     override fun onDestroy() {
         // Defensive: never leave audio/vibration running if the service dies for any reason.
+        releaseTimeoutWakeLock()
+        alarmTimeoutScheduler.close()
         alarmRepeatScheduler.close()
         alarmPlayer.stop()
         super.onDestroy()
     }
 
     private fun handleStart(intent: Intent) {
+        alarmTimeoutScheduler.cancel()
+        releaseTimeoutWakeLock()
         current = intent.toAlarmRequest()
 
         if (!current.suppressNotification) {
             // Without the ongoing notification there is no Dismiss/Snooze, so a ring would be
             // unstoppable. AndroidAlarmController already guards this for the normal path; this covers
             // the AlarmManager snooze re-ring, which starts the service directly.
-            if (!NotificationManagerCompat.from(this).areNotificationsEnabled()) {
+            if (!alarmNotificationsAvailable(this)) {
                 Timber.w("Alarm not rung: notifications are disabled, so it could not be stopped")
                 promoteToForeground()
                 stopAlarm()
                 return
             }
 
-            promoteToForeground()
+            if (!promoteToForeground()) {
+                stopAlarm()
+                return
+            }
         }
 
         // Single active alarm: stop any prior ring before starting this one.
+        alarmRepeatScheduler.cancel()
         alarmPlayer.stop()
         ring()
         alarmStateHolder.setRinging(true, current.sourceKey)
+        val startedAt = System.currentTimeMillis()
+        acquireTimeoutWakeLock(current.silenceAfterSeconds)
+        alarmTimeoutScheduler.start(current.silenceAfterSeconds) {
+            val missed = current
+            stopAlarm()
+            if (!missed.isPreview) postMissedAlarm(missed, startedAt)
+        }
         // Repeat reminder: ring() played a single pass, so re-fire every N seconds until stopped
         // (stopAlarm cancels the loop). With interval 0 the loop is cancelled and ring() looped.
-        alarmRepeatScheduler.start(current.repeatIntervalSeconds) {
+        alarmRepeatScheduler.start(current.repeatIntervalSeconds, awaitPass = {
+            coroutineScope {
+                val sound = async { if (current.soundEnabled) alarmPlayer.awaitSoundCompletion() }
+                if (current.vibrationEnabled) delay(current.vibrationPattern.timings.sum())
+                sound.await()
+            }
+        }) {
             if (alarmStateHolder.isRinging.value) ring()
         }
     }
@@ -177,11 +207,55 @@ class AlarmService : Service() {
      * notification, and stops the service.
      */
     private fun stopAlarm() {
+        alarmTimeoutScheduler.cancel()
+        releaseTimeoutWakeLock()
         alarmStateHolder.setRinging(false)
         alarmRepeatScheduler.cancel()
         alarmPlayer.stop()
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         stopSelf()
+    }
+
+    private fun acquireTimeoutWakeLock(seconds: Int) {
+        if (seconds <= 0) return
+        val powerManager = getSystemService(POWER_SERVICE) as PowerManager
+        timeoutWakeLock = powerManager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Notificapp:alarmTimeout").apply {
+            acquire(seconds * 1_000L + WAKE_LOCK_CLEANUP_MARGIN_MS)
+        }
+    }
+
+    private fun releaseTimeoutWakeLock() {
+        timeoutWakeLock?.let { if (it.isHeld) it.release() }
+        timeoutWakeLock = null
+    }
+
+    private fun postMissedAlarm(request: AlarmRequest, startedAt: Long) {
+        val manager = NotificationManagerCompat.from(this)
+        val channel = NotificationChannel(MISSED_CHANNEL_ID, getString(R.string.alarm_missed_channel_name), NotificationManager.IMPORTANCE_LOW).apply {
+            setSound(null, null)
+            enableVibration(false)
+        }
+        manager.createNotificationChannel(channel)
+        val content = when {
+            request.title.isBlank() -> request.text.ifBlank { getString(R.string.alarm_notification_text) }
+            request.text.isBlank() -> request.title
+            else -> getString(R.string.alarm_notification_content, request.title, request.text)
+        }
+        val notification = NotificationCompat.Builder(this, MISSED_CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+            .setContentTitle(getString(R.string.alarm_missed_notification_title))
+            .setContentText(content)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(content))
+            .setSubText(request.appName.ifBlank { null })
+            .setWhen(request.sourceTimestamp.takeIf { it > 0 } ?: startedAt)
+            .setShowWhen(true)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setSilent(true)
+            .setAutoCancel(true)
+            .apply { openAppIntent()?.let(::setContentIntent) }
+            .build()
+        runCatching { manager.notify("alarm_missed_$startedAt", MISSED_NOTIFICATION_ID, notification) }
+            .onFailure { Timber.w(it, "Could not post missed alarm notification") }
     }
 
     private fun scheduleReRing(request: AlarmRequest) {
@@ -232,23 +306,25 @@ class AlarmService : Service() {
      * Promote to foreground with the ongoing alarm notification. Wrapped defensively so an
      * unexpected framework failure does not crash the service while an alarm is ringing.
      */
-    private fun promoteToForeground() {
+    private fun promoteToForeground(): Boolean {
         ensureChannel()
-        runCatching {
+        return runCatching {
             ServiceCompat.startForeground(this, NOTIFICATION_ID, buildNotification(), foregroundServiceType())
         }.onFailure { e ->
             Timber.w(e, "Could not post the ongoing alarm notification")
-        }
+        }.isSuccess
     }
 
     private fun buildNotification(): Notification {
         val text = current.text.ifBlank { getString(R.string.alarm_notification_text) }
+        val content = if (current.title.isBlank()) text else getString(R.string.alarm_notification_content, current.title, text)
         val builder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-            .setContentTitle(current.title.ifBlank { getString(R.string.alarm_notification_title) })
-            .setContentText(text)
+            .setContentTitle(getString(R.string.alarm_notification_title))
+            .setContentText(content)
             .setSubText(current.appName.ifBlank { null })
-            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(content))
+            .setContentIntent(fullScreenIntent())
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setOngoing(true)
@@ -256,7 +332,7 @@ class AlarmService : Service() {
             // Android 14+ lets users swipe away ongoing foreground-service notifications. The
             // service keeps running, so treat a swipe as Dismiss or the ring becomes unstoppable.
             .setDeleteIntent(actionIntent(ACTION_DISMISS, REQUEST_DISMISS))
-            .addAction(0, getString(R.string.alarm_action_dismiss), actionIntent(ACTION_DISMISS, REQUEST_DISMISS))
+            .addAction(0, getString(R.string.alarm_action_stop), actionIntent(ACTION_DISMISS, REQUEST_DISMISS))
 
         // Only offer Snooze while it's still enabled and not yet exhausted for this episode.
         if (current.canSnoozeAgain) {
@@ -289,6 +365,11 @@ class AlarmService : Service() {
         PENDING_INTENT_FLAGS,
     )
 
+    /** Opens Notificapp from the missed-alarm notification; null if the app has no launcher entry. */
+    private fun openAppIntent(): PendingIntent? = packageManager.getLaunchIntentForPackage(packageName)?.let { launch ->
+        PendingIntent.getActivity(this, REQUEST_OPEN_APP, launch, PENDING_INTENT_FLAGS)
+    }
+
     private fun ensureChannel() {
         // The service plays the sound and drives vibration itself, so the channel is silent to
         // avoid a second sound stacking on top of the looping MediaPlayer.
@@ -317,10 +398,12 @@ class AlarmService : Service() {
         appName = getStringExtra(EXTRA_APP_NAME).orEmpty(),
         snoozeCount = getIntExtra(EXTRA_SNOOZE_COUNT, 0),
         options = AlarmRingOptions(
-            vibrationEnabled = getBooleanExtra(EXTRA_VIBRATION_ENABLED, DEFAULT_ALARM_VIBRATION_ENABLED),
-            fullScreenEnabled = getBooleanExtra(EXTRA_FULLSCREEN_ENABLED, DEFAULT_ALARM_FULLSCREEN_ENABLED),
-            soundEnabled = getBooleanExtra(EXTRA_SOUND_ENABLED, DEFAULT_ALARM_SOUND_ENABLED),
-            vibrationPattern = VibrationPattern.fromId(getStringExtra(EXTRA_VIBRATION_PATTERN)),
+            presentation = AlarmPresentationOptions(
+                vibrationEnabled = getBooleanExtra(EXTRA_VIBRATION_ENABLED, DEFAULT_ALARM_VIBRATION_ENABLED),
+                fullScreenEnabled = getBooleanExtra(EXTRA_FULLSCREEN_ENABLED, DEFAULT_ALARM_FULLSCREEN_ENABLED),
+                soundEnabled = getBooleanExtra(EXTRA_SOUND_ENABLED, DEFAULT_ALARM_SOUND_ENABLED),
+                vibrationPattern = VibrationPattern.fromId(getStringExtra(EXTRA_VIBRATION_PATTERN)),
+            ),
             snooze = AlarmSnoozeSettings(
                 enabled = getBooleanExtra(EXTRA_SNOOZE_ENABLED, DEFAULT_ALARM_SNOOZE_ENABLED),
                 durationMinutes = getIntExtra(EXTRA_SNOOZE_DURATION_MINUTES, DEFAULT_ALARM_SNOOZE_DURATION_MINUTES),
@@ -333,16 +416,23 @@ class AlarmService : Service() {
                 imageIsDark = getBooleanExtra(EXTRA_BACKGROUND_IMAGE_IS_DARK, DEFAULT_ALARM_BACKGROUND_IMAGE_IS_DARK),
             ),
             suppressNotification = getBooleanExtra(EXTRA_SUPPRESS_NOTIFICATION, false),
-            repeatIntervalSeconds = normalizeAlarmRepeatIntervalSeconds(
-                getIntExtra(EXTRA_REPEAT_INTERVAL_SECONDS, DEFAULT_ALARM_REPEAT_INTERVAL_SECONDS),
+            isPreview = getBooleanExtra(EXTRA_IS_PREVIEW, false),
+            sourceTimestamp = getLongExtra(EXTRA_SOURCE_TIMESTAMP, 0),
+            timing = AlarmPlaybackTiming(
+                silenceAfterSeconds = normalizeAlarmSilenceAfterSeconds(getIntExtra(EXTRA_SILENCE_AFTER_SECONDS, 0)),
+                repeatIntervalSeconds = normalizeAlarmRepeatIntervalSeconds(
+                    getIntExtra(EXTRA_REPEAT_INTERVAL_SECONDS, DEFAULT_ALARM_REPEAT_INTERVAL_SECONDS),
+                ),
             ),
         ),
         sourceKey = getStringExtra(EXTRA_SOURCE_KEY),
     )
 
     companion object {
-        private const val CHANNEL_ID = "alarm_ringing"
+        internal const val CHANNEL_ID = "alarm_ringing"
         private const val NOTIFICATION_ID = 1001
+        private const val MISSED_NOTIFICATION_ID = 1002
+        private const val MISSED_CHANNEL_ID = "alarm_missed"
 
         private const val ACTION_START = "dev.gaferneira.notificapp.action.ALARM_START"
         private const val ACTION_DISMISS = "dev.gaferneira.notificapp.action.ALARM_DISMISS"
@@ -366,19 +456,24 @@ class AlarmService : Service() {
         private const val EXTRA_BACKGROUND_IMAGE_URI = "extra_background_image_uri"
         private const val EXTRA_BACKGROUND_IMAGE_IS_DARK = "extra_background_image_is_dark"
         private const val EXTRA_SUPPRESS_NOTIFICATION = "extra_suppress_notification"
+        private const val EXTRA_IS_PREVIEW = "extra_is_preview"
         private const val EXTRA_SOURCE_KEY = "extra_source_key"
+        private const val EXTRA_SOURCE_TIMESTAMP = "extra_source_timestamp"
+        private const val EXTRA_SILENCE_AFTER_SECONDS = "extra_silence_after_seconds"
         private const val EXTRA_REPEAT_INTERVAL_SECONDS = "extra_repeat_interval_seconds"
 
         private const val REQUEST_DISMISS = 1
         private const val REQUEST_SNOOZE = 2
         private const val REQUEST_RE_RING = 3
         private const val REQUEST_FULL_SCREEN = 4
+        private const val REQUEST_OPEN_APP = 5
 
         private const val PENDING_INTENT_FLAGS =
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
 
         /** Minutes-to-milliseconds conversion for [AlarmRequest.snoozeDurationMinutes]. */
         private const val MINUTES_TO_MS = 60_000L
+        private const val WAKE_LOCK_CLEANUP_MARGIN_MS = 5_000L
 
         private val EMPTY_REQUEST = AlarmRequest(
             soundUri = null,
@@ -407,8 +502,11 @@ class AlarmService : Service() {
             .putExtra(EXTRA_BACKGROUND_IMAGE_URI, request.backgroundImageUri)
             .putExtra(EXTRA_BACKGROUND_IMAGE_IS_DARK, request.backgroundImageIsDark)
             .putExtra(EXTRA_SUPPRESS_NOTIFICATION, request.suppressNotification)
+            .putExtra(EXTRA_IS_PREVIEW, request.isPreview)
             .putExtra(EXTRA_SOURCE_KEY, request.sourceKey)
             .putExtra(EXTRA_REPEAT_INTERVAL_SECONDS, request.repeatIntervalSeconds)
+            .putExtra(EXTRA_SILENCE_AFTER_SECONDS, request.silenceAfterSeconds)
+            .putExtra(EXTRA_SOURCE_TIMESTAMP, request.sourceTimestamp)
 
         /** Intent that dismisses the ringing alarm — used by the alarm UI's Dismiss control. */
         fun dismissIntent(context: Context): Intent = Intent(context, AlarmService::class.java).setAction(ACTION_DISMISS)

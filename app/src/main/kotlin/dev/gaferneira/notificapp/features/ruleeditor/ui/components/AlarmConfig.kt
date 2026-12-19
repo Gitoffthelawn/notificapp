@@ -134,6 +134,34 @@ internal fun SnoozeRow(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun SilenceAfterRow(
+    options: AlarmOptions,
+    onEvent: (AlarmContract.UiEvent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        Text(text = stringResource(R.string.alarm_silence_after_label), style = MaterialTheme.typography.bodyMedium)
+        FlowRow(
+            modifier = Modifier.fillMaxWidth().padding(top = NotificappTheme.tokens.spacing.sm).selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(NotificappTheme.tokens.spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(NotificappTheme.tokens.spacing.sm),
+        ) {
+            val presets = listOf(15, 30, 60, 120, 300, 600, 0)
+            val values = if (options.silenceAfterSeconds in presets) presets else presets + options.silenceAfterSeconds
+            values.forEach { seconds ->
+                QuickFilterChip(
+                    label = if (seconds == 0) stringResource(R.string.alarm_silence_never) else formatDurationSeconds(seconds),
+                    selected = options.silenceAfterSeconds == seconds,
+                    onClick = { onEvent(AlarmContract.UiEvent.OnSilenceAfterChange(seconds)) },
+                    role = Role.RadioButton,
+                )
+            }
+        }
+    }
+}
+
 /** Presets offered for the repeat reminder; all within the domain's 10 s..1 h range. */
 private val REPEAT_INTERVAL_PRESETS_SECONDS = listOf(30, 60, 300, 900, 1_800, 3_600)
 

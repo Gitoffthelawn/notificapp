@@ -1,6 +1,7 @@
 package dev.gaferneira.notificapp.features.ruleeditor.domain
 
 import dev.gaferneira.notificapp.domain.model.AlarmBackgroundType
+import dev.gaferneira.notificapp.domain.model.DEFAULT_NEW_ALARM_SILENCE_AFTER_SECONDS
 import dev.gaferneira.notificapp.domain.model.VibrationPattern
 
 /**
@@ -25,6 +26,7 @@ import dev.gaferneira.notificapp.domain.model.VibrationPattern
  * app re-matching this rule within the window is suppressed instead of re-ringing
  * @property repeatIntervalSeconds Repeat reminder: re-fire the alarm every N seconds until it is
  * dismissed (`0` disables it and the alarm loops continuously)
+ * @property silenceAfterSeconds Maximum duration of an unanswered ringing session (`0` = Never)
  */
 data class AlarmOptions(
     val soundUri: String?,
@@ -41,4 +43,5 @@ data class AlarmOptions(
     val backgroundImageIsDark: Boolean,
     val cooldownSeconds: Int,
     val repeatIntervalSeconds: Int,
+    val silenceAfterSeconds: Int = DEFAULT_NEW_ALARM_SILENCE_AFTER_SECONDS,
 )
