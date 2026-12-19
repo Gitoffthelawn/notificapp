@@ -312,6 +312,7 @@ class SettingsViewModelTest {
             every { failingPrefs.observeLanguage() } returns MutableSharedFlow()
             every { failingPrefs.observeTheme() } returns MutableSharedFlow()
             every { failingPrefs.observeMonitoringPaused() } returns MutableSharedFlow()
+            every { failingPrefs.observeUserPreferences() } returns MutableSharedFlow()
             coEvery { failingPrefs.setRetentionPeriod(any()) } returns Result.failure(IllegalStateException("io"))
             val viewModel = SettingsViewModel(
                 listenerStatus = NotificationListenerStatusProvider { true },
@@ -354,6 +355,34 @@ class SettingsViewModelTest {
 
             viewModel.uiState.value.monitoringPaused shouldBe true
             userPreferencesRepository.current().monitoringPaused shouldBe true
+        }
+    }
+
+    @Nested
+    inner class AlarmVolumeButtonsTests {
+
+        @Test
+        fun `initial volume-buttons state reflects the stored preference`() = runTest(testDispatcher) {
+            every { selectedAppRepository.observeEnabledApps() } returns MutableSharedFlow()
+            userPreferencesRepository.setAlarmVolumeButtonsEnabled(false)
+
+            val viewModel = createViewModel()
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            viewModel.uiState.value.alarmVolumeButtonsEnabled shouldBe false
+        }
+
+        @Test
+        fun `OnAlarmVolumeButtonsChanged persists the flag and updates state`() = runTest(testDispatcher) {
+            every { selectedAppRepository.observeEnabledApps() } returns MutableSharedFlow()
+            val viewModel = createViewModel()
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            viewModel.onEvent(UiEvent.OnAlarmVolumeButtonsChanged(false))
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            viewModel.uiState.value.alarmVolumeButtonsEnabled shouldBe false
+            userPreferencesRepository.current().alarmVolumeButtonsEnabled shouldBe false
         }
     }
 

@@ -120,6 +120,15 @@ internal class UserPreferencesRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun setAlarmVolumeButtonsEnabled(enabled: Boolean): Result<Unit> = withContext(ioDispatcher) {
+        try {
+            localDataSource.updateUserPreferences { it.copy(alarmVolumeButtonsEnabled = enabled) }
+        } catch (e: Exception) {
+            Timber.e(e, "Failed to set alarm volume buttons")
+            e.toFailureResult()
+        }
+    }
+
     /**
      * Emits only on actual language changes. The whole [UserPreferences] blob is one DataStore
      * value, so without [distinctUntilChanged] every unrelated preference write (theme, filters,

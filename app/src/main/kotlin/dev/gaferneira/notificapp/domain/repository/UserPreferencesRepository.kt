@@ -88,6 +88,8 @@ interface UserPreferencesRepository {
      */
     suspend fun setMonitoringPaused(paused: Boolean): Result<Unit>
 
+    suspend fun setAlarmVolumeButtonsEnabled(enabled: Boolean): Result<Unit>
+
     /**
      * Observe the app language preference as a Flow.
      */

@@ -24,6 +24,7 @@ object SettingsContract {
         val isNotificationListenerActive: Boolean = false,
         /** Whether monitoring is globally paused (persisted; shared with the Quick Settings tile) */
         val monitoringPaused: Boolean = false,
+        val alarmVolumeButtonsEnabled: Boolean = true,
         /** Whether the system exempts the app from battery optimizations */
         val isIgnoringBatteryOptimizations: Boolean = true,
         /** Preferred theme (system, light, dark) */
@@ -74,6 +75,8 @@ object SettingsContract {
 
         /** User toggled the global pause-monitoring switch */
         data class OnMonitoringPausedChanged(val paused: Boolean) : UiEvent()
+
+        data class OnAlarmVolumeButtonsChanged(val enabled: Boolean) : UiEvent()
 
         /** User picked a new theme from the selection dialog */
         data class OnThemeChanged(val theme: ThemePreference) : UiEvent()

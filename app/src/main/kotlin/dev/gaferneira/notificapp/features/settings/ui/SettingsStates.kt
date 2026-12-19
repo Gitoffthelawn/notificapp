@@ -33,7 +33,9 @@ import kotlinx.coroutines.delay
 
 /** Fast loads finish before this, so the skeleton never flashes for a frame or two. */
 private const val SKELETON_DELAY_MS = 150L
-private const val GROUP_ROWS = 3
+private const val GENERAL_ROWS = 3
+private const val ACTIONS_ROWS = 2
+private const val MORE_ROWS = 2
 
 // Placeholder line widths, as fractions of the available width.
 private const val HEADER_LINE_WIDTH = 0.25f
@@ -65,10 +67,10 @@ internal fun SettingsLoadingState(modifier: Modifier = Modifier) {
         if (showBlocks) {
             val shimmer = rememberShimmerState()
             StatusCardSkeleton(shimmer)
-            repeat(2) {
+            listOf(GENERAL_ROWS, ACTIONS_ROWS, MORE_ROWS).forEach { rows ->
                 Column(verticalArrangement = Arrangement.spacedBy(tokens.spacing.headerGap)) {
                     SkeletonTextLine(MaterialTheme.typography.labelMedium, HEADER_LINE_WIDTH, shimmer)
-                    GroupedListCard(items = List(GROUP_ROWS) { it }) { RowSkeleton(shimmer) }
+                    GroupedListCard(items = List(rows) { it }) { RowSkeleton(shimmer) }
                 }
             }
         }

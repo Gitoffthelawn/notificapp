@@ -1535,6 +1535,12 @@
     <string name="settings_attention_access">El acceso a notificaciones está desactivado. Toca para activarlo</string>
     <string name="settings_attention_battery">La optimización de batería puede detener el monitoreo</string>
     <string name="settings_section_general">General</string>
+    <string name="settings_section_actions">Acciones</string>
+    <string name="settings_alarms_title">Alarmas</string>
+    <string name="settings_alarms_subtitle_volume_on">Los botones de volumen detienen la alarma</string>
+    <string name="settings_alarms_subtitle_volume_off">Los botones de volumen no detienen la alarma</string>
+    <string name="settings_alarm_volume_buttons_title">Detener con los botones de volumen</string>
+    <string name="settings_alarm_volume_buttons_description">Funciona con la alarma a pantalla completa visible. No desde la notificación</string>
     <string name="settings_section_more">Más</string>
     <string name="settings_monitored_apps_title">Aplicaciones monitoreadas</string>
     <plurals name="settings_apps_count">

@@ -78,6 +78,11 @@ class FakeUserPreferencesRepository(
         return Result.success(Unit)
     }
 
+    override suspend fun setAlarmVolumeButtonsEnabled(enabled: Boolean): Result<Unit> {
+        preferences.value = preferences.value.copy(alarmVolumeButtonsEnabled = enabled)
+        return Result.success(Unit)
+    }
+
     override fun observeLanguage(): Flow<AppLanguage> = preferences.map { it.appLanguage }
 
     override suspend fun setLanguage(language: AppLanguage): Result<Unit> {

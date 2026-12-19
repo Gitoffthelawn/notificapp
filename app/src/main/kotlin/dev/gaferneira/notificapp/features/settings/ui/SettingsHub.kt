@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DarkMode
@@ -42,11 +43,11 @@ import dev.gaferneira.notificapp.features.settings.contract.SettingsContract.UiS
 import dev.gaferneira.notificapp.features.settings.ui.components.SettingsRow
 
 /** Which picker sheet the hub is showing. */
-private enum class HubSheet { Theme, Language }
+private enum class HubSheet { Theme, Language, Alarms }
 
 /**
  * The Settings hub body: monitoring status card (with attention rows only when something needs
- * fixing), then the General and More grouped cards. Sized to fit a phone without scrolling at the
+ * fixing), then the General, Actions and More grouped cards. Sized to fit a phone without scrolling at the
  * default font scale; the caller makes it scrollable for larger fonts.
  */
 @Composable
@@ -81,6 +82,7 @@ internal fun SettingsHub(
             }
         }
         GeneralCard(uiState = uiState, onEvent = onEvent, onShowSheet = { sheet = it })
+        ActionsCard(uiState = uiState, onEvent = onEvent, onShowSheet = { sheet = it })
         MoreCard(uiState = uiState, versionName = versionName, onEvent = onEvent)
     }
     HubSheets(
@@ -197,7 +199,49 @@ private fun GeneralCard(
 
 private enum class GeneralRow { Apps, Theme, Language }
 
-private enum class MoreRow { DataStorage, Webhooks, About }
+/** Settings that only apply to specific rule actions. */
+private enum class ActionsRow { Alarms, Webhooks }
+
+private enum class MoreRow { DataStorage, About }
+
+@Composable
+private fun ActionsCard(
+    uiState: UiState,
+    onEvent: (UiEvent) -> Unit,
+    onShowSheet: (HubSheet) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val tokens = NotificappTheme.tokens
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(tokens.spacing.headerGap)) {
+        SectionHeader(title = stringResource(R.string.settings_section_actions))
+        GroupedListCard(
+            items = ActionsRow.entries,
+            modifier = Modifier.testTag(SettingsTestTags.ACTIONS_CARD),
+        ) { row ->
+            when (row) {
+                ActionsRow.Alarms -> SettingsRow(
+                    icon = Icons.Default.Alarm,
+                    title = stringResource(R.string.settings_alarms_title),
+                    subtitle = stringResource(
+                        if (uiState.alarmVolumeButtonsEnabled) {
+                            R.string.settings_alarms_subtitle_volume_on
+                        } else {
+                            R.string.settings_alarms_subtitle_volume_off
+                        },
+                    ),
+                    onClick = { onShowSheet(HubSheet.Alarms) },
+                    modifier = Modifier.testTag(SettingsTestTags.ROW_ALARMS),
+                )
+                ActionsRow.Webhooks -> SettingsRow(
+                    icon = Icons.Default.Webhook,
+                    title = stringResource(R.string.settings_webhooks_row_title),
+                    onClick = { onEvent(UiEvent.OnWebhooksClicked) },
+                    modifier = Modifier.testTag(SettingsTestTags.ROW_WEBHOOKS),
+                )
+            }
+        }
+    }
+}
 
 @Composable
 private fun MoreCard(
@@ -220,12 +264,6 @@ private fun MoreCard(
                     subtitle = dataStorageSubtitle(uiState),
                     onClick = { onEvent(UiEvent.OnDataStorageClicked) },
                     modifier = Modifier.testTag(SettingsTestTags.ROW_DATA_STORAGE),
-                )
-                MoreRow.Webhooks -> SettingsRow(
-                    icon = Icons.Default.Webhook,
-                    title = stringResource(R.string.settings_webhooks_row_title),
-                    onClick = { onEvent(UiEvent.OnWebhooksClicked) },
-                    modifier = Modifier.testTag(SettingsTestTags.ROW_WEBHOOKS),
                 )
                 MoreRow.About -> SettingsRow(
                     icon = Icons.Default.Info,
@@ -298,6 +336,11 @@ private fun HubSheets(
                 onEvent(UiEvent.AppLanguageChanged(it))
                 onDismiss()
             },
+            onDismiss = onDismiss,
+        )
+        HubSheet.Alarms -> AlarmSettingsSheet(
+            volumeButtonsEnabled = uiState.alarmVolumeButtonsEnabled,
+            onVolumeButtonsChanged = { onEvent(UiEvent.OnAlarmVolumeButtonsChanged(it)) },
             onDismiss = onDismiss,
         )
         null -> Unit

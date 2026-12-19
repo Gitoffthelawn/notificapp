@@ -121,3 +121,15 @@ On Android versions where `USE_FULL_SCREEN_INTENT` is a restricted permission (1
 - **AND** the ongoing notification with Dismiss and Snooze is still shown
 - **AND** the app does not crash from the missing permission
 
+### Requirement: Volume buttons can dismiss a full-screen alarm
+
+The global volume-button shortcut SHALL be enabled by default. While the full-screen alarm activity has focus and the shortcut is enabled, pressing either hardware volume key SHALL dismiss the ringing alarm without changing device volume. Repeated key-down events from a held key SHALL NOT dismiss a subsequent alarm. With the shortcut disabled, while no alarm is ringing, or before the setting has loaded, the system handles volume keys as usual.
+
+### Requirement: Recreating the alarm screen keeps the alarm ringing
+
+A configuration change such as a rotation SHALL recreate the full-screen alarm without dismissing it. Only leaving the screen for good (for example removing it from Recents) SHALL dismiss a ringing alarm.
+
+#### Scenario: Rotate while ringing
+- **GIVEN** the full-screen alarm is ringing
+- **WHEN** the user rotates the device
+- **THEN** the alarm keeps ringing and the screen shows it again

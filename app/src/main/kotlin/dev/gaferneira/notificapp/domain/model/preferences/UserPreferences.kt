@@ -28,6 +28,7 @@ data class UserPreferences(
     val themePreference: ThemePreference = ThemePreference.SYSTEM,
     val retentionPeriod: RetentionPeriod = RetentionPeriod.NEVER,
     val monitoringPaused: Boolean = false,
+    val alarmVolumeButtonsEnabled: Boolean = true,
     val appLanguage: AppLanguage = AppLanguage.SYSTEM,
     val dataSummarySettings: DataSummarySettings = DataSummarySettings(),
     val mutedWarnings: List<MutedWarning> = emptyList(),

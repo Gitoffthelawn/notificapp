@@ -4,9 +4,11 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.view.KeyEvent
 import android.view.WindowManager
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
+import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
@@ -22,6 +24,7 @@ import dev.gaferneira.notificapp.domain.model.DEFAULT_ALARM_BACKGROUND_IMAGE_IS_
 import dev.gaferneira.notificapp.domain.model.DEFAULT_ALARM_SNOOZE_DURATION_MINUTES
 import dev.gaferneira.notificapp.domain.model.DEFAULT_ALARM_SNOOZE_ENABLED
 import dev.gaferneira.notificapp.domain.model.DEFAULT_ALARM_SNOOZE_MAX_COUNT
+import dev.gaferneira.notificapp.features.alarm.viewmodel.AlarmScreenViewModel
 import javax.inject.Inject
 
 /**
@@ -35,6 +38,27 @@ class AlarmActivity : AppCompatActivity() {
 
     @Inject
     lateinit var alarmStateHolder: AlarmStateHolder
+
+    private val viewModel: AlarmScreenViewModel by viewModels()
+
+    private var stopRequested = false
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val decision = alarmVolumeKeyDecision(
+            isVolumeKey = event.keyCode == KeyEvent.KEYCODE_VOLUME_UP || event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN,
+            isFirstDown = event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0,
+            enabled = viewModel.volumeButtonsEnabled.value == true,
+            ringing = alarmStateHolder.isRinging.value,
+        )
+        return when (decision) {
+            AlarmVolumeKeyDecision.PassThrough -> super.dispatchKeyEvent(event)
+            AlarmVolumeKeyDecision.Consume -> true
+            AlarmVolumeKeyDecision.Dismiss -> {
+                requestStop(AlarmService.dismissIntent(this))
+                true
+            }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -80,23 +104,29 @@ class AlarmActivity : AppCompatActivity() {
                         ),
                     ),
                     isRinging = ringing,
-                    onRingStopped = { finish() },
-                    onDismiss = {
-                        startService(AlarmService.dismissIntent(this@AlarmActivity))
-                        finish()
-                    },
-                    onSnooze = {
-                        startService(AlarmService.snoozeIntent(this@AlarmActivity))
-                        finish()
-                    },
+                    onRingStopped = ::finishAfterStop,
+                    onDismiss = { requestStop(AlarmService.dismissIntent(this@AlarmActivity)) },
+                    onSnooze = { requestStop(AlarmService.snoozeIntent(this@AlarmActivity)) },
                 )
             }
         }
     }
 
+    private fun requestStop(command: Intent) {
+        if (stopRequested) return
+        startService(command)
+        finishAfterStop()
+    }
+
+    private fun finishAfterStop() {
+        stopRequested = true
+        finish()
+    }
+
     override fun onDestroy() {
         super.onDestroy()
-        if (alarmStateHolder.isRinging.value) {
+        // Only a real exit (e.g. swiped from Recents) dismisses; a rotation recreates this screen.
+        if (isFinishing && !stopRequested && alarmStateHolder.isRinging.value) {
             startService(AlarmService.dismissIntent(this))
         }
     }
@@ -106,8 +136,7 @@ class AlarmActivity : AppCompatActivity() {
             this,
             object : OnBackPressedCallback(true) {
                 override fun handleOnBackPressed() {
-                    startService(AlarmService.dismissIntent(this@AlarmActivity))
-                    finish()
+                    requestStop(AlarmService.dismissIntent(this@AlarmActivity))
                 }
             },
         )

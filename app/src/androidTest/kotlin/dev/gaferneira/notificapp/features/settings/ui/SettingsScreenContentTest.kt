@@ -256,6 +256,25 @@ class SettingsScreenContentTest {
     }
 
     @Test
+    fun hub_alarmsRow_opensSheet_andToggleEmitsEvent() {
+        setHub(healthy())
+        composeRule.onNodeWithText(str(R.string.settings_alarms_subtitle_volume_on)).assertIsDisplayed()
+
+        composeRule.onNodeWithTag(SettingsTestTags.ROW_ALARMS).performClick()
+        composeRule.onNodeWithTag(SettingsTestTags.ALARMS_SHEET).assertIsDisplayed()
+        composeRule.onNodeWithTag(SettingsTestTags.ALARM_VOLUME_SWITCH).assertIsOn().performClick()
+
+        events.shouldContainExactly(UiEvent.OnAlarmVolumeButtonsChanged(false))
+    }
+
+    @Test
+    fun hub_alarmsRow_showsDisabledVolumeButtons() {
+        setHub(healthy({ it.copy(alarmVolumeButtonsEnabled = false) }))
+
+        composeRule.onNodeWithText(str(R.string.settings_alarms_subtitle_volume_off)).assertIsDisplayed()
+    }
+
+    @Test
     fun hub_aboutRow_showsVersion_andEmitsEvent() {
         setHub(healthy())
 

@@ -1522,6 +1522,12 @@
     <string name="settings_attention_access">Notification access is off. Tap to enable it</string>
     <string name="settings_attention_battery">Battery optimization may stop monitoring</string>
     <string name="settings_section_general">General</string>
+    <string name="settings_section_actions">Actions</string>
+    <string name="settings_alarms_title">Alarms</string>
+    <string name="settings_alarms_subtitle_volume_on">Volume buttons stop the alarm</string>
+    <string name="settings_alarms_subtitle_volume_off">Volume buttons don\'t stop the alarm</string>
+    <string name="settings_alarm_volume_buttons_title">Stop with volume buttons</string>
+    <string name="settings_alarm_volume_buttons_description">Works while the full-screen alarm is showing. Not from the notification</string>
     <string name="settings_section_more">More</string>
     <string name="settings_monitored_apps_title">Monitored apps</string>
     <plurals name="settings_apps_count">

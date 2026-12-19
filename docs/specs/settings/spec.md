@@ -8,7 +8,17 @@ Defines Settings: a no-scroll hub (a bottom-nav tab) plus the Data & storage, Ab
 
 ### Requirement: Settings hub layout
 
-The Settings hub SHALL fit a Pixel 7 at the default font scale without scrolling (it stays scrollable for larger fonts) and SHALL show, top to bottom: a monitoring status card; a "General" grouped card (Monitored apps, Theme, Language); a "More" grouped card (Data & storage, Webhooks, About). Group headers SHALL be announced as headings. All user-visible text SHALL come from string resources (en + es). While loading the hub SHALL show a layout-matched skeleton; on failure it SHALL show the shared error card with a Retry action.
+The Settings hub SHALL fit a Pixel 7 at the default font scale without scrolling and stay scrollable at larger font scales. A monitoring status card appears above the General card (Monitored apps, Theme, Language), the Actions card (Alarms, Webhooks) and the More card (Data & storage, About). Group headers SHALL be announced as headings. All user-visible text SHALL come from English and Spanish string resources. While loading, the hub SHALL show a skeleton matching the layout. On failure it SHALL show the shared error card with a Retry action.
+
+### Requirement: Alarm settings
+
+The Actions card's Alarms row SHALL summarize whether the volume buttons stop a ringing alarm and SHALL open a bottom sheet with a "Stop with volume buttons" switch, enabled by default. The switch SHALL apply immediately and persist across restarts. Its description SHALL say it only works while the full-screen alarm is showing.
+
+#### Scenario: Turn off volume-button stop
+- GIVEN the volume-button switch is on
+- WHEN the user opens Alarms and turns the switch off
+- THEN the Alarms row reads "Volume buttons don't stop the alarm"
+- AND pressing a volume button on the full-screen alarm does not stop it
 
 ### Requirement: Pause monitoring
 

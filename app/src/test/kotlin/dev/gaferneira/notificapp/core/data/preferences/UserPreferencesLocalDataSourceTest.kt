@@ -26,6 +26,16 @@ class UserPreferencesLocalDataSourceTest {
     }
 
     @Test
+    fun `older preferences enable alarm volume buttons by default`() = runTest {
+        readWith("""{"themePreference":"DARK"}""").alarmVolumeButtonsEnabled shouldBe true
+    }
+
+    @Test
+    fun `disabled alarm volume buttons are restored`() = runTest {
+        readWith("""{"alarmVolumeButtonsEnabled":false}""").alarmVolumeButtonsEnabled shouldBe false
+    }
+
+    @Test
     fun `a known rules status value restores as saved`() = runTest {
         val prefs = readWith("""{"rulesFilterSettings":{"status":"DRY_RUN"}}""")
 

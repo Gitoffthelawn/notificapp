@@ -18,7 +18,9 @@ import dev.gaferneira.notificapp.features.settings.contract.SettingsContract.UiE
 import dev.gaferneira.notificapp.features.settings.contract.SettingsContract.UiState
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
@@ -45,6 +47,7 @@ class SettingsViewModel @Inject constructor(
         observeAppLanguage()
         observeTheme()
         observeMonitoringPaused()
+        observeAlarmVolumeButtons()
         checkBatteryOptimizationStatus()
         loadStorageStats()
         refreshCrashReport()
@@ -61,6 +64,7 @@ class SettingsViewModel @Inject constructor(
             is UiEvent.OnOpenBatterySettingsClicked,
             -> sendEffect(event.toEffect())
             is UiEvent.OnMonitoringPausedChanged -> setMonitoringPaused(event.paused)
+            is UiEvent.OnAlarmVolumeButtonsChanged -> setAlarmVolumeButtons(event.enabled)
             is UiEvent.OnThemeChanged -> setTheme(event.theme)
             is UiEvent.OnClearAllData -> clearAllData()
             is UiEvent.RetentionPeriodChanged -> setRetentionPeriod(event.period)
@@ -147,6 +151,25 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch(ioDispatcher) {
             userPreferencesRepository.setMonitoringPaused(paused)
                 .onFailure { e -> Timber.e(e, "Failed to set monitoring paused") }
+        }
+    }
+
+    /** The preferences blob emits on every write, so keep only real changes of this flag. */
+    private fun observeAlarmVolumeButtons() {
+        viewModelScope.launch {
+            userPreferencesRepository.observeUserPreferences()
+                .map { it.alarmVolumeButtonsEnabled }
+                .distinctUntilChanged()
+                .flowOn(ioDispatcher)
+                .catch { e -> Timber.e(e, "Error observing alarm volume buttons") }
+                .collect { enabled -> setState { copy(alarmVolumeButtonsEnabled = enabled) } }
+        }
+    }
+
+    private fun setAlarmVolumeButtons(enabled: Boolean) {
+        viewModelScope.launch(ioDispatcher) {
+            userPreferencesRepository.setAlarmVolumeButtonsEnabled(enabled)
+                .onFailure { e -> Timber.e(e, "Failed to set alarm volume buttons") }
         }
     }
 
