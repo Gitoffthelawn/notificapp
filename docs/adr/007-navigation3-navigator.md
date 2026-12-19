@@ -19,6 +19,9 @@ Use AndroidX Navigation3 with a thin custom navigation layer in `core/ui/navigat
 | `NavigationHandler` | `@Singleton` that lets ViewModels request `Navigate` / `GoBack` / `ClearAndNavigate` through a buffered `Channel`; `MainActivity` collects it while STARTED |
 | `MainBottomNav` | Bottom navigation; tab switches use `navOptions { clearStack() }` so the stack does not accumulate |
 
+System Back on a non-Home root tab returns to Home; Back on Home follows the system default.
+Pushed screens and screen-owned overlays or selection modes handle Back before the root tab does.
+
 `MainActivity` renders a `NavDisplay` over the back stack with an `entryProvider` mapping every `Screen` to its composable.
 
 **Effect handling:**

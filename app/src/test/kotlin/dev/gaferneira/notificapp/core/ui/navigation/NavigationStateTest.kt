@@ -7,6 +7,17 @@ import org.junit.jupiter.api.Test
 class NavigationStateTest {
 
     @Test
+    fun `only non-home root tabs return home on back`() {
+        listOf(Screen.Data, Screen.Rules, Screen.Settings).forEach { tab ->
+            isNonHomeRootTab(listOf(tab)) shouldBe true
+            isNonHomeRootTab(listOf(tab, Screen.Inbox())) shouldBe false
+        }
+        isNonHomeRootTab(listOf(Screen.Home)) shouldBe false
+        isNonHomeRootTab(listOf(Screen.Onboarding)) shouldBe false
+        isNonHomeRootTab(emptyList()) shouldBe false
+    }
+
+    @Test
     fun `first composition applies the start route`() {
         needsBackStackReset(appliedStartKey = null, startRoute = Routes.home()) shouldBe true
     }

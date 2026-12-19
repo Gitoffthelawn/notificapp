@@ -237,3 +237,12 @@ WHEN suggestions are available from the `recurring-notification-suggestions` cap
 - GIVEN a suggestion is shown
 - WHEN the user taps "Create rule from this"
 - THEN the rule editor opens pre-filled from the suggestion's sample notification
+
+### Requirement: Back from a top-level tab
+
+System Back on the Data, Rules or Settings root tab SHALL return to Home. Back on Home SHALL follow the system default. Pushed screens, overlays and selection modes SHALL handle Back first. Switching tabs SHALL continue to replace the current root without accumulating tab history.
+
+#### Scenario: Back after switching tabs
+- GIVEN the user switches from Rules to Settings
+- WHEN they press Back
+- THEN Home opens

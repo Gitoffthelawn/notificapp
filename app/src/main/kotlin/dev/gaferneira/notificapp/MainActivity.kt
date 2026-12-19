@@ -265,8 +265,8 @@ fun Notificapp(
     }
 
     // Handle back button
-    BackHandler(enabled = navigator.canGoBack()) {
-        navigator.goBack()
+    BackHandler(enabled = navigator.canGoBack() || navigator.isNonHomeRootTab()) {
+        if (navigator.isNonHomeRootTab()) navigator.clearAndNavigate(Routes.home()) else navigator.goBack()
     }
 
     // App-level snackbar: shows one-shot messages that outlive the screen that posted them

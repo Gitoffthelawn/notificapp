@@ -125,6 +125,9 @@ class Navigator(val state: NavigationState) {
      */
     fun canGoBack(): Boolean = state.backStack.size > 1
 
+    /** A root tab returns to Home on system Back; pushed screens keep normal stack behavior. */
+    fun isNonHomeRootTab(): Boolean = isNonHomeRootTab(state.backStack)
+
     /**
      * Get the current route (top of the back stack)
      */
@@ -135,3 +138,5 @@ class Navigator(val state: NavigationState) {
      */
     fun backStackSize(): Int = state.backStack.size
 }
+
+internal fun isNonHomeRootTab(stack: List<NavKey>): Boolean = stack.size == 1 && stack.single() in setOf(Screen.Data, Screen.Rules, Screen.Settings)
