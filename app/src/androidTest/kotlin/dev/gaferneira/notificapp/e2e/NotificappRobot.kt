@@ -387,7 +387,24 @@ internal class NotificappRobot(
      * (Insights, Data browser). Other notifications are never touched: an entry whose detail screen is not the
      * fixture's is left alone and ends the sweep. Returns how many were deleted.
      */
-    fun deleteTestNotifications(): Int {
+    fun deleteTestNotifications(): Int = if (insightsShowsEmptyState()) 0 else deleteTestNotificationsFromInbox()
+
+    /**
+     * With no rules and nothing captured, Insights shows its empty state instead of the stats, so the Inbox is
+     * unreachable from there; there is nothing to delete either (a fresh or wiped install).
+     */
+    private fun insightsShowsEmptyState(): Boolean {
+        openTab(R.string.insights_title)
+        val shown = ui.waitForAny(
+            "the Insights stats or empty state",
+            statCell(R.string.insights_tile_captured),
+            ui.text(R.string.insights_empty_title),
+            timeoutMs = E2eUi.CAPTURE_TIMEOUT_MS,
+        )
+        return shown == 1
+    }
+
+    private fun deleteTestNotificationsFromInbox(): Int {
         var deleted = 0
         openInbox()
         clearInboxFilters()

@@ -66,7 +66,7 @@ internal class E2eUi(val device: UiDevice, val targetContext: Context) {
      */
     fun clickUntil(target: () -> UiObject2, expected: BySelector, description: String) {
         repeat(MAX_CLICK_ATTEMPTS) {
-            target().click()
+            retryOnStale { target().click() } // re-looks the node up if the screen redrew between find and click
             if (device.wait(Until.hasObject(expected), CLICK_RESULT_TIMEOUT_MS)) return
         }
         throw AssertionError("Clicking did not produce $description after $MAX_CLICK_ATTEMPTS attempts")

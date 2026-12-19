@@ -54,8 +54,12 @@ class WebhookDeliveryE2ETest {
         val fields = e2e.ui.editTexts()
         fields[0].text = name
         fields[1].text = "http://127.0.0.1:$port/hook"
-        e2e.ui.scrollTo(e2e.ui.text(R.string.webhook_editor_save), "save test webhook").click()
-        e2e.ui.require(By.desc(e2e.ui.str(R.string.webhook_list_add)), "Webhooks list after saving")
+        // Save is the last item of the scrolling form: a tap while the scroll settles is swallowed, so re-tap.
+        e2e.ui.clickUntil(
+            { e2e.ui.scrollTo(e2e.ui.text(R.string.webhook_editor_save), "save test webhook") },
+            By.desc(e2e.ui.str(R.string.webhook_list_add)),
+            "the Webhooks list after saving",
+        )
         e2e.ui.require(By.text(name), "saved test webhook")
         e2e.device.pressBack()
     }
@@ -101,14 +105,19 @@ class WebhookDeliveryE2ETest {
 
     private fun openWebhooks() {
         e2e.app.openTab(R.string.settings_title)
-        e2e.ui.scrollTo(e2e.ui.text(R.string.settings_webhooks_row_title), "Webhooks in Settings").click()
-        e2e.ui.require(By.desc(e2e.ui.str(R.string.webhook_list_add)), "Webhooks list")
+        e2e.ui.clickUntil(
+            { e2e.ui.scrollTo(e2e.ui.text(R.string.settings_webhooks_row_title), "Webhooks in Settings") },
+            By.desc(e2e.ui.str(R.string.webhook_list_add)),
+            "the Webhooks list",
+        )
     }
 
     private fun deleteWebhook(name: String) {
         // If a failure left the test in the webhook editor/list, return to Settings first.
         repeat(2) {
-            if (e2e.ui.has(e2e.ui.text(R.string.webhook_editor_name)) ||
+            // The editor is recognised by its title: its Name field may be scrolled off screen.
+            if (e2e.ui.has(e2e.ui.text(R.string.webhook_new)) ||
+                e2e.ui.has(e2e.ui.text(R.string.webhook_editor_title_edit)) ||
                 e2e.ui.has(By.desc(e2e.ui.str(R.string.webhook_list_add)))
             ) {
                 e2e.device.pressBack()
