@@ -1,5 +1,6 @@
 package dev.gaferneira.notificapp.features.ruleeditor.contract
 
+import dev.gaferneira.notificapp.core.ui.UiText
 import dev.gaferneira.notificapp.domain.model.AlarmBackgroundConfig
 import dev.gaferneira.notificapp.domain.model.AlarmBackgroundPreset
 import dev.gaferneira.notificapp.domain.model.AlarmBackgroundType
@@ -36,6 +37,7 @@ object AlarmContract {
         val initialImageUri: String? = null,
         val initialBackgroundType: AlarmBackgroundType = AlarmBackgroundType.NONE,
         val soundUri: String? = null,
+        val isCopyingSound: Boolean = false,
         val soundEnabled: Boolean = DEFAULT_ALARM_SOUND_ENABLED,
         val vibrationEnabled: Boolean = DEFAULT_ALARM_VIBRATION_ENABLED,
         val vibrationPattern: VibrationPattern = VibrationPattern.BASIC_CALL,
@@ -135,6 +137,7 @@ object AlarmContract {
      * ViewModel cannot perform itself.
      */
     sealed class UiEffect {
+        data class ShowMessage(val message: UiText) : UiEffect()
         data class ReleaseImageUri(val uri: String) : UiEffect()
         data class ConfirmSave(val action: RuleAction, val oldUriToCheck: String?) : UiEffect()
     }

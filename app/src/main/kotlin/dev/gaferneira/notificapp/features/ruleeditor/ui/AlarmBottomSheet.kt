@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
@@ -101,6 +102,7 @@ fun AlarmBottomSheet(
 
     CollectOneOffEffects(viewModel.effect) { effect ->
         when (effect) {
+            is AlarmContract.UiEffect.ShowMessage -> Toast.makeText(context, effect.message.asString(context), Toast.LENGTH_LONG).show()
             is AlarmContract.UiEffect.ReleaseImageUri -> releaseUriPermissionQuietly(context, effect.uri)
             is AlarmContract.UiEffect.ConfirmSave -> {
                 coroutineScope.launch {
@@ -119,7 +121,8 @@ fun AlarmBottomSheet(
         modifier = Modifier.fillMaxSize().navigationBarsPadding(),
         title = stringResource(R.string.action_type_create_alarm_label),
         confirmLabel = confirmLabelFor(isEdit = initial != null),
-        onConfirm = { viewModel.onEvent(AlarmContract.UiEvent.OnConfirmClicked) },
+        // Disabled while a picked sound is still being copied into app storage.
+        onConfirm = { viewModel.onEvent(AlarmContract.UiEvent.OnConfirmClicked) }.takeUnless { uiState.isCopyingSound },
         description = stringResource(ActionType.CREATE_ALARM.ui().descriptionRes),
         onDismiss = {
             viewModel.onEvent(AlarmContract.UiEvent.OnSheetDismissed)
@@ -128,6 +131,7 @@ fun AlarmBottomSheet(
     ) {
         AlarmOptionsSelector(
             options = uiState.toOptions(),
+            isCopyingSound = uiState.isCopyingSound,
             onEvent = viewModel::onEvent,
             onChooseImageClicked = { imagePickerLauncher.launch(arrayOf("image/*")) },
         )
@@ -219,6 +223,7 @@ fun AlarmOptionsSelector(
     onEvent: (AlarmContract.UiEvent) -> Unit,
     onChooseImageClicked: () -> Unit,
     modifier: Modifier = Modifier,
+    isCopyingSound: Boolean = false,
 ) {
     val spacing = NotificappTheme.tokens.spacing
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(spacing.md)) {
@@ -231,7 +236,7 @@ fun AlarmOptionsSelector(
                 AlarmNotificationPermissionGate()
             }
 
-            SoundRow(options = options, onEvent = onEvent)
+            SoundRow(options = options, onEvent = onEvent, isCopyingSound = isCopyingSound)
 
             OptionDivider()
 

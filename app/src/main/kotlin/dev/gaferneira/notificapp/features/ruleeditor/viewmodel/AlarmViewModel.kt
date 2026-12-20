@@ -1,9 +1,13 @@
 package dev.gaferneira.notificapp.features.ruleeditor.viewmodel
 
+import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.gaferneira.notificapp.R
+import dev.gaferneira.notificapp.core.ui.UiText
 import dev.gaferneira.notificapp.core.ui.mvi.MviViewModel
 import dev.gaferneira.notificapp.domain.model.AlarmBackgroundType
 import dev.gaferneira.notificapp.domain.model.RuleAction
+import dev.gaferneira.notificapp.domain.model.alarmSoundNeedsLocalCopy
 import dev.gaferneira.notificapp.domain.model.getAlarmBackgroundImageUri
 import dev.gaferneira.notificapp.domain.model.getAlarmBackgroundPresetId
 import dev.gaferneira.notificapp.domain.model.getAlarmBackgroundType
@@ -20,10 +24,16 @@ import dev.gaferneira.notificapp.domain.model.isAlarmSnoozeEnabled
 import dev.gaferneira.notificapp.domain.model.isAlarmSoundEnabled
 import dev.gaferneira.notificapp.domain.model.isAlarmVibrationEnabled
 import dev.gaferneira.notificapp.domain.model.normalizeAlarmRepeatIntervalSeconds
+import dev.gaferneira.notificapp.domain.repository.AlarmSoundRepository
 import dev.gaferneira.notificapp.domain.repository.RuleRepository
 import dev.gaferneira.notificapp.features.ruleeditor.contract.AlarmContract.UiEffect
 import dev.gaferneira.notificapp.features.ruleeditor.contract.AlarmContract.UiEvent
 import dev.gaferneira.notificapp.features.ruleeditor.contract.AlarmContract.UiState
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
@@ -34,7 +44,10 @@ import javax.inject.Inject
 @HiltViewModel
 class AlarmViewModel @Inject constructor(
     private val ruleRepository: RuleRepository,
+    private val alarmSoundRepository: AlarmSoundRepository,
 ) : MviViewModel<UiState, UiEvent, UiEffect>(UiState()) {
+
+    private var soundImport: Job? = null
 
     override fun onEvent(event: UiEvent) {
         when (event) {
@@ -42,6 +55,7 @@ class AlarmViewModel @Inject constructor(
             is UiEvent.OnBackgroundPresetSelected -> setState {
                 copy(backgroundType = AlarmBackgroundType.PRESET, backgroundPresetId = event.preset.id)
             }
+            is UiEvent.OnSoundChange -> onSoundChange(event.uri)
             is UiEvent.OnImagePicked -> onImagePicked(event.uri)
             is UiEvent.OnConfirmClicked -> onConfirmClicked()
             is UiEvent.OnSheetDismissed -> onSheetDismissed()
@@ -55,7 +69,6 @@ class AlarmViewModel @Inject constructor(
      */
     private fun UiState.applyFieldChange(event: UiEvent): UiState = when (event) {
         is UiEvent.OnSoundToggle -> copy(soundEnabled = event.enabled)
-        is UiEvent.OnSoundChange -> copy(soundUri = event.uri)
         is UiEvent.OnVibrationToggle -> copy(vibrationEnabled = event.enabled)
         is UiEvent.OnVibrationPatternChange -> copy(vibrationPattern = event.pattern)
         is UiEvent.OnFullScreenToggle -> copy(fullScreenEnabled = event.enabled)
@@ -69,7 +82,41 @@ class AlarmViewModel @Inject constructor(
         else -> this
     }
 
+    private fun onSoundChange(uri: String?) {
+        cancelSoundImport()
+        if (uri == null || !alarmSoundNeedsLocalCopy(uri)) {
+            setState { copy(soundUri = uri, isCopyingSound = false) }
+            return
+        }
+
+        setState { copy(isCopyingSound = true) }
+        val importJob = viewModelScope.launch(start = CoroutineStart.LAZY) {
+            try {
+                val result = alarmSoundRepository.importSound(uri)
+                ensureActive()
+                setState { copy(soundUri = result.getOrDefault(uri)) }
+                if (result.isFailure) {
+                    sendEffect(UiEffect.ShowMessage(UiText.StringResource(R.string.alarm_sound_copy_failed)))
+                }
+            } finally {
+                if (soundImport === coroutineContext.job) {
+                    soundImport = null
+                    setState { copy(isCopyingSound = false) }
+                }
+            }
+        }
+        soundImport = importJob
+        importJob.start()
+    }
+
+    private fun cancelSoundImport() {
+        val previousImport = soundImport
+        soundImport = null
+        previousImport?.cancel()
+    }
+
     private fun initialize(initial: RuleAction?) {
+        cancelSoundImport()
         setState { if (initial == null) UiState() else initial.toUiState() }
     }
 
@@ -130,6 +177,7 @@ class AlarmViewModel @Inject constructor(
      */
     private fun onConfirmClicked() {
         val state = uiState.value
+        if (state.isCopyingSound) return
         val oldUri = state.initialImageUri
         val uriChanged = oldUri != null && oldUri != state.backgroundImageUri
         val typeLeftImage = state.initialBackgroundType == AlarmBackgroundType.IMAGE && state.backgroundType != AlarmBackgroundType.IMAGE
@@ -142,6 +190,8 @@ class AlarmViewModel @Inject constructor(
      * forever. Only releases if it differs from the already-persisted uri (if any).
      */
     private fun onSheetDismissed() {
+        cancelSoundImport()
+        setState { copy(isCopyingSound = false) }
         val state = uiState.value
         val pickedUri = state.backgroundImageUri
         if (pickedUri != null && pickedUri != state.initialImageUri) {

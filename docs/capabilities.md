@@ -66,7 +66,7 @@ Notificapp lets users create automation rules that act on the notifications thei
     * Throttle — let the first match through, then suppress further matches from that rule+app until a configurable window elapses
     * Durations, throttle windows and the alarm cooldown are picked from labelled preset chips (e.g. 5 min, 10 min, 15 min, 30 min, 1 h) with a "Custom" chip that reveals a slider
   * **Create alarm** — plays a sound and/or vibrates, with options:
-    * Custom or default alarm sound (via the system ringtone picker)
+    * Custom or default alarm sound via the system ringtone picker, with a private copy for sounds picked from outside the system list
     * Choice of vibration pattern
     * Optional full-screen alarm UI (can wake/unlock-prompt the screen) with a customizable background
     * Its own built-in snooze (duration + max snooze count)

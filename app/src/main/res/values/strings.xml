@@ -327,6 +327,8 @@
     <string name="alarm_sound_label">Sound</string>
     <string name="alarm_sound_default">Default alarm sound</string>
     <string name="alarm_sound_unavailable">Sound unavailable, the default alarm sound will play</string>
+    <string name="alarm_sound_copy_failed">Couldn\'t save a copy of this sound. It may stop playing after the app restarts.</string>
+    <string name="alarm_sound_copying">Saving sound…</string>
     <string name="alarm_vibration_label">Vibration</string>
     <string name="alarm_vibration_pattern_basic_call">Basic call</string>
     <string name="alarm_vibration_pattern_pulse">Pulse</string>

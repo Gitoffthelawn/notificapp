@@ -1,6 +1,9 @@
 package dev.gaferneira.notificapp.features.ruleeditor.viewmodel
 
 import app.cash.turbine.test
+import dev.gaferneira.notificapp.R
+import dev.gaferneira.notificapp.core.common.Failure
+import dev.gaferneira.notificapp.core.ui.UiText
 import dev.gaferneira.notificapp.domain.model.ALARM_SILENCE_AFTER_SECONDS_KEY
 import dev.gaferneira.notificapp.domain.model.AlarmBackgroundConfig
 import dev.gaferneira.notificapp.domain.model.AlarmBackgroundPreset
@@ -11,6 +14,8 @@ import dev.gaferneira.notificapp.domain.model.RuleAction
 import dev.gaferneira.notificapp.domain.model.VibrationPattern
 import dev.gaferneira.notificapp.domain.model.getAlarmRepeatIntervalSeconds
 import dev.gaferneira.notificapp.domain.model.getAlarmSilenceAfterSeconds
+import dev.gaferneira.notificapp.domain.model.getAlarmSoundUri
+import dev.gaferneira.notificapp.domain.repository.AlarmSoundRepository
 import dev.gaferneira.notificapp.domain.repository.RuleRepository
 import dev.gaferneira.notificapp.features.ruleeditor.contract.AlarmContract
 import io.kotest.matchers.shouldBe
@@ -18,6 +23,7 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -34,12 +40,13 @@ class AlarmViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
     private val ruleRepository: RuleRepository = mockk()
+    private val soundRepository = FakeAlarmSoundRepository()
     private lateinit var viewModel: AlarmViewModel
 
     @BeforeEach
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
-        viewModel = AlarmViewModel(ruleRepository)
+        viewModel = AlarmViewModel(ruleRepository, soundRepository)
     }
 
     @AfterEach
@@ -152,7 +159,7 @@ class AlarmViewModelTest {
             viewModel.onEvent(AlarmContract.UiEvent.Initialize(null))
 
             viewModel.onEvent(AlarmContract.UiEvent.OnSoundToggle(false))
-            viewModel.onEvent(AlarmContract.UiEvent.OnSoundChange("content://custom-sound"))
+            viewModel.onEvent(AlarmContract.UiEvent.OnSoundChange("settings:alarm"))
             viewModel.onEvent(AlarmContract.UiEvent.OnVibrationToggle(false))
             viewModel.onEvent(AlarmContract.UiEvent.OnVibrationPatternChange(VibrationPattern.LONG))
             viewModel.onEvent(AlarmContract.UiEvent.OnFullScreenToggle(false))
@@ -164,7 +171,7 @@ class AlarmViewModelTest {
 
             val state = viewModel.uiState.value
             state.soundEnabled shouldBe false
-            state.soundUri shouldBe "content://custom-sound"
+            state.soundUri shouldBe "settings:alarm"
             state.vibrationEnabled shouldBe false
             state.vibrationPattern shouldBe VibrationPattern.LONG
             state.fullScreenEnabled shouldBe false
@@ -183,6 +190,67 @@ class AlarmViewModelTest {
             viewModel.onEvent(AlarmContract.UiEvent.OnBackgroundImageIsDarkToggle(false))
 
             viewModel.uiState.value.backgroundImageIsDark shouldBe false
+        }
+    }
+
+    @Nested
+    inner class SoundPickingTests {
+
+        @Test
+        fun `an external sound is copied and its private URI is selected`() = runTest(testDispatcher) {
+            viewModel.onEvent(AlarmContract.UiEvent.OnSoundChange(EXTERNAL_URI))
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            soundRepository.importedUris shouldBe listOf(EXTERNAL_URI)
+            viewModel.uiState.value.soundUri shouldBe STORED_URI
+            viewModel.uiState.value.isCopyingSound shouldBe false
+        }
+
+        @Test
+        fun `system sounds and the default selection bypass the copy`() = runTest(testDispatcher) {
+            listOf("content://media/internal/audio/media/4", "settings:alarm", null).forEach { uri ->
+                viewModel.onEvent(AlarmContract.UiEvent.OnSoundChange(uri))
+                viewModel.uiState.value.soundUri shouldBe uri
+                viewModel.uiState.value.isCopyingSound shouldBe false
+            }
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            soundRepository.importedUris shouldBe emptyList()
+        }
+
+        @Test
+        fun `a failed copy keeps the original URI and shows a message`() = runTest(testDispatcher) {
+            soundRepository.importResult = { Result.failure(Failure.ApplicationException("Copy failed")) }
+
+            viewModel.effect.test {
+                viewModel.onEvent(AlarmContract.UiEvent.OnSoundChange(EXTERNAL_URI))
+                val effect = awaitItem().shouldBeInstanceOf<AlarmContract.UiEffect.ShowMessage>()
+                effect.message shouldBe UiText.StringResource(R.string.alarm_sound_copy_failed)
+            }
+            viewModel.uiState.value.soundUri shouldBe EXTERNAL_URI
+            viewModel.uiState.value.isCopyingSound shouldBe false
+        }
+
+        @Test
+        fun `confirm is ignored while copying and saves the private URI after completion`() = runTest(testDispatcher) {
+            val copy = CompletableDeferred<Result<String>>()
+            soundRepository.importResult = { copy.await() }
+
+            viewModel.effect.test {
+                viewModel.onEvent(AlarmContract.UiEvent.OnSoundChange(EXTERNAL_URI))
+                testDispatcher.scheduler.runCurrent()
+                viewModel.uiState.value.isCopyingSound shouldBe true
+
+                viewModel.onEvent(AlarmContract.UiEvent.OnConfirmClicked)
+                testDispatcher.scheduler.runCurrent()
+                expectNoEvents()
+
+                copy.complete(Result.success(STORED_URI))
+                testDispatcher.scheduler.runCurrent()
+                viewModel.onEvent(AlarmContract.UiEvent.OnConfirmClicked)
+                val effect = awaitItem().shouldBeInstanceOf<AlarmContract.UiEffect.ConfirmSave>()
+                effect.action.getAlarmSoundUri() shouldBe STORED_URI
+            }
         }
     }
 
@@ -377,5 +445,22 @@ class AlarmViewModelTest {
             // still be in use
             result shouldBe true
         }
+    }
+
+    private class FakeAlarmSoundRepository : AlarmSoundRepository {
+        val importedUris = mutableListOf<String>()
+        var importResult: suspend () -> Result<String> = { Result.success(STORED_URI) }
+
+        override suspend fun importSound(sourceUri: String): Result<String> {
+            importedUris += sourceUri
+            return importResult()
+        }
+
+        override suspend fun deleteUnusedSounds(): Result<Int> = Result.success(0)
+    }
+
+    private companion object {
+        const val EXTERNAL_URI = "content://media/external/audio/media/42"
+        const val STORED_URI = "file:///data/files/alarm_sounds/abc123-Bell.ogg"
     }
 }

@@ -37,6 +37,9 @@ internal object RuleActionMapper {
         position = position,
     )
 
+    /** Decodes a stored config, propagating errors for callers that require a complete read. */
+    fun decodeConfig(config: String): Map<String, String> = json.decodeFromString(config)
+
     /**
      * Convert a RuleActionEntity to a RuleAction domain model.
      *
@@ -50,7 +53,7 @@ internal object RuleActionMapper {
         type = ActionType.valueOf(entity.type),
         isEnabled = entity.isEnabled,
         config = try {
-            json.decodeFromString<Map<String, String>>(entity.config)
+            decodeConfig(entity.config)
         } catch (e: SerializationException) {
             Timber.d(e, "Failed to deserialize action config for ${entity.id}, using empty map")
             emptyMap()

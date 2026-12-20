@@ -10,6 +10,8 @@ Defines the full-app backup file (encrypted by default; unencrypted only on expl
 
 A backup SHALL be one file with the extension `.notificapp-backup` and MIME type `application/vnd.notificapp.backup`. It SHALL start with a plaintext header (magic `NOTIFICAPP-BACKUP`, container format version, then for an encrypted backup the KDF id and iteration count, random 16-byte salt, random nonce prefix, chunk size), followed by the AES-256-GCM encrypted content. Container version 1 is encrypted-only; version 2 adds an explicit `mode` byte (0 = unencrypted, 1 = password) and the optional plaintext password hint. Encrypted backups without a hint are still written as version 1; every v1 file SHALL keep restoring. For `mode 0` the zip content follows the header directly. The content SHALL be a zip with `manifest.json` as its first entry, then `webhooks.json` (including secrets), `rules.json` (rules with their target apps, conditions, actions and fields), `selected_apps.json`, `settings.json` (user preferences and dismissed suggestions) and, only when history is included, `history/notifications.json`, `history/executions.json` and `history/extracted_values.json`. Rows are the Room entities as stored, so IDs, active and dry-run state and webhook secrets are preserved. Queued webhook deliveries, the monitoring-paused flag (a device-level kill switch) and anything permission-related are NOT included.
 
+Custom alarm sound files are excluded, so a restored rule whose copy is missing plays the default alarm sound until a sound is picked again.
+
 The manifest SHALL record the archive format version, app version, Room schema version, creation time, whether history is included and the row count per section.
 
 #### Scenario: A backup never exposes secrets

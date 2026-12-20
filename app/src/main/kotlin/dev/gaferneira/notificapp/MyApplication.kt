@@ -14,6 +14,7 @@ import dev.gaferneira.notificapp.core.crash.CrashReportFormatter
 import dev.gaferneira.notificapp.core.crash.CrashReportHandler
 import dev.gaferneira.notificapp.core.crash.FileCrashReportStore
 import dev.gaferneira.notificapp.core.data.local.DatabaseWarmer
+import dev.gaferneira.notificapp.core.data.local.UnusedAlarmSoundCleaner
 import dev.gaferneira.notificapp.core.notification.action.NetworkRetryDebouncer
 import timber.log.Timber
 import java.time.Clock
@@ -39,6 +40,9 @@ class MyApplication :
     lateinit var databaseWarmer: DatabaseWarmer
 
     @Inject
+    lateinit var unusedAlarmSoundCleaner: UnusedAlarmSoundCleaner
+
+    @Inject
     lateinit var crashReportStore: FileCrashReportStore
 
     @Inject
@@ -60,6 +64,7 @@ class MyApplication :
         installCrashReporter()
         setStrictModePolicy()
         databaseWarmer.warmUp()
+        unusedAlarmSoundCleaner.clean()
 
         if (hasEnqueuedRetrySweepThisProcess.compareAndSet(false, true)) {
             networkRetryDebouncer.requestAutomaticRetry()

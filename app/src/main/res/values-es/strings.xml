@@ -1209,6 +1209,8 @@
     <string name="alarm_snooze_subtitle">%1$d min, hasta %2$d veces</string>
     <string name="alarm_sound_default">Sonido de alarma predeterminado</string>
     <string name="alarm_sound_unavailable">Sonido no disponible; sonará el sonido de alarma predeterminado</string>
+    <string name="alarm_sound_copy_failed">No se pudo guardar una copia de este sonido. Puede dejar de sonar cuando la app se reinicie.</string>
+    <string name="alarm_sound_copying">Guardando sonido…</string>
     <string name="alarm_sound_label">Sonido</string>
     <string name="alarm_stepper_decrease_cd">Disminuir %1$s</string>
     <string name="alarm_stepper_increase_cd">Aumentar %1$s</string>

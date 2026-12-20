@@ -224,6 +224,10 @@ internal interface RuleDao {
     @Query("SELECT * FROM rule_actions WHERE rule_id = :ruleId ORDER BY position, id")
     fun observeActionsForRule(ruleId: String): Flow<List<RuleActionEntity>>
 
+    /** Stored action configs of the given type, including disabled actions. */
+    @Query("SELECT config FROM rule_actions WHERE type = :type")
+    suspend fun getActionConfigsByType(type: String): List<String>
+
     /**
      * Actions of a given [type] (e.g. `CREATE_ALARM`) whose opaque JSON `config` column contains
      * [uri] as a substring, excluding [excludingActionId]. `config` has no indexed field to query

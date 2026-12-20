@@ -20,6 +20,30 @@ When a matched rule triggers an enabled `CREATE_ALARM` action in continuous mode
 - **WHEN** a `CREATE_ALARM` action with vibration disabled fires
 - **THEN** the alarm sound loops but the device does not vibrate
 
+### Requirement: A custom sound picked from outside the system list is kept in app storage
+
+When the user picks a custom sound from outside the system list, the app SHALL copy up to 20 MiB into private storage and store the copy's URI with the alarm action. The sheet SHALL show that the sound is being saved and disable confirmation while the copy is in progress. If copying fails, the sheet SHALL keep the picked URI and show a message. At process startup, the app SHALL remove unreferenced copies and leftover temporary files after it successfully reads all stored alarm sound references.
+
+#### Scenario: The saved custom sound survives an app restart
+- **GIVEN** the user picked a custom sound from outside the system list and saved the rule
+- **WHEN** the app restarts and the rule triggers an alarm
+- **THEN** the private copy plays without the temporary read grant
+
+#### Scenario: The custom sound cannot be copied
+- **WHEN** a selected custom sound cannot be copied
+- **THEN** the sheet shows a message that the sound may stop playing after the app restarts
+- **AND** confirming the sheet keeps the original URI
+
+#### Scenario: Startup removes unused copies
+- **GIVEN** private copies are left over from discarded or edited rules, or an import left a temporary file
+- **WHEN** the app starts and successfully reads the saved alarm actions
+- **THEN** it deletes the unused files and keeps the copies referenced by saved actions
+
+#### Scenario: A restored rule refers to a missing copy
+- **GIVEN** the user restores a backup containing a custom sound URI after reinstalling or on another device
+- **WHEN** the restored rule triggers an alarm and its private copy is missing
+- **THEN** the [existing fallback requirement](#requirement-unreadable-custom-sound-falls-back-to-the-default-alarm-sound) applies and the default alarm sound plays if available
+
 ### Requirement: Unreadable custom sound falls back to the default alarm sound
 When a configured custom alarm sound cannot be prepared, the system SHALL try the user's default alarm sound and then the built-in default. If a default sound plays, the ongoing alarm notification SHALL indicate that the custom sound is unavailable. If no sound can be prepared, the alarm SHALL still vibrate and show its notification and ringing UI as configured. The rule editor SHALL show an unavailable label for a custom sound it cannot open.
 

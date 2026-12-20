@@ -73,6 +73,7 @@ import dev.gaferneira.notificapp.domain.model.MAX_ALARM_SNOOZE_MAX_COUNT
 import dev.gaferneira.notificapp.domain.model.MIN_ALARM_SNOOZE_DURATION_MINUTES
 import dev.gaferneira.notificapp.domain.model.MIN_ALARM_SNOOZE_MAX_COUNT
 import dev.gaferneira.notificapp.domain.model.VibrationPattern
+import dev.gaferneira.notificapp.domain.model.alarmSoundDisplayName
 import dev.gaferneira.notificapp.features.ruleeditor.contract.AlarmContract
 import dev.gaferneira.notificapp.features.ruleeditor.domain.AlarmOptions
 import dev.gaferneira.notificapp.util.formatDurationSeconds
@@ -217,6 +218,7 @@ internal fun SoundRow(
     options: AlarmOptions,
     onEvent: (AlarmContract.UiEvent) -> Unit,
     modifier: Modifier = Modifier,
+    isCopyingSound: Boolean = false,
 ) {
     val context = LocalContext.current
     val soundPickerLauncher = rememberLauncherForActivityResult(
@@ -236,20 +238,26 @@ internal fun SoundRow(
 
     AlarmValueRow(
         title = stringResource(R.string.alarm_sound_label),
-        subtitle = if (options.soundEnabled) soundTitle else stringResource(R.string.alarm_off_label),
+        subtitle = when {
+            isCopyingSound -> stringResource(R.string.alarm_sound_copying)
+            options.soundEnabled -> soundTitle
+            else -> stringResource(R.string.alarm_off_label)
+        },
         toggle = AlarmRowToggle(
             checked = options.soundEnabled,
             onCheckedChange = { onEvent(AlarmContract.UiEvent.OnSoundToggle(it)) },
         ),
         onClick = {
-            if (!options.soundEnabled) return@AlarmValueRow
-            val currentUri = options.soundUri?.let(Uri::parse)
-                ?: RingtoneManager.getActualDefaultRingtoneUri(context, RingtoneManager.TYPE_ALARM)
+            if (!options.soundEnabled || isCopyingSound) return@AlarmValueRow
             val intent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
                 putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALARM)
                 putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
                 putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
-                putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, currentUri)
+                if (options.soundUri?.startsWith("file:", ignoreCase = true) != true) {
+                    val currentUri = options.soundUri?.let(Uri::parse)
+                        ?: RingtoneManager.getActualDefaultRingtoneUri(context, RingtoneManager.TYPE_ALARM)
+                    putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, currentUri)
+                }
             }
             soundPickerLauncher.launch(intent)
         },
@@ -271,8 +279,11 @@ private fun alarmSoundTitle(context: Context, soundUri: String?, defaultLabel: S
         }.getOrDefault(false)
         if (!readable) return unavailableLabel
     }
-    return uri?.let { runCatching { RingtoneManager.getRingtone(context, it)?.getTitle(context) }.getOrNull() }
-        ?: defaultLabel
+    return if (uri?.scheme.equals("file", ignoreCase = true)) {
+        uri?.lastPathSegment?.let(::alarmSoundDisplayName) ?: unavailableLabel
+    } else {
+        uri?.let { runCatching { RingtoneManager.getRingtone(context, it)?.getTitle(context) }.getOrNull() } ?: defaultLabel
+    }
 }
 
 /** Human-readable label for a [VibrationPattern], kept local to the UI since domain stays flat. */

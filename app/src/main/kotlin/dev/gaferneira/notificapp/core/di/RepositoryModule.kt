@@ -4,6 +4,7 @@ import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import dev.gaferneira.notificapp.core.data.repository.AlarmSoundRepositoryImpl
 import dev.gaferneira.notificapp.core.data.repository.DataBrowserRepositoryImpl
 import dev.gaferneira.notificapp.core.data.repository.InsightsRepositoryImpl
 import dev.gaferneira.notificapp.core.data.repository.InstalledAppsRepositoryImpl
@@ -17,6 +18,7 @@ import dev.gaferneira.notificapp.core.data.repository.SuggestionDismissalReposit
 import dev.gaferneira.notificapp.core.data.repository.UserPreferencesRepositoryImpl
 import dev.gaferneira.notificapp.core.data.repository.WebhookDeliveryRepositoryImpl
 import dev.gaferneira.notificapp.core.data.repository.WebhookRepositoryImpl
+import dev.gaferneira.notificapp.domain.repository.AlarmSoundRepository
 import dev.gaferneira.notificapp.domain.repository.DataBrowserRepository
 import dev.gaferneira.notificapp.domain.repository.InsightsRepository
 import dev.gaferneira.notificapp.domain.repository.InstalledAppsRepository
@@ -37,6 +39,9 @@ import dev.gaferneira.notificapp.domain.repository.WebhookRepository
 @Module
 @InstallIn(SingletonComponent::class)
 internal abstract class RepositoryModule {
+
+    @Binds
+    abstract fun bindAlarmSoundRepository(impl: AlarmSoundRepositoryImpl): AlarmSoundRepository
 
     /**
      * Binds InstalledAppsRepository (the shared installed-apps source for both app pickers).
