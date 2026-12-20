@@ -41,10 +41,13 @@ cd Notificapp
 ### Before you push
 
 ```bash
-./gradlew spotlessApply   # required — CI/pre-commit checks formatting
-./gradlew detekt          # required — CI gates complexity/size checks
-./gradlew test            # all tests must pass
+./gradlew spotlessApply      # required — CI fails on unformatted code
+./gradlew detekt             # required — CI gates complexity/size checks
+./gradlew architectureCheck  # required — CI gates the layering rules (.claude/rules/architecture-check.md)
+./gradlew test               # all tests must pass
 ```
+
+If you changed `androidTest`, also run `./gradlew compileDebugAndroidTestKotlin`.
 
 Add unit tests for new logic (JUnit 5 + Kotest + MockK; see [`.claude/rules/testing.md`](.claude/rules/testing.md)). Extraction-engine changes without tests won't be merged — that code is pure Kotlin and cheap to test.
 

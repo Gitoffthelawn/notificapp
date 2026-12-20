@@ -34,6 +34,7 @@ fastlane/test_output
 
 # Personal agent config — never commit (machine-specific permissions/overrides)
 .claude/settings.local.json
+CLAUDE.local.md
 .agents/**/*_local.md
 .atl/
 /odd/

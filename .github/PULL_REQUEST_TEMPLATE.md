@@ -14,6 +14,14 @@
 
 - [ ] Unit tests added or updated for new logic
 - [ ] Tested manually in the app (if UI or behavior change)
+- [ ] Ran the E2E check for each screen this PR touches, if you have an emulator (`scripts/qa-e2e.sh <Class>`, see `docs/release/qa-automation.md`)
+
+## Compatibility
+
+v1 is public, so installed users have real data and exported rules (ADR 015, `docs/adr/015-database-evolution-policy.md`).
+
+- [ ] No Room entity change, or the schema version is bumped and a tested migration ships with it
+- [ ] Rule exports, backups and stored condition payloads written by v1 still import, restore and decode (frozen fixtures under `app/src/test/resources/`)
 
 ## Docs
 
@@ -23,4 +31,4 @@
 
 ---
 
-**Before submitting:** run `./gradlew spotlessApply test detekt` to format, test, and check complexity. Thanks for contributing! 🚀
+**Before submitting:** run `./gradlew spotlessApply detekt architectureCheck test` (CI runs the same checks). If you changed `androidTest`, also run `./gradlew compileDebugAndroidTestKotlin`. Thanks for contributing! 🚀
