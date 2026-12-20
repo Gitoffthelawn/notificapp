@@ -28,8 +28,13 @@ internal class NotificappRobot(
     fun launch() {
         val intent = Intent().setClassName(QaFixture.APP_PACKAGE, "${QaFixture.APP_PACKAGE}.MainActivity")
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        instrumentation.context.startActivity(intent)
-        ui.require(By.pkg(QaFixture.APP_PACKAGE), "Notificapp to come to the foreground")
+        // A Home press from the previous step can land after this start and send the app back to the background, so
+        // re-send the intent a few times before giving up.
+        val foreground = (1..LAUNCH_ATTEMPTS).any {
+            instrumentation.context.startActivity(intent)
+            ui.find(By.pkg(QaFixture.APP_PACKAGE), LAUNCH_ATTEMPT_TIMEOUT_MS) != null
+        }
+        if (!foreground) throw AssertionError("Timed out waiting for Notificapp to come to the foreground")
         ui.poll("Notificapp to reach its main tabs", ONBOARDING_TIMEOUT_MS) {
             when {
                 ui.has(ui.text(R.string.rule_editor_discard_title)) -> {
@@ -523,10 +528,7 @@ internal class NotificappRobot(
     fun requireNoOtherActiveRules() {
         openTab(R.string.rules_title)
         if (!awaitRulesList("rules list")) return
-        val active = ui.retryOnStale {
-            ui.require(ui.text(R.string.rules_quick_status_active), "the Active rules filter").parent
-                ?.findObject(By.text(COUNT_PATTERN))?.text?.toIntOrNull()
-        } ?: throw AssertionError("Could not read the count of the Active rules filter")
+        val active = activeRuleCount()
         if (active > 0) {
             throw AssertionError(
                 "$active rule(s) not created by the E2E suite are active and would also act on fixture notifications. " +
@@ -536,17 +538,35 @@ internal class NotificappRobot(
     }
 
     /**
+     * The count on the Active filter. That filter only shows from two rules on, so with a single rule left the checked
+     * rule toggles are counted instead.
+     */
+    private fun activeRuleCount(): Int {
+        if (ui.find(ui.text(R.string.rules_quick_status_active), RULES_SETTLE_MS) == null) {
+            return device.findObjects(By.descStartsWith(ui.str(R.string.rules_card_toggle_cd, "")).checked(true)).size
+        }
+        return ui.retryOnStale {
+            ui.require(ui.text(R.string.rules_quick_status_active), "the Active rules filter").parent
+                ?.findObject(By.text(COUNT_PATTERN))?.text?.toIntOrNull()
+        } ?: throw AssertionError("Could not read the count of the Active rules filter")
+    }
+
+    /**
      * Waits for the Rules tab to settle and returns whether any rule exists: the search field only shows once there
      * is at least one rule, otherwise the first-run empty state is shown instead.
      */
     private fun awaitRulesList(description: String): Boolean = ui.waitForAny(
         "$description (search field or empty state)",
-        By.clazz("android.widget.EditText"),
+        // The Rules search field, by its placeholder: any EditText would also match the search field of the screen
+        // just left (cleanup types into the Inbox search) before the tab switch lands. The suite never types here.
+        ui.text(R.string.rules_search_placeholder),
         ui.text(R.string.rules_explainer_hero_title),
     ) == 0
 
     companion object {
         private const val ONBOARDING_TIMEOUT_MS = 60_000L
+        private const val LAUNCH_ATTEMPTS = 3
+        private const val LAUNCH_ATTEMPT_TIMEOUT_MS = 5_000L
         private const val SLIDER_CLASS = "android.widget.SeekBar"
         const val RULE_NAME_PREFIX = "QA E2E"
 
