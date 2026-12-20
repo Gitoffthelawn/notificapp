@@ -84,6 +84,7 @@ These came from debugging real flaky runs; follow them in new checks.
 - **Look the object up again when it went stale.** Retrying `click()` on a `UiObject2` that threw `StaleObjectException` fails every time; put the lookup *inside* `retryOnStale { }`.
 - **Recognise a screen by what cannot scroll away.** Match a screen by its title (e.g. the webhook editor's "New webhook"/"Edit webhook"), not by a form field that a scrolled form hides; otherwise cleanup thinks it already left the screen.
 - **Expect a fresh install.** With no rules and nothing captured, Insights shows its empty state and no stat tiles, so a step that navigates through a tile must handle that state (`NotificappRobot.deleteTestNotifications` skips the sweep: there is nothing to delete).
+- **Own every rule that runs.** Rules already on the device also act on fixture notifications and break per-rule counts; `E2eRule` fails setup when a rule the suite did not create is active (dry run included). Turn those off rather than counting around them.
 - **Leave failure state visible.** Helpers must not tidy up (press Home, close the shade) when the check throws; `E2eRule` saves the screenshot first and then closes the shade before cleanup.
 - **Prove the app side by hand when a tap does nothing.** Before changing app code, trigger the state and tap manually; if the app reacts, the problem is the test's interaction, not the app.
 - **Read the platform log around the step.** `ActivityTaskManager: START u0 ...` in `logcat.txt` tells whether a tap launched an activity at all.

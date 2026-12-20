@@ -5,12 +5,16 @@
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Android-3DDC84.svg)](https://developer.android.com)
 [![Release](https://img.shields.io/github/v/release/gaferneira/notificapp)](https://github.com/gaferneira/notificapp/releases/latest)
+[![F-Droid](https://img.shields.io/f-droid/v/dev.gaferneira.notificapp?logo=fdroid)](https://f-droid.org/packages/dev.gaferneira.notificapp/)
 
 Rules that act on your notifications automatically: dismiss the noise, snooze things until later, get alerted for what matters. And unlike other notification tools, Notificapp can also **read** them: it extracts the data inside (amounts, tracking numbers, dates) into a structured dataset you own. **If this notification, then that.** All on your device.
 
-| Home | Insights | Rule templates | Settings |
+<a href="https://f-droid.org/packages/dev.gaferneira.notificapp/"><img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png" alt="Get it on F-Droid" height="80"></a>
+<a href="https://github.com/gaferneira/notificapp/releases/latest"><img src="https://img.shields.io/badge/Download-APK-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Download the APK from GitHub Releases" height="40"></a>
+
+| Rule details | Extracted data | Rule templates | Insights |
 |:---:|:---:|:---:|:---:|
-| <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1_home.jpg" width="200" alt="Home: monitoring status, weekly stats and recent rule activity"> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2_insights.jpg" width="200" alt="Insights: captured notifications, actions and extracted values over time"> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3_rule_templates.jpg" width="200" alt="Rule templates for finance, reminders and deliveries"> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4_settings.jpg" width="200" alt="Settings: monitoring, webhooks and appearance"> |
+| <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1_rule_details.jpg" width="200" alt="Rule details: which apps trigger the rule, its conditions and what it does"> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2_extracted_data.jpg" width="200" alt="Extracted data: amounts pulled from payment notifications, grouped by day"> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3_rule_templates.jpg" width="200" alt="Rule templates for finance, reminders and noise control"> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4_insights.jpg" width="200" alt="Insights: captured notifications per day and runs per rule"> |
 
 ## What you can do
 
@@ -28,6 +32,15 @@ Rules that act on your notifications automatically: dismiss the noise, snooze th
 3. **Choose what happens**: dismiss, snooze, alarm, flash, read aloud, copy to clipboard, webhook, or extract data fields.
 4. **Rules run automatically** as notifications arrive. Test them against past notifications or in dry-run mode first.
 
+## Install
+
+- **[F-Droid](https://f-droid.org/packages/dev.gaferneira.notificapp/)** (recommended): automatic updates through the F-Droid client.
+- **[GitHub Releases](https://github.com/gaferneira/notificapp/releases/latest)**: the signed APK, for manual installs.
+
+Both ship the same developer-signed APK (F-Droid verifies it with a reproducible build), so you can switch between them without reinstalling or losing data.
+
+After installing, grant Notification Access when prompted. Requires Android 8.0+.
+
 ## Privacy
 
 Notification access is one of Android's most sensitive permissions: it can see private messages and one-time codes. Notificapp's answer:
@@ -39,13 +52,6 @@ Notification access is one of Android's most sensitive permissions: it can see p
 - Fully open source under GPL-3.0, so all of the above is auditable
 
 Details in [PRIVACY.md](PRIVACY.md).
-
-## Install
-
-- **GitHub Releases**: download the signed APK from the [latest release](https://github.com/gaferneira/notificapp/releases/latest).
-- **F-Droid**: submitted, coming soon. F-Droid ships the same developer-signed APK (reproducible build), so you can switch between the two without reinstalling.
-
-After installing, grant Notification Access when prompted.
 
 ## Building from source
 
@@ -66,7 +72,16 @@ Contributions are welcome, **including from non-programmers**:
 - 📖 Start with [CONTRIBUTING.md](CONTRIBUTING.md)
 - 🧩 **Know an app worth automating or extracting data from?** Open a [rule request](../../issues/new?template=rule_request.yml). Community rules are the heart of this project.
 - 🐛 [Report bugs](../../issues/new?template=bug_report.yml) · 💡 [Suggest features](../../issues/new?template=feature_request.yml)
+- 🌍 **Translations**: available in English and Spanish. Want your language? Open an [issue](../../issues/new/choose).
 - 🔒 Security issues: see [SECURITY.md](SECURITY.md) (never public issues)
+
+## Support the project
+
+Notificapp is free, ad-free and has no tracking, and it will stay that way. If it saves you time, you can buy me a coffee:
+
+<a href="https://buymeacoffee.com/gaferneira"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" height="50"></a>
+
+Starring the repo and sharing the rules you build help just as much.
 
 ## Documentation
 

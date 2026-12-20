@@ -12,7 +12,8 @@ import java.io.File
 /**
  * Wraps one E2E test: assumes the fixture is installed, provisions permissions, starts from a clean state
  * (no leftover `QA E2E` rules, deleted through the Rules UI; no QA-marker fixture notifications in the Inbox, deleted
- * through their detail screen together with their rule history and extracted values; none left in the shade), and on failure saves a screenshot and UI hierarchy dump under
+ * through their detail screen together with their rule history and extracted values; none left in the shade; no other
+ * rule active, see [NotificappRobot.requireNoOtherActiveRules]), and on failure saves a screenshot and UI hierarchy dump under
  * `<externalFilesDir>/e2e-failures/` (path logged under tag [QaFixture.TAG]). Cleanup runs again afterwards.
  */
 internal class E2eRule : TestRule {
@@ -30,6 +31,9 @@ internal class E2eRule : TestRule {
             fixture.provision()
             try {
                 resetState()
+                app.launch()
+                app.requireNoOtherActiveRules()
+                device.pressHome()
             } catch (e: AssumptionViolatedException) {
                 throw e
             } catch (t: Throwable) {

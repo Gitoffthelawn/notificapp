@@ -43,6 +43,7 @@ Project-specific pitfalls for the **last** step of a review (`/review-pr`, the v
 - **WorkManager policies**: `ExistingWorkPolicy.REPLACE` cancels in-flight work, `KEEP` drops new input — check which one the caller actually wants; check retry/backoff and what a worker returns after it already persisted its result (reporting failure after saving causes re-runs)
 - **Bounded media and timers**: looping or repeated sounds (`MediaPlayer`, `Ringtone`, `ANDROID_LOOP`) need an explicit upper bound tied to the feature's timeout; a timer clamped with `coerceIn` must not go negative after a restore
 - **Notifications that lead somewhere**: a posted notification needs a `contentIntent` (and usually `setAutoCancel(true)`) unless it is purely informational by design
+- **The OS is late, not punctual**: does any expiry, margin or timeout around an event the OS delivers (alarms, snooze releases, jobs, reposts) still hold when Doze or alarm batching delays it by tens of minutes? A window sized for the requested time turns the late event into a new one (e.g. a late snooze release re-snoozed in a loop)
 - **Settings restored from a backup** overwrite the device's values — confirm that is intended for any new preference
 
 ### Testing & Documentation

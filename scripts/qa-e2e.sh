@@ -19,6 +19,14 @@ if [ -z "${ANDROID_SERIAL:-}" ]; then
   exit 1
 fi
 
+# Fail before building when the device is gone or still booting (an emulator can close mid-session).
+if [ "$(adb -s "$ANDROID_SERIAL" get-state 2>/dev/null || true)" != "device" ] ||
+  [ "$(adb -s "$ANDROID_SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" != "1" ]; then
+  echo "$ANDROID_SERIAL is not connected or has not finished booting (see 'adb devices')." >&2
+  echo "Start the emulator with 'emulator -avd <name>' ('emulator -list-avds'), wait for boot, unlock it, then rerun." >&2
+  exit 1
+fi
+
 repeat=1
 if [ "${1:-}" = "--repeat" ]; then
   repeat=${2:?--repeat needs a count}

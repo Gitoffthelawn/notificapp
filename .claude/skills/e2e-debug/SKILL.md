@@ -28,6 +28,9 @@ Use when a check under `app/src/androidTest/.../e2e/` fails or flakes on an emul
 | Tap ran, no `ActivityTaskManager: START` in logcat | tapped a non-clickable node | tap the clickable ancestor (shade: `expandableNotificationRow`) |
 | `Cleanup failed` only | leftover state | read its stack trace; fix the robot step, rerun |
 | No test output, `Can't find service` | emulator rebooting | wait for `sys.boot_completed=1`, unlock, rerun |
+| `qa-e2e.sh` exits "not connected or has not finished booting" | emulator closed or still booting | `emulator -avd <name>`, wait for boot, unlock, rerun |
+| "rule(s) not created by the E2E suite are active", or a rule-execution count is off | a device rule also acts on fixture notifications | turn the other rules off in the Rules tab, rerun |
+| Failure in an E2E helper that is already fixed on `main` | branch cut before the fix merged | rebase onto `main` first, then rerun |
 | Feature step fails, app side unproven | unknown | manual reproduction (step 3) |
 
 ## Execution Steps

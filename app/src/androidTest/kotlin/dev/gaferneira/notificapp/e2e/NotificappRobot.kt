@@ -516,6 +516,26 @@ internal class NotificappRobot(
     }
 
     /**
+     * Fails when a rule outside this suite is still active (dry-run rules count as active). Such a rule also acts on
+     * fixture notifications, so checks that count rule executions fail for a reason unrelated to the app. Run after
+     * [deleteTestRules], so every rule left is one this suite does not own.
+     */
+    fun requireNoOtherActiveRules() {
+        openTab(R.string.rules_title)
+        if (!awaitRulesList("rules list")) return
+        val active = ui.retryOnStale {
+            ui.require(ui.text(R.string.rules_quick_status_active), "the Active rules filter").parent
+                ?.findObject(By.text(COUNT_PATTERN))?.text?.toIntOrNull()
+        } ?: throw AssertionError("Could not read the count of the Active rules filter")
+        if (active > 0) {
+            throw AssertionError(
+                "$active rule(s) not created by the E2E suite are active and would also act on fixture notifications. " +
+                    "Turn them off in the Rules tab of the test device, then rerun.",
+            )
+        }
+    }
+
+    /**
      * Waits for the Rules tab to settle and returns whether any rule exists: the search field only shows once there
      * is at least one rule, otherwise the first-run empty state is shown instead.
      */
@@ -532,6 +552,7 @@ internal class NotificappRobot(
 
         /** Match E2E posts and leave manually posted fixture data alone. */
         private val MARKER_PATTERN: Pattern = Pattern.compile(".*\\b${QaFixture.MARKER_PREFIX}-[0-9A-F]{6}\\b.*")
+        private val COUNT_PATTERN: Pattern = Pattern.compile("\\d+")
         private const val MAX_NOTIFICATION_DELETIONS = 500
         private const val MAX_FILTER_CHIPS = 5
         private const val MAX_RUN_EXPANSIONS = 40
