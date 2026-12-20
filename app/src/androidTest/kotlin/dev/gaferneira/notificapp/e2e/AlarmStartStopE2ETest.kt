@@ -37,6 +37,7 @@ class AlarmStartStopE2ETest {
             e2e.fixture.inShade {
                 openAlarmNotification()
                 e2e.ui.require(e2e.ui.text(R.string.alarm_action_dismiss), "alarm screen Dismiss control")
+                e2e.ui.poll("alarm screen to keep the display on") { isAlarmScreenKeepingScreenOn() }
                 e2e.ui.click(e2e.ui.text(R.string.alarm_action_dismiss), "dismiss alarm")
                 e2e.ui.poll("alarm service to stop", E2eUi.CAPTURE_TIMEOUT_MS) { !isAlarmForeground() }
                 e2e.ui.poll("alarm audio to stop") { !isAlarmAudioPlaying() }
@@ -70,10 +71,18 @@ class AlarmStartStopE2ETest {
         return dump.contains("isForeground=true")
     }
 
+    /** The alarm screen's window carries FLAG_KEEP_SCREEN_ON, so the display stays on while it rings. */
+    private fun isAlarmScreenKeepingScreenOn(): Boolean = e2e.fixture.shell("dumpsys window windows")
+        .split(WINDOW_BLOCK_START)
+        .filter { it.substringBefore('\n').contains(ALARM_ACTIVITY_WINDOW) }
+        .any { block -> block.lineSequence().any { it.trimStart().startsWith("fl=") && "KEEP_SCREEN_ON" in it } }
+
     private fun isAlarmAudioPlaying(): Boolean = Regex("state:started[^\n]*USAGE_ALARM")
         .containsMatchIn(e2e.fixture.shell("dumpsys audio"))
 
     private companion object {
         const val NOTIFICATION_ROW_ID = "com.android.systemui:id/expandableNotificationRow"
+        const val WINDOW_BLOCK_START = "  Window #"
+        const val ALARM_ACTIVITY_WINDOW = "AlarmActivity}"
     }
 }

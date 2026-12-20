@@ -28,12 +28,17 @@ While an alarm is ringing, the system SHALL present a full-screen, phone-call-st
 - AND the alarm still rings and remains stoppable via Dismiss/Snooze
 
 ### Requirement: Full-screen alarm shows over the lock screen and wakes the screen
-The full-screen alarm SHALL display over the lock screen and turn the screen on when it appears, so the user sees it without unlocking the device.
+The full-screen alarm SHALL display over the lock screen and turn the screen on when it appears, so the user sees it without unlocking the device. While it is shown, it SHALL keep the screen on (on every supported Android version) until the alarm is dismissed, snoozed or stops ringing.
 
 #### Scenario: Alarm rings while the device is locked with the screen off
 - **WHEN** an alarm rings while the device is locked and the screen is off
 - **THEN** the screen turns on
 - **AND** the full-screen alarm is shown over the lock screen without requiring the user to unlock first
+
+#### Scenario: Screen stays on while the alarm keeps ringing
+- **WHEN** the full-screen alarm keeps ringing longer than the device's screen timeout
+- **THEN** the screen does not dim or turn off
+- **AND** once the alarm is dismissed or snoozed, the normal screen timeout applies again
 
 ### Requirement: Full-screen alarm shows the triggering notification content and large controls
 The full-screen alarm SHALL display the triggering notification's title, content text, and source app name, alongside prominent **Dismiss** and **Snooze** controls sized for a call-style screen.
