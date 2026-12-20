@@ -54,6 +54,64 @@ class SnoozeReleaseTrackerTest {
     }
 
     @Test
+    fun `a Doze-delayed release is still recognised`() = runTest {
+        // Given: a notification snoozed for one minute
+        val time = MutableTimeProvider()
+        val tracker = SnoozeReleaseTracker(time)
+        tracker.markPending("k", 60_000L)
+
+        // When: the OS releases it 16 minutes after the snooze
+        time.nowMs = 16 * 60_000L
+
+        // Then
+        tracker.consumeIfPending("k") shouldBe true
+    }
+
+    @Test
+    fun `a short snooze expires by two hours`() = runTest {
+        // Given: a notification snoozed for one minute
+        val time = MutableTimeProvider()
+        val tracker = SnoozeReleaseTracker(time)
+        tracker.markPending("k", 60_000L)
+
+        // When: two hours have elapsed without a release
+        time.nowMs = 2 * 60 * 60_000L
+
+        // Then
+        tracker.consumeIfPending("k") shouldBe false
+    }
+
+    @Test
+    fun `a long snooze stays pending for a margin equal to its delay`() = runTest {
+        // Given: a notification snoozed for two hours
+        val time = MutableTimeProvider()
+        val tracker = SnoozeReleaseTracker(time)
+        val longDelayMs = 2 * delayMs
+        tracker.markPending("k", longDelayMs)
+
+        // When: the clock is one millisecond before the end of the extra two hours
+        time.nowMs = 2 * longDelayMs - 1
+
+        // Then
+        tracker.consumeIfPending("k") shouldBe true
+    }
+
+    @Test
+    fun `clearing a pending key drops its release expectation`() = runTest {
+        // Given: two notifications pending release
+        val tracker = SnoozeReleaseTracker(MutableTimeProvider())
+        tracker.markPending("key-a", delayMs)
+        tracker.markPending("key-b", delayMs)
+
+        // When: one notification is removed
+        tracker.clear("key-a")
+
+        // Then: only the removed notification's expectation is dropped
+        tracker.consumeIfPending("key-a") shouldBe false
+        tracker.consumeIfPending("key-b") shouldBe true
+    }
+
+    @Test
     fun `a pending key is still consumable just before the delay plus margin elapses`() = runTest {
         // Given
         val time = MutableTimeProvider()

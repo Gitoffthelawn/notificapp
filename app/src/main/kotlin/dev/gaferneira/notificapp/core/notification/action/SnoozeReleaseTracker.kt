@@ -6,16 +6,14 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Tracks notifications expected to reappear from a scheduled-snooze release, so that reappearance
- * isn't immediately re-batched to the next checkpoint by [SnoozeActionExecutor]. Once `snooze()`
- * is called for a key in scheduled mode, the next post event observed for that same key is by
- * construction the release - nothing else should legitimately post under an actively-snoozed key
- * - so a plain presence check is enough; no timestamp/epsilon matching is needed.
+ * Tracks notifications expected to reappear after [SnoozeActionExecutor] issues a duration or
+ * scheduled snooze. The next post for a pending key is treated as the release, leaving the
+ * notification visible without running its rules again.
  *
- * Each entry expires at `snooze delay + [EXPIRY_MARGIN_MS]`: if the release never arrives (the app
- * cleared the notification, the process died, the user dismissed the snoozed entry), a stale flag
- * must not later swallow a genuinely new match under the same key. Expired entries are dropped on
- * the next [markPending]/[consumeIfPending].
+ * Each entry expires after the snooze delay plus a margin equal to the greater of
+ * [EXPIRY_MARGIN_MS] and the delay itself. The listener calls [clear] when it observes a removal
+ * for a reason other than snoozing. If a release never arrives, [markPending] prunes expired
+ * entries and [consumeIfPending] discards an expired entry for the requested key.
  *
  * Mirrors [dev.gaferneira.notificapp.core.notification.NotificationDeduplicator]'s in-memory,
  * mutex-guarded pattern rather than adding persistence for what is inherently transient state. If
@@ -37,7 +35,12 @@ class SnoozeReleaseTracker @Inject constructor(
     suspend fun markPending(sbnKey: String, snoozeDelayMs: Long) = mutex.withLock {
         val now = timeProvider.nowEpochMillis()
         pendingUntil.values.removeAll { it < now }
-        pendingUntil[sbnKey] = now + snoozeDelayMs + EXPIRY_MARGIN_MS
+        pendingUntil[sbnKey] = now + snoozeDelayMs + maxOf(EXPIRY_MARGIN_MS, snoozeDelayMs)
+    }
+
+    /** Drop the release expectation for a removed notification. */
+    suspend fun clear(sbnKey: String) {
+        mutex.withLock { pendingUntil.remove(sbnKey) }
     }
 
     /** If [sbnKey] was marked pending and has not expired, clear it and return true. Otherwise return false. */
@@ -48,10 +51,11 @@ class SnoozeReleaseTracker @Inject constructor(
 
     companion object {
         /**
-         * Slack on top of the snooze delay: the OS may release a snoozed notification late (Doze,
-         * alarm batching) and the repost goes through the listener asynchronously. 5 minutes keeps
-         * a late release recognised while bounding how long a stale flag can mis-handle a new match.
+         * Minimum slack after the expected release. Doze maintenance windows and alarm batching
+         * can defer a release by tens of minutes. A missed release can repeatedly re-snooze and
+         * hide the notification. A stale flag can leave one genuinely new same-key match visible
+         * without applying its rules.
          */
-        const val EXPIRY_MARGIN_MS = 5 * 60_000L
+        const val EXPIRY_MARGIN_MS = 60 * 60_000L
     }
 }

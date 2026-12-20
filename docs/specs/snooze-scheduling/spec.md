@@ -78,7 +78,9 @@ Checkpoints are wall-clock times in the device time zone. The system SHALL compu
 - **THEN** the snooze lasts 7h30 of real time
 
 ### Requirement: Snooze release is not immediately re-batched
-This applies to both `DURATION` and `SCHEDULED` modes. Because the OS re-posts a snoozed notification and that post re-enters the processing pipeline like any other, the system SHALL track which notifications are expected to reappear from a snooze release and SHALL NOT process that specific reappearance again: it is not stored a second time, no rule is evaluated and no action (snooze, webhook, alarm, ...) re-runs, since all of that already happened when it was first posted. The tracking SHALL be keyed by the notification's system key (`sbnKey`) and consumed (cleared) by the pipeline on the first post event observed for that key after a snooze was issued, before deduplication. The expectation SHALL be recorded only when a snooze was actually issued (never for a pass-through or skipped match) and SHALL expire after the snooze delay plus a 5-minute margin (late OS release under Doze or alarm batching), so a release that never arrives cannot swallow a later genuinely new match.
+This applies to both `DURATION` and `SCHEDULED` modes. The system SHALL track expected snooze releases by notification key (`sbnKey`) once a snooze is issued. The pipeline SHALL consume the expectation on the first post for that key before deduplication and leave the notification visible without storing it again, evaluating rules, or running actions.
+
+The expectation SHALL expire after the snooze delay plus the greater of 60 minutes and the snooze delay itself. This allows for late OS releases under Doze or alarm batching and bounds how long a stale expectation can affect a new post. The system SHALL clear the expectation early if it observes a removal for that key with a reason other than snoozing.
 
 #### Scenario: Checkpoint release shows the notification
 - **WHEN** a `SCHEDULED`-mode snooze reaches its checkpoint and the OS reposts the notification
@@ -90,13 +92,20 @@ This applies to both `DURATION` and `SCHEDULED` modes. Because the OS re-posts a
 - **WHEN** a `DURATION`-mode snooze ends and the OS reposts the notification
 - **THEN** the reappearance is recognized as the expected release and left visible, not snoozed again
 
+#### Scenario: A release the OS delivers late (Doze) is still recognised and not snoozed again
+- **GIVEN** a notification snoozed for one minute
+- **WHEN** the OS reposts the notification 16 minutes after the snooze because of Doze
+- **THEN** the reappearance is recognised as the expected release and left visible
+- **AND** no actions run again
+
 #### Scenario: A genuinely new match after a release is batched normally
 - **WHEN** a new notification for the same app arrives after a previous scheduled release was already consumed
 - **THEN** it is treated as a fresh match and snoozed until the next applicable checkpoint per the configured schedule
 
 #### Scenario: Release expectation expires
-- **WHEN** a scheduled snooze was issued and no repost arrives before the snooze delay plus 5 minutes has elapsed
-- **THEN** a later post under the same key is treated as a fresh match, not as the release
+- **GIVEN** a notification snoozed for one minute
+- **WHEN** a post under the same key arrives two hours later and the expectation has expired
+- **THEN** the post is processed as a fresh match
 
 #### Scenario: Pass-through does not leave a release expectation
 - **WHEN** a `SCHEDULED`-mode match passes through unsnoozed (outside the window, or an invalid/non-future checkpoint)

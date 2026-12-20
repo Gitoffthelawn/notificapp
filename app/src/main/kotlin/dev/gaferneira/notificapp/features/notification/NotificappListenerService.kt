@@ -19,12 +19,14 @@ import dev.gaferneira.notificapp.core.notification.NotificationNormalizer
 import dev.gaferneira.notificapp.core.notification.ProcessNotificationUseCase
 import dev.gaferneira.notificapp.core.notification.action.CurrentTimeProvider
 import dev.gaferneira.notificapp.core.notification.action.NetworkRetryDebouncer
+import dev.gaferneira.notificapp.core.notification.action.SnoozeReleaseTracker
 import dev.gaferneira.notificapp.core.notification.action.SystemNotificationController
 import dev.gaferneira.notificapp.core.notification.action.SystemNotificationControllerHolder
 import dev.gaferneira.notificapp.core.notification.action.alarm.AlarmController
 import dev.gaferneira.notificapp.domain.repository.SelectedAppRepository
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.catch
@@ -54,6 +56,9 @@ class NotificappListenerService :
 
     @Inject
     lateinit var processNotificationUseCase: ProcessNotificationUseCase
+
+    @Inject
+    lateinit var snoozeReleaseTracker: SnoozeReleaseTracker
 
     @Inject
     lateinit var systemNotificationControllerHolder: SystemNotificationControllerHolder
@@ -243,11 +248,16 @@ class NotificappListenerService :
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification?, rankingMap: RankingMap?, reason: Int) {
-        // We keep notifications in the database even after they're dismissed - this only handles
-        // stopping an alarm that notification triggered.
         Timber.d("Notification removed: ${sbn?.packageName}_${sbn?.key} (reason=$reason)")
 
         val sbnKey = sbn?.key ?: return
+        if (reason != REASON_SNOOZED) {
+            // Start clearing now so a subsequent same-key post cannot overtake the removal.
+            serviceScope.launch(start = CoroutineStart.UNDISPATCHED) {
+                snoozeReleaseTracker.clear(sbnKey)
+            }
+        }
+
         // Only a genuine user-initiated dismissal should stop the alarm: REASON_CANCEL/_ALL is a
         // swipe or clear-all, REASON_CLICK is an auto-cancel-on-tap. REASON_APP_CANCEL and
         // REASON_LISTENER_CANCEL (the latter is exactly what our own DISMISS_NOTIFICATION rule
