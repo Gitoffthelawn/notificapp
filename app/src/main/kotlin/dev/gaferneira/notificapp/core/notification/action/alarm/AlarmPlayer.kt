@@ -9,7 +9,7 @@ enum class AlarmSoundResult {
     FAILED,
 }
 
-/** Audio and vibration controls used by [AlarmService]. */
+/** Audio and vibration controls called on the main thread by [AlarmService]. */
 interface AlarmPlayer {
     /**
      * Start playing an alarm sound. [soundUri] is a content URI string, or null to use the device's
@@ -18,11 +18,12 @@ interface AlarmPlayer {
      * With [loop] (default) the sound keeps looping until [stop] is called; otherwise it plays
      * a single pass (used by the repeat reminder).
      *
-     * Returns [AlarmSoundResult.FELL_BACK_TO_DEFAULT] if a default plays in place of a custom
-     * sound, [AlarmSoundResult.PLAYED] for other successful playback, or [AlarmSoundResult.FAILED]
-     * if no sound could be prepared.
+     * Preparation is non-blocking. [onResult] runs on the main thread with
+     * [AlarmSoundResult.FELL_BACK_TO_DEFAULT] if a default plays in place of a custom sound,
+     * [AlarmSoundResult.PLAYED] for other successful playback, or [AlarmSoundResult.FAILED]
+     * if no sound could be prepared. A pending result is skipped when superseded by [stop] or [play].
      */
-    fun play(soundUri: String?, loop: Boolean = true): AlarmSoundResult
+    fun play(soundUri: String?, loop: Boolean = true, onResult: (AlarmSoundResult) -> Unit = {})
 
     /**
      * Start vibrating the device with a repeating alarm [pattern]. The vibration repeats until
@@ -31,10 +32,10 @@ interface AlarmPlayer {
     fun vibrate(pattern: VibrationPattern, repeat: Boolean = true)
 
     /**
-     * Suspends until the single sound pass started by [play] finishes, or at most
-     * [alarmSoundPassLimitMs] of it. A file can loop on its own despite `loop = false` (the
-     * `ANDROID_LOOP` metadata tag is honored on the alarm stream), so after the limit the sound is
-     * stopped: the repeat reminder's silent gap stays silent. Returns at once when nothing plays.
+     * Waits for preparation, then suspends until the single sound pass started by [play] finishes,
+     * or at most [alarmSoundPassLimitMs] of playback. A file can loop on its own despite
+     * `loop = false` (the `ANDROID_LOOP` metadata tag is honored on the alarm stream), so after
+     * the limit the sound is stopped to keep the repeat reminder's gap silent.
      */
     suspend fun awaitSoundCompletion()
 

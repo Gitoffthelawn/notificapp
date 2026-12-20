@@ -12,8 +12,14 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import dagger.hilt.android.qualifiers.ApplicationContext
+import dev.gaferneira.notificapp.core.di.Dispatcher
+import dev.gaferneira.notificapp.core.di.DispatcherType
 import dev.gaferneira.notificapp.domain.model.VibrationPattern
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 import javax.inject.Inject
@@ -34,7 +40,12 @@ import javax.inject.Singleton
 @Singleton
 class AndroidAlarmPlayer @Inject constructor(
     @ApplicationContext private val context: Context,
+    @Dispatcher(DispatcherType.Main) mainDispatcher: CoroutineDispatcher,
+    @Dispatcher(DispatcherType.IO) ioDispatcher: CoroutineDispatcher,
 ) : AlarmPlayer {
+
+    private val scope = CoroutineScope(SupervisorJob() + mainDispatcher)
+    private val preparer = LatestOnlyPreparer<PreparedSound>(scope, ioDispatcher)
 
     private val audioManager: AudioManager by lazy {
         context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
@@ -47,27 +58,49 @@ class AndroidAlarmPlayer @Inject constructor(
 
     private var mediaPlayer: MediaPlayer? = null
     private var soundCompletion = CompletableDeferred<Unit>().apply { complete(Unit) }
+    private var preparationDone = CompletableDeferred<Unit>().apply { complete(Unit) }
     private var focusRequest: AudioFocusRequest? = null
 
     @Synchronized
-    override fun play(soundUri: String?, loop: Boolean): AlarmSoundResult {
+    override fun play(soundUri: String?, loop: Boolean, onResult: (AlarmSoundResult) -> Unit) {
         stopSound()
+        soundCompletion = CompletableDeferred()
+        preparationDone = CompletableDeferred()
+        preparer.start(
+            prepare = { prepareSound(soundUri) },
+            release = { it.player.release() },
+            onReady = { prepared ->
+                val result = if (prepared == null) {
+                    soundCompletion.complete(Unit)
+                    AlarmSoundResult.FAILED
+                } else {
+                    startPreparedSound(prepared, soundUri, loop)
+                }
+                preparationDone.complete(Unit)
+                onResult(result)
+            },
+        )
+    }
 
+    private fun prepareSound(soundUri: String?): PreparedSound? {
         val candidates = alarmSoundCandidates(
             customUri = soundUri,
             actualDefaultUri = RingtoneManager.getActualDefaultRingtoneUri(context, RingtoneManager.TYPE_ALARM)?.toString(),
             builtInDefaultUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)?.toString(),
         )
-        val (uri, player) = candidates.firstNotNullOfOrNull { candidate ->
-            preparePlayer(candidate, loop)?.let { candidate to it }
-        } ?: return AlarmSoundResult.FAILED
+        return candidates.firstNotNullOfOrNull { candidate ->
+            preparePlayer(candidate)?.let { PreparedSound(candidate, it) }
+        }
+    }
 
+    private fun startPreparedSound(prepared: PreparedSound, soundUri: String?, loop: Boolean): AlarmSoundResult {
+        val (uri, player) = prepared
         requestAudioFocus()
         mediaPlayer = player
-        soundCompletion = CompletableDeferred()
-        if (!loop) player.setOnCompletionListener { onSoundCompleted(it) }
+        player.isLooping = loop
+        if (!loop) player.setOnCompletionListener { scope.launch { onSoundCompleted(it) } }
         player.setOnErrorListener { failedPlayer, _, _ ->
-            onSoundCompleted(failedPlayer)
+            scope.launch { onSoundCompleted(failedPlayer) }
             true
         }
         player.start()
@@ -79,13 +112,12 @@ class AndroidAlarmPlayer @Inject constructor(
         }
     }
 
-    private fun preparePlayer(uri: String, loop: Boolean): MediaPlayer? {
+    private fun preparePlayer(uri: String): MediaPlayer? {
         var player: MediaPlayer? = null
         return runCatching {
             MediaPlayer().also { player = it }.apply {
                 setAudioAttributes(alarmAudioAttributes)
                 setDataSource(context, Uri.parse(uri))
-                isLooping = loop
                 prepare()
             }
         }.onFailure { e ->
@@ -105,12 +137,14 @@ class AndroidAlarmPlayer @Inject constructor(
     }
 
     override suspend fun awaitSoundCompletion() {
-        val (completion, player, limitMs) = synchronized(this) {
-            Triple(soundCompletion, mediaPlayer, alarmSoundPassLimitMs(mediaPlayer?.durationOrUnknown() ?: 0))
-        }
+        val completion = soundCompletion
+        preparationDone.await()
+        if (soundCompletion !== completion) return
+
+        val limitMs = alarmSoundPassLimitMs(mediaPlayer?.durationOrUnknown() ?: 0)
         if (withTimeoutOrNull(limitMs) { completion.await() } == null) {
             Timber.w("Alarm sound pass did not complete within $limitMs ms; stopping it")
-            synchronized(this) { if (mediaPlayer === player) stopSound() }
+            if (soundCompletion === completion) stopSound()
         }
     }
 
@@ -118,6 +152,7 @@ class AndroidAlarmPlayer @Inject constructor(
 
     @Synchronized
     override fun stop() {
+        preparer.invalidate()
         stopSound()
         resolveVibrator().cancel()
     }
@@ -136,8 +171,9 @@ class AndroidAlarmPlayer @Inject constructor(
             player.release()
         }
         mediaPlayer = null
-        soundCompletion.complete(Unit)
         abandonAudioFocus()
+        soundCompletion.complete(Unit)
+        preparationDone.complete(Unit)
     }
 
     private fun requestAudioFocus() {
@@ -160,6 +196,8 @@ class AndroidAlarmPlayer @Inject constructor(
         @Suppress("DEPRECATION")
         context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
     }
+
+    private data class PreparedSound(val uri: String, val player: MediaPlayer)
 
     private companion object {
         const val NO_REPEAT = -1

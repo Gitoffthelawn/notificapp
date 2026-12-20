@@ -131,8 +131,8 @@ class AlarmService : Service() {
             stopAlarm()
             if (!missed.isPreview) postMissedAlarm(missed, startedAt)
         }
-        // Repeat reminder: ring() played a single pass, so re-fire every N seconds until stopped
-        // (stopAlarm cancels the loop). With interval 0 the loop is cancelled and ring() looped.
+        // Repeat reminder: wait for the single pass, then re-fire after the configured silent gap.
+        // With interval 0 the scheduler is idle and the sound and vibration loop continuously.
         alarmRepeatScheduler.start(current.repeatIntervalSeconds, awaitPass = {
             coroutineScope {
                 val sound = async { if (current.soundEnabled) alarmPlayer.awaitSoundCompletion() }
@@ -151,10 +151,11 @@ class AlarmService : Service() {
     private fun ring() {
         val continuous = current.repeatIntervalSeconds <= 0
         if (current.soundEnabled) {
-            val result = alarmPlayer.play(current.soundUri, loop = continuous)
-            if (result == AlarmSoundResult.FELL_BACK_TO_DEFAULT && !soundFellBack) {
-                soundFellBack = true
-                if (!current.suppressNotification) promoteToForeground()
+            alarmPlayer.play(current.soundUri, loop = continuous) { result ->
+                if (result == AlarmSoundResult.FELL_BACK_TO_DEFAULT && !soundFellBack) {
+                    soundFellBack = true
+                    if (!current.suppressNotification) promoteToForeground()
+                }
             }
         }
         if (current.vibrationEnabled) alarmPlayer.vibrate(current.vibrationPattern, repeat = continuous)
