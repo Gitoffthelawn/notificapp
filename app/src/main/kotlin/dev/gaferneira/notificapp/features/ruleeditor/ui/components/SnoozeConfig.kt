@@ -47,7 +47,7 @@ fun SnoozeDurationSelector(
     modifier: Modifier = Modifier,
 ) {
     var isCustomSelected by remember { mutableStateOf(selectedMinutes !in SNOOZE_PRESETS) }
-    val options = SNOOZE_PRESETS.map { ChipOption(it, formatDurationMinutes(it)) }
+    val options = SNOOZE_PRESETS.map { ChipOption(it, formatDurationMinutes(it).asString()) }
 
     NotificappCard(modifier = modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(NotificappTheme.tokens.spacing.sm)) {
@@ -69,11 +69,11 @@ fun SnoozeDurationSelector(
             if (isCustomSelected) {
                 CustomValueSlider(
                     hint = stringResource(R.string.snooze_drag_custom_time),
-                    valueLabel = formatDurationMinutes(selectedMinutes),
+                    valueLabel = formatDurationMinutes(selectedMinutes).asString(),
                     value = selectedMinutes,
                     range = MIN_SNOOZE_MINUTES..MAX_SNOOZE_MINUTES,
-                    minLabel = formatDurationMinutes(MIN_SNOOZE_MINUTES),
-                    maxLabel = formatDurationMinutes(MAX_SNOOZE_MINUTES),
+                    minLabel = formatDurationMinutes(MIN_SNOOZE_MINUTES).asString(),
+                    maxLabel = formatDurationMinutes(MAX_SNOOZE_MINUTES).asString(),
                     onValueChange = onDurationChange,
                 )
             }

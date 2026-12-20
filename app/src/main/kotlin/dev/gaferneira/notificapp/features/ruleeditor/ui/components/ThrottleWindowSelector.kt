@@ -43,7 +43,7 @@ fun ThrottleWindowSelector(
     modifier: Modifier = Modifier,
 ) {
     var isCustomSelected by remember { mutableStateOf(selectedMinutes !in THROTTLE_WINDOW_PRESETS) }
-    val options = THROTTLE_WINDOW_PRESETS.map { ChipOption(it, formatDurationMinutes(it)) }
+    val options = THROTTLE_WINDOW_PRESETS.map { ChipOption(it, formatDurationMinutes(it).asString()) }
 
     NotificappCard(modifier = modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(NotificappTheme.tokens.spacing.sm)) {
@@ -65,11 +65,11 @@ fun ThrottleWindowSelector(
             if (isCustomSelected) {
                 CustomValueSlider(
                     hint = stringResource(R.string.snooze_drag_custom_window),
-                    valueLabel = formatDurationMinutes(selectedMinutes),
+                    valueLabel = formatDurationMinutes(selectedMinutes).asString(),
                     value = selectedMinutes,
                     range = MIN_SNOOZE_THROTTLE_WINDOW_MINUTES..MAX_SNOOZE_THROTTLE_WINDOW_MINUTES,
-                    minLabel = formatDurationMinutes(MIN_SNOOZE_THROTTLE_WINDOW_MINUTES),
-                    maxLabel = formatDurationMinutes(MAX_SNOOZE_THROTTLE_WINDOW_MINUTES),
+                    minLabel = formatDurationMinutes(MIN_SNOOZE_THROTTLE_WINDOW_MINUTES).asString(),
+                    maxLabel = formatDurationMinutes(MAX_SNOOZE_THROTTLE_WINDOW_MINUTES).asString(),
                     onValueChange = onWindowChange,
                 )
             }

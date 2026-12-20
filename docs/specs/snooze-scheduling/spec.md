@@ -118,7 +118,7 @@ The expectation SHALL expire after the snooze delay plus the greater of 60 minut
 - **AND** the child is recognized as the expected release and left visible
 
 ### Requirement: Throttle mode delivers the first match and opens a window
-The system SHALL support a `THROTTLE` snooze mode configured with a window duration (5m / 10m / 30m / 1h / custom). When a rule with an enabled `THROTTLE`-mode action matches and no prior delivery is recorded for that action+app scope within the window, the match SHALL deliver (post normally) and start a new window timed from that delivery.
+The system SHALL support a `THROTTLE` snooze mode configured with a window duration (5 min / 10 min / 30 min / 1 h / custom). When a rule with an enabled `THROTTLE`-mode action matches and no prior delivery is recorded for that action+app scope within the window, the match SHALL deliver (post normally) and start a new window timed from that delivery.
 
 #### Scenario: First-ever match always delivers
 - **WHEN** a `THROTTLE`-mode action+app scope has no prior recorded delivery

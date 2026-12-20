@@ -22,6 +22,7 @@ import com.mikepenz.aboutlibraries.entity.Library
 import com.mikepenz.aboutlibraries.entity.License
 import dev.gaferneira.notificapp.R
 import dev.gaferneira.notificapp.core.designsystem.theme.NotificappTheme
+import dev.gaferneira.notificapp.core.ui.UiText
 import dev.gaferneira.notificapp.core.ui.navigation.NavOptions
 import dev.gaferneira.notificapp.core.ui.navigation.Screen
 import dev.gaferneira.notificapp.domain.model.SelectedApp
@@ -310,7 +311,7 @@ class SettingsScreenContentTest {
 
     @Test
     fun hub_error_showsErrorCard_andRetryEmitsRefresh() {
-        setHub(UiState(isLoading = false, error = "boom"))
+        setHub(UiState(isLoading = false, error = UiText.StringResource(R.string.settings_load_error_title)))
 
         composeRule.onNodeWithText(str(R.string.settings_load_error_title)).assertIsDisplayed()
         composeRule.onAllNodesWithTag(SettingsTestTags.HUB).assertCountEquals(0)

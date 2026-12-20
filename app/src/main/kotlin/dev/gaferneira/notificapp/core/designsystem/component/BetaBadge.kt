@@ -29,7 +29,7 @@ fun BetaBadge(modifier: Modifier = Modifier) {
             .padding(horizontal = tokens.spacing.sm - tokens.spacing.xxs, vertical = tokens.spacing.xxs),
     ) {
         Text(
-            text = "BETA",
+            text = "BETA", // i18n-ignore: non-translatable badge token
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
             color = tokens.colorScheme.onSecondaryContainer,

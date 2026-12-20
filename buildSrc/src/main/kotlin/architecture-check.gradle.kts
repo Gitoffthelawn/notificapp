@@ -166,25 +166,39 @@ fun findArchViolations(srcDir: File): List<ArchViolation> {
         }
     }
 
-    // Rule 9: hardcoded-string — user-facing text in the rule editor, settings, app selection, onboarding and notification detail UI must come from string
-    // resources (ADR 014), never a Kotlin literal. Matches `Text("...")` and common text named
-    // args (text/title/subtitle/placeholder/contentDescription/...) whose literal contains a
-    // word of 3+ letters or whitespace-separated prose. @Preview functions are skipped; a line
-    // may opt out with a trailing `// i18n-ignore` (technical samples such as JSON snippets).
+    // Rule 9: hardcoded-string — user-facing text in the migrated feature UI (rule editor, settings,
+    // app selection, onboarding, notification detail, home, etc.), plus shared `core/ui` and
+    // `core/designsystem` components, must come from string resources (ADR 014), never a Kotlin
+    // literal. Matches `Text("...")` and common text named args (text/title/subtitle/placeholder/
+    // contentDescription/...) whose literal contains a word of 3+ letters or whitespace-separated
+    // prose. @Preview functions, private preview helpers, and *Previews.kt files are skipped; a
+    // line may opt out with a trailing `// i18n-ignore: reason` (e.g. non-translatable tokens).
+    val hardcodedStringFeatureDirs =
+        listOf("ruleeditor", "settings", "appselection", "onboarding", "notificationdetail", "insights", "databrowser", "rules", "ruledetails", "ruletrace", "inbox", "backup", "ruletemplates", "webhook", "alarm", "home").map { "features/$it/ui" }
     val hardcodedStringUiDirs =
-        listOf("ruleeditor", "settings", "appselection", "onboarding", "notificationdetail", "insights", "databrowser", "rules", "ruledetails", "ruletrace", "inbox", "backup", "ruletemplates", "webhook", "alarm").map { File(srcDir, "dev/gaferneira/notificapp/features/$it/ui") }
+        (hardcodedStringFeatureDirs + listOf("core/ui", "core/designsystem")).map { File(srcDir, "dev/gaferneira/notificapp/$it") }
     hardcodedStringUiDirs.filter { it.exists() }.forEach { uiDir ->
         val literalRegex =
             Regex(
                 """(?:\bText\(\s*|\b(?:text|title|subtitle|placeholder|contentDescription|supportingText|confirmLabel|description)\s*=\s*(?:\{\s*Text\(\s*)?|\blabel\s*=\s*\{\s*Text\(\s*)"([^"]*)"""",
             )
+        val previewAnnotationRegex = Regex("""^@Preview(?:\(|\s|$)""")
+        // Match private top-level helpers: FooPreview(), FooPreviewContent(), and previewGroups.
+        // Keep PreviewSuccess, PreviewFailure, SampleAndPreviewSection, MatchPreviewLine, PreviewRow,
+        // PreviewControls, internal TestRulesPreviewSheet/TestRulesPreviewContent, and receiver
+        // functions such as ExtractionPreview.changedFieldCount() subject to the check.
+        val previewDeclRegex = Regex("""^private (?:fun \w+(?:PreviewContent|Preview)\(|val preview[A-Z]\w*\b)""")
+        val previewExpressionRegex =
+            Regex("""^(?:@Preview(?:\(.*\))?\s+)?(?:(?:\w+ )*fun .+\)|private val \w+)(?:: [^=]+)? = """)
         ktFiles(uiDir).filter { !it.name.endsWith("Previews.kt") }.forEach { f ->
             var inPreview = false
             f.readLines().forEachIndexed { idx, line ->
                 val trimmed = line.trim()
-                if (trimmed.startsWith("@Preview")) inPreview = true
+                if (previewAnnotationRegex.containsMatchIn(trimmed) || previewDeclRegex.containsMatchIn(line)) inPreview = true
                 if (inPreview) {
-                    if (line.startsWith("}")) inPreview = false
+                    val singleLineExpression = previewExpressionRegex.containsMatchIn(line) &&
+                        trimmed.lastOrNull() !in listOf('{', '(', '=', ',')
+                    if (singleLineExpression || line.startsWith("}") || line.startsWith(")")) inPreview = false
                     return@forEachIndexed
                 }
                 if (trimmed.startsWith("//") || trimmed.startsWith("*") || line.contains("i18n-ignore")) return@forEachIndexed

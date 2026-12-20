@@ -1,5 +1,6 @@
 package dev.gaferneira.notificapp.features.settings.contract
 
+import dev.gaferneira.notificapp.core.ui.UiText
 import dev.gaferneira.notificapp.domain.model.SelectedApp
 import dev.gaferneira.notificapp.domain.model.StorageStats
 import dev.gaferneira.notificapp.domain.model.preferences.AppLanguage
@@ -39,8 +40,8 @@ object SettingsContract {
         val hasCrashReport: Boolean = false,
         /** Whether the screen is loading */
         val isLoading: Boolean = true,
-        /** Error message if loading failed */
-        val error: String? = null,
+        /** Error shown if loading failed (no raw exception text) */
+        val error: UiText? = null,
     ) {
         /** Count of monitored apps */
         val monitoredAppsCount: Int

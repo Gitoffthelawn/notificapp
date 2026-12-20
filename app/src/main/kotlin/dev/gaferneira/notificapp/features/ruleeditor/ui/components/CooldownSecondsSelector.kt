@@ -63,7 +63,7 @@ fun CooldownSecondsSelector(
     var isCustomSelected by remember(enabled) {
         mutableStateOf(enabled && selectedSeconds !in COOLDOWN_SECONDS_PRESETS)
     }
-    val options = COOLDOWN_SECONDS_PRESETS.map { ChipOption(it, formatDurationSeconds(it)) }
+    val options = COOLDOWN_SECONDS_PRESETS.map { ChipOption(it, formatDurationSeconds(it).asString()) }
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -95,11 +95,11 @@ fun CooldownSecondsSelector(
             if (isCustomSelected) {
                 CustomValueSlider(
                     hint = stringResource(R.string.cooldown_drag_custom),
-                    valueLabel = formatDurationSeconds(selectedSeconds),
+                    valueLabel = formatDurationSeconds(selectedSeconds).asString(),
                     value = selectedSeconds,
                     range = COOLDOWN_SECONDS_PRESETS.first()..MAX_SLIDER_COOLDOWN_SECONDS,
-                    minLabel = formatDurationSeconds(COOLDOWN_SECONDS_PRESETS.first()),
-                    maxLabel = formatDurationSeconds(MAX_SLIDER_COOLDOWN_SECONDS),
+                    minLabel = formatDurationSeconds(COOLDOWN_SECONDS_PRESETS.first()).asString(),
+                    maxLabel = formatDurationSeconds(MAX_SLIDER_COOLDOWN_SECONDS).asString(),
                     onValueChange = onSecondsChange,
                 )
             }

@@ -250,7 +250,7 @@ private fun PreviewOrHistorySlot(
     when {
         effectiveNotification != null && !uiState.isBrowsingHistory -> {
             val showClear = entryNotification == null && uiState.overrideNotification != null
-            SampleNotificationPreview(
+            SampleNotificationPreviewCard(
                 notification = effectiveNotification,
                 fields = uiState.fields,
                 previewResults = uiState.previewResults,
@@ -277,7 +277,7 @@ private fun PreviewOrHistorySlot(
  * shared with [dev.gaferneira.notificapp.features.ruleeditor.ui.BacktestResultsBottomSheet].
  */
 @Composable
-private fun SampleNotificationPreview(
+private fun SampleNotificationPreviewCard(
     notification: Notification,
     fields: ImmutableList<RuleField>,
     previewResults: Map<String, PreviewResult>,

@@ -1,6 +1,8 @@
 package dev.gaferneira.notificapp.features.webhook.viewmodel
 
 import app.cash.turbine.test
+import dev.gaferneira.notificapp.R
+import dev.gaferneira.notificapp.core.ui.UiText
 import dev.gaferneira.notificapp.core.ui.navigation.NavigationHandler
 import dev.gaferneira.notificapp.domain.model.Webhook
 import dev.gaferneira.notificapp.domain.model.WebhookTestResult
@@ -82,7 +84,7 @@ class WebhookEditorViewModelTest {
         testDispatcher.scheduler.advanceUntilIdle()
 
         repository.currentWebhooks() shouldBe emptyList()
-        viewModel.uiState.value.errors.isEmpty() shouldBe false
+        viewModel.uiState.value.errors.toList() shouldBe listOf(UiText.StringResource(R.string.webhook_validation_blank_name))
     }
 
     @Test
@@ -94,7 +96,7 @@ class WebhookEditorViewModelTest {
         testDispatcher.scheduler.advanceUntilIdle()
 
         repository.currentWebhooks() shouldBe emptyList()
-        viewModel.uiState.value.errors.isEmpty() shouldBe false
+        viewModel.uiState.value.errors.toList() shouldBe listOf(UiText.StringResource(R.string.webhook_validation_malformed_url))
     }
 
     @Test
@@ -120,7 +122,7 @@ class WebhookEditorViewModelTest {
             viewModel.onEvent(UiEvent.LoadWebhook("missing"))
             testDispatcher.scheduler.advanceUntilIdle()
 
-            awaitItem() shouldBe UiEffect.ShowError("Webhook not found")
+            awaitItem() shouldBe UiEffect.ShowError(UiText.StringResource(R.string.webhook_error_not_found))
         }
         viewModel.uiState.value.isLoading shouldBe false
     }

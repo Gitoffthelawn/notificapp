@@ -1,6 +1,8 @@
 package dev.gaferneira.notificapp.features.webhook.viewmodel
 
 import app.cash.turbine.test
+import dev.gaferneira.notificapp.R
+import dev.gaferneira.notificapp.core.ui.UiText
 import dev.gaferneira.notificapp.core.ui.navigation.NavigationHandler
 import dev.gaferneira.notificapp.core.ui.navigation.Routes
 import dev.gaferneira.notificapp.domain.action.WebhookRetryScheduler
@@ -128,7 +130,7 @@ class WebhookListViewModelTest {
             viewModel.onEvent(UiEvent.OnRetryClicked("wh-1"))
             testDispatcher.scheduler.advanceUntilIdle()
 
-            awaitItem() shouldBe UiEffect.ShowMessage("Retrying 3 deliveries…")
+            awaitItem() shouldBe UiEffect.ShowMessage(UiText.PluralResource(R.plurals.webhook_list_retrying, 3, arrayOf(3)))
         }
         verify(exactly = 1) { retryScheduler.retryNow("wh-1") }
     }
@@ -142,7 +144,7 @@ class WebhookListViewModelTest {
             viewModel.onEvent(UiEvent.OnRetryClicked("wh-1"))
             testDispatcher.scheduler.advanceUntilIdle()
 
-            awaitItem() shouldBe UiEffect.ShowMessage("Retrying 1 delivery…")
+            awaitItem() shouldBe UiEffect.ShowMessage(UiText.PluralResource(R.plurals.webhook_list_retrying, 1, arrayOf(1)))
         }
     }
 

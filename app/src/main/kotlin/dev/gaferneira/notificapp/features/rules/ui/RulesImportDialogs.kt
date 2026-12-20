@@ -149,7 +149,7 @@ private fun ImportPreviewDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.rules_import_title, rule.name)) },
-        text = { ImportPreviewContent(rule = rule, skippedActionCount = skippedActionCount, skippedFieldCount = skippedFieldCount, needsSetupActionCount = needsSetupActionCount, webhookCount = webhookCount) },
+        text = { ImportRuleSummary(rule = rule, skippedActionCount = skippedActionCount, skippedFieldCount = skippedFieldCount, needsSetupActionCount = needsSetupActionCount, webhookCount = webhookCount) },
         confirmButton = {
             TextButton(onClick = onConfirm) {
                 Text(stringResource(R.string.rules_import_confirm))
@@ -194,7 +194,7 @@ private fun ImportSkippedNotes(
 }
 
 @Composable
-private fun ImportPreviewContent(
+private fun ImportRuleSummary(
     rule: Rule,
     skippedActionCount: Int,
     skippedFieldCount: Int,

@@ -72,7 +72,7 @@ Notificapp lets users create automation rules that act on the notifications thei
     * Its own built-in snooze (duration + max snooze count)
     * **Silence after** caps the ringing session and leaves a silent **Missed alarm** notification on timeout. New actions in the rule editor default to 1 minute. Earlier rules without a saved limit use Never.
     * Optional cooldown (in seconds, 0 = disabled): a chatty source app re-matching this rule within the window is suppressed instead of re-ringing
-    * Optional repeat reminder (off by default, which keeps the continuous loop): pick an interval (30s, 1m, 5m, 15m, 30m, 1h; clamped 10 s to 1 h) and the alarm plays one sound/vibration pass, then re-rings at that interval while the ringing session remains active
+    * Optional repeat reminder (off by default, which keeps the continuous loop): pick an interval (30 s, 1 min, 5 min, 15 min, 30 min, 1 h; clamped 10 s to 1 h) and the alarm plays one sound/vibration pass, then re-rings at that interval while the ringing session remains active
     * Either volume button can dismiss an alarm from its full-screen controls
     * Automatically stops if the user dismisses the source notification (swipe, clear-all, or tap-to-open) — but not if a rule's own Dismiss action removes it, so a rule can pair Dismiss + Create Alarm without the alarm instantly silencing itself
   * **Flash alert** — blinks the camera flash/torch a configurable number of times as a visual alert; automatically skipped on devices with no flash or when battery saver is on, and safety-clamped to avoid photosensitivity risk. Also supports an optional cooldown (in seconds, 0 = disabled), same suppression behavior as the alarm's.

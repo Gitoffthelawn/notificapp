@@ -55,8 +55,8 @@ internal fun AppLanguage.icon(): ImageVector = Icons.Default.Language
 
 internal fun RetentionPeriod.icon(): ImageVector = Icons.Default.Schedule
 
-/** Formats a byte count as "2.4 MB" (locale-independent so it is stable in tests and previews). */
-internal fun Long.toHumanReadableSize(): String {
+/** Formats a byte count as "2.4 MB" (or "2,4 MB" in Spanish) using the decimal separator of [locale]. */
+internal fun Long.toHumanReadableSize(locale: Locale): String {
     if (this <= 0) return "0 B"
     val units = arrayOf("B", "KB", "MB", "GB", "TB")
     val digitGroups = (ln(this.toDouble()) / ln(BYTES_UNIT)).toInt().coerceIn(0, units.size - 1)
@@ -64,7 +64,7 @@ internal fun Long.toHumanReadableSize(): String {
     return if (digitGroups == 0) {
         "$this ${units[0]}"
     } else {
-        String.format(Locale.ROOT, "%.1f %s", size, units[digitGroups])
+        String.format(locale, "%.1f %s", size, units[digitGroups])
     }
 }
 

@@ -55,10 +55,11 @@ Anything used by 2+ screens is shared; screen-specific one-offs stay inline in t
 Every user-facing string goes through `strings.xml`, never a literal in a Composable (ADR 014). `OnboardingScreen` and its supporting files (`FirstStepContent.kt`, `PermissionExplanationContent.kt`, `OnboardingHighlight.kt`) are the reference implementation — copy their pattern for other screens.
 
 1. Add the key to `app/src/main/res/values/strings.xml`, feature-prefixed snake_case (e.g. `onboarding_get_started`, `settings_language_title`), grouped under that feature's `<!-- Comment -->` section.
-2. Add the same key with a Spanish translation to `app/src/main/res/values-es/strings.xml`. Both files change in the same PR — never add a key to only one.
+2. Add the same key with a Spanish translation to `app/src/main/res/values-es/strings.xml`. Both files change in the same PR — never add a key to only one. `StringResourceParityTest` fails if a key, placeholder or plural form is missing in Spanish.
 3. Use `stringResource(R.string.x)` in the Composable. Use positional format specifiers (`%1$s`, `%1$d`) instead of concatenation if the string needs interpolation — word order differs between English and Spanish. Use `<plurals>`/`quantityString` for anything plural-sensitive.
 4. For a data class holding UI copy outside a Composable (e.g. `OnboardingHighlight`), store `@StringRes Int` fields, not `String`, and resolve them with `stringResource(...)` at the point they're rendered.
 5. Exceptions that stay as Kotlin literals, not resources: brand wordmarks/logos, and values meant to look like literal identifiers (e.g. an illustrative package name like `com.bank.app`).
+6. Text produced in ViewModels or other non-composable code is a `UiText` (see `core/ui/UiText.kt`), resolved with `asString()` in the UI.
 
 ## Adding a New Screen (Spec + PR Workflow)
 

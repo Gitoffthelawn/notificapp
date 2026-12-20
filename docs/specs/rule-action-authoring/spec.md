@@ -319,19 +319,19 @@ Switching from a field or built-in to Custom text SHALL show an empty draft unle
 - **THEN** the sheet opens on "Custom text" pre-populated with its template
 
 ### Requirement: Alarm repeat reminder option
-The alarm sheet SHALL offer a "Repeat reminder" option with interval chips (30s, 1m, 5m, 15m, 30m, 1h) and an off state (default). The selection SHALL be committed as `alarm_repeat_interval_seconds` (`0` when off) only on confirm, and editing an existing alarm SHALL reopen the sheet with its saved interval.
+The alarm sheet SHALL offer a "Repeat reminder" option with interval chips (30 s, 1 min, 5 min, 15 min, 30 min, 1 h) and an off state (default). The selection SHALL be committed as `alarm_repeat_interval_seconds` (`0` when off) only on confirm, and editing an existing alarm SHALL reopen the sheet with its saved interval.
 
 #### Scenario: Default is off
 - **WHEN** the user opens the alarm sheet for a new action
 - **THEN** the repeat reminder is off and no interval chip is selected
 
 #### Scenario: Selecting an interval
-- **WHEN** the user turns on repeat reminder and taps the "5m" chip, then confirms
+- **WHEN** the user turns on repeat reminder and taps the "5 min" chip, then confirms
 - **THEN** the action is saved with `alarm_repeat_interval_seconds` = `300`
 
 #### Scenario: Editing reopens with the saved interval
 - **WHEN** the user taps an existing `CREATE_ALARM` card saved with interval `900`
-- **THEN** the sheet opens with repeat reminder on and the "15m" chip selected
+- **THEN** the sheet opens with repeat reminder on and the "15 min" chip selected
 
 ### Requirement: Send-reply configuration sheet
 The Send reply sheet SHALL present a Beta badge, a notice that the action is best-effort (it only works on apps whose notifications expose a reply action), and a reply-text template editor with the same placeholder chip row as Read aloud. The confirm button SHALL be disabled while the template is blank, and the template SHALL be committed as `send_reply_template` only on confirm.

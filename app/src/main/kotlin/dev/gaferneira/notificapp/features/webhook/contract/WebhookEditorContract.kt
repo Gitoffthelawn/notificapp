@@ -1,5 +1,6 @@
 package dev.gaferneira.notificapp.features.webhook.contract
 
+import dev.gaferneira.notificapp.core.ui.UiText
 import dev.gaferneira.notificapp.domain.model.WebhookTestResult
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -34,7 +35,7 @@ object WebhookEditorContract {
         val isLoading: Boolean = false,
         val isSending: Boolean = false,
         val isSaving: Boolean = false,
-        val errors: ImmutableList<String> = persistentListOf(),
+        val errors: ImmutableList<UiText> = persistentListOf(),
     )
 
     /** Network call that was interrupted to ask for the local-network permission. */
@@ -68,7 +69,7 @@ object WebhookEditorContract {
 
     sealed class UiEffect {
         data class ShowTestResult(val result: WebhookTestResult) : UiEffect()
-        data class ShowError(val message: String) : UiEffect()
+        data class ShowError(val message: UiText) : UiEffect()
         data object NavigateBack : UiEffect()
 
         /** Ask the user for the Android 17 local-network permission; [pending] is the action to resume. */

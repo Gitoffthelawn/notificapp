@@ -213,7 +213,7 @@ fun DigestScheduleSelector(
         ) {
             INTERVAL_PRESETS.forEach { preset ->
                 QuickFilterChip(
-                    label = formatDurationMinutes(preset),
+                    label = formatDurationMinutes(preset).asString(),
                     selected = config.intervalMinutes == preset,
                     onClick = { onConfigChange(config.copy(intervalMinutes = preset)) },
                     role = Role.RadioButton,

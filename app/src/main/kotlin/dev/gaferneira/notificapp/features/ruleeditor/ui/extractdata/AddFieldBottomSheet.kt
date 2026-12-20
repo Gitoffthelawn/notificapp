@@ -166,7 +166,7 @@ private fun AddFieldBottomSheetContent(
             onSourceChange = { onEvent(UiEvent.OnSourceChange(it)) },
         )
 
-        SampleAndPreview(uiState = uiState, onEvent = onEvent)
+        SampleAndPreviewSection(uiState = uiState, onEvent = onEvent)
 
         MethodTypeDropdown(
             selectedMethodType = uiState.selectedMethodType,
@@ -215,7 +215,7 @@ private fun FieldNameInput(uiState: UiState, onEvent: (UiEvent) -> Unit) {
 
 /** Notification sample (tap the value to extract) and the live preview of the current method. */
 @Composable
-private fun SampleAndPreview(uiState: UiState, onEvent: (UiEvent) -> Unit) {
+private fun SampleAndPreviewSection(uiState: UiState, onEvent: (UiEvent) -> Unit) {
     // Notification sample: tap the value to extract; the extracted value is highlighted
     val success = uiState.previewResult as? AddFieldContract.PreviewResult.Success
     if (uiState.sampleText.isNotEmpty()) {

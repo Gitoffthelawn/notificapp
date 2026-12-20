@@ -16,7 +16,7 @@ import dev.gaferneira.notificapp.features.ruledetails.ui.RuleDetailsScreenConten
 import dev.gaferneira.notificapp.features.settings.ui.SettingsHubPreview
 import kotlinx.collections.immutable.persistentListOf
 
-// A few light-theme, whole-screen smoke shots; components get the detailed coverage (see component/).
+// A few light-theme, whole-screen smoke shots, each also rendered in Spanish to catch truncated translations; components get the detailed coverage (see component/).
 // Every shot must be independent of the date and time zone it is rendered in: fixtures use fixed
 // timestamps and absolute times are rendered in UTC. Screens that show a relative time ("3 hours
 // ago", e.g. notification detail) are left to their Compose UI tests and component shots.
@@ -27,11 +27,13 @@ private const val FIXED_TIME = 1_767_225_600_000L // 2026-01-01T00:00:00Z
 /** The Settings hub must show everything (About row included) on a Pixel 7 without scrolling. */
 @PreviewTest
 @Preview(name = "Pixel 7", showBackground = true, device = PIXEL_7)
+@Preview(name = "Pixel 7 Spanish", locale = "es", showBackground = true, device = PIXEL_7)
 @Composable
 fun ShotSettingsHubFitsPixel7() = SettingsHubPreview()
 
 @PreviewTest
 @Preview(name = "Light", showBackground = true)
+@Preview(name = "Spanish", locale = "es", showBackground = true)
 @Composable
 fun ShotRuleDetails() {
     val rule = Rule(
@@ -59,6 +61,7 @@ fun ShotRuleDetails() {
 
 @PreviewTest
 @Preview(name = "Light", showBackground = true)
+@Preview(name = "Spanish", locale = "es", showBackground = true)
 @Composable
 fun ShotInboxEmpty() = InboxEmptyPreview()
 

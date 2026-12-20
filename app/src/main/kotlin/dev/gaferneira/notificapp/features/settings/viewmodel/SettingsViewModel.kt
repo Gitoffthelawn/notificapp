@@ -2,9 +2,11 @@ package dev.gaferneira.notificapp.features.settings.viewmodel
 
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.gaferneira.notificapp.R
 import dev.gaferneira.notificapp.core.di.Dispatcher
 import dev.gaferneira.notificapp.core.di.DispatcherType
 import dev.gaferneira.notificapp.core.di.SettingsDataActions
+import dev.gaferneira.notificapp.core.ui.UiText
 import dev.gaferneira.notificapp.core.ui.mvi.MviViewModel
 import dev.gaferneira.notificapp.domain.BatteryOptimizationStatusProvider
 import dev.gaferneira.notificapp.domain.NotificationListenerStatusProvider
@@ -308,7 +310,7 @@ class SettingsViewModel @Inject constructor(
                 setState {
                     copy(
                         isLoading = false,
-                        error = "Failed to load settings: ${e.message}",
+                        error = UiText.StringResource(R.string.settings_load_error_title),
                     )
                 }
             }

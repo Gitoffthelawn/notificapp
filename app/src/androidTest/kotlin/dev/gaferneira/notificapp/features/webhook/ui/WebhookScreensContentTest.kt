@@ -17,6 +17,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.gaferneira.notificapp.R
 import dev.gaferneira.notificapp.core.designsystem.theme.NotificappTheme
+import dev.gaferneira.notificapp.core.ui.UiText
 import dev.gaferneira.notificapp.domain.model.Webhook
 import dev.gaferneira.notificapp.domain.model.WebhookDeliveryStatus
 import dev.gaferneira.notificapp.domain.model.WebhookTestResult
@@ -184,7 +185,7 @@ class WebhookScreensContentTest {
 
     @Test
     fun list_loadError_replacesTheEmptyState() {
-        setListContent(ListState(isLoading = false, error = "Failed to load webhooks"))
+        setListContent(ListState(isLoading = false, error = UiText.StringResource(R.string.webhook_list_error_title)))
 
         composeRule.onNodeWithText(str(R.string.webhook_list_error_title)).assertIsDisplayed()
         composeRule.onNodeWithText(str(R.string.webhook_list_error_message)).assertIsDisplayed()
@@ -361,17 +362,25 @@ class WebhookScreensContentTest {
 
     @Test
     fun editor_validationErrors_areListed() {
-        setEditorContent(EditorState(errors = persistentListOf("Duplicate header key(s): X-A", "Header key collides with the active auth header (X-API-Key)")))
+        setEditorContent(
+            EditorState(
+                errors = persistentListOf(
+                    UiText.StringResource(R.string.webhook_validation_duplicate_headers, arrayOf("X-A")),
+                    UiText.StringResource(R.string.webhook_validation_header_collides_auth, arrayOf("X-API-Key")),
+                ),
+            ),
+        )
 
-        composeRule.onNodeWithText("Duplicate header key(s): X-A").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("Header key collides with the active auth header (X-API-Key)").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.webhook_validation_duplicate_headers, "X-A")).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.webhook_validation_header_collides_auth, "X-API-Key")).performScrollTo().assertIsDisplayed()
     }
 
     @Test
     fun editor_withoutErrors_showsNoErrorCard() {
         setEditorContent()
 
-        composeRule.onAllNodesWithText("Duplicate", substring = true).assertCountEquals(0)
+        composeRule.onAllNodesWithText(str(R.string.webhook_validation_duplicate_headers, "X-A")).assertCountEquals(0)
+        composeRule.onAllNodesWithText(str(R.string.webhook_validation_header_collides_auth, "X-API-Key")).assertCountEquals(0)
     }
 
     @Test
@@ -409,8 +418,7 @@ class WebhookScreensContentTest {
     fun editor_withoutTest_showsNoResult() {
         setEditorContent()
 
-        composeRule.onAllNodesWithText("Failed", substring = true).assertCountEquals(0)
-        composeRule.onAllNodesWithText("Test sent", substring = true).assertCountEquals(0)
+        composeRule.onNodeWithTag(WebhookTestTags.TEST_RESULT).assertDoesNotExist()
     }
 
     @Test

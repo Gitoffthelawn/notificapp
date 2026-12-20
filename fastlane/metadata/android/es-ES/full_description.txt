@@ -1,0 +1,12 @@
+Notificapp te permite tomar el control de tus notificaciones de Android. Crea reglas que coincidan con las notificaciones y ejecuten acciones — descartar, posponer, alertas luminosas, alarmas, envío por webhook — y, a diferencia de otras apps de automatización de notificaciones, extrae los datos que contienen en un conjunto de datos estructurado y reutilizable.
+
+Toda la coincidencia de reglas, la extracción de datos y el almacenamiento ocurren por completo en tu dispositivo. Sin sincronización en la nube, sin analíticas y sin acceso a la red salvo que tú lo configures explícitamente.
+
+Usos comunes:
+
+* Elimina el ruido de las notificaciones — descarta o pospón automáticamente lo que no importa y recibe alertas de lo que sí
+* Convierte las notificaciones de bancos y pagos en un conjunto de datos de gastos
+* Convierte las notificaciones de transportistas en estado de envío y números de seguimiento
+* Conecta los datos extraídos con sistemas de domótica como Home Assistant mediante webhooks
+
+Notificapp es software libre y de código abierto (GPL-3.0). Las reglas se pueden exportar, compartir e importar como JSON simple — la biblioteca de reglas de la comunidad crece con cada contribución.

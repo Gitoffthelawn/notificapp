@@ -2,7 +2,9 @@ package dev.gaferneira.notificapp.features.webhook.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
+import dev.gaferneira.notificapp.R
 import dev.gaferneira.notificapp.core.designsystem.theme.NotificappTheme
+import dev.gaferneira.notificapp.core.ui.UiText
 import dev.gaferneira.notificapp.domain.model.Webhook
 import dev.gaferneira.notificapp.domain.model.WebhookDeliveryStatus
 import dev.gaferneira.notificapp.features.webhook.contract.WebhookListContract.UiState
@@ -63,7 +65,7 @@ private fun WebhookListEmptyPreview() = ListPreviewContent(UiState(isLoading = f
 @Preview(name = "Light", showBackground = true)
 @Preview(name = "Dark", showBackground = true, uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
 @Composable
-private fun WebhookListErrorPreview() = ListPreviewContent(UiState(isLoading = false, error = "Failed to load webhooks"))
+private fun WebhookListErrorPreview() = ListPreviewContent(UiState(isLoading = false, error = UiText.StringResource(R.string.webhook_list_error_title)))
 
 @Preview(name = "Light", showBackground = true)
 @Preview(name = "Dark", showBackground = true, uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)

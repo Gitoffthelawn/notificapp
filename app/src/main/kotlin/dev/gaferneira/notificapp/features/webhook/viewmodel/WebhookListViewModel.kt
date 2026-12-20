@@ -2,8 +2,10 @@ package dev.gaferneira.notificapp.features.webhook.viewmodel
 
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.gaferneira.notificapp.R
 import dev.gaferneira.notificapp.core.di.Dispatcher
 import dev.gaferneira.notificapp.core.di.DispatcherType
+import dev.gaferneira.notificapp.core.ui.UiText
 import dev.gaferneira.notificapp.core.ui.mvi.MviViewModel
 import dev.gaferneira.notificapp.core.ui.navigation.NavigationHandler
 import dev.gaferneira.notificapp.core.ui.navigation.Routes
@@ -65,7 +67,7 @@ class WebhookListViewModel @Inject constructor(
             webhookRepository.deleteWebhook(id)
                 .onFailure { e ->
                     Timber.e(e, "Failed to delete webhook: $id")
-                    sendEffect(UiEffect.ShowError("Failed to delete webhook"))
+                    sendEffect(UiEffect.ShowError(UiText.StringResource(R.string.webhook_error_delete)))
                 }
         }
     }
@@ -74,8 +76,7 @@ class WebhookListViewModel @Inject constructor(
         val queued = uiState.value.queuedCounts[id] ?: 0
         if (queued == 0) return
         retryScheduler.retryNow(id)
-        val noun = if (queued == 1) "delivery" else "deliveries"
-        sendEffect(UiEffect.ShowMessage("Retrying $queued $noun…"))
+        sendEffect(UiEffect.ShowMessage(UiText.PluralResource(R.plurals.webhook_list_retrying, queued, arrayOf(queued))))
     }
 
     private fun observeQueuedCounts() {
@@ -93,7 +94,7 @@ class WebhookListViewModel @Inject constructor(
                 .flowOn(ioDispatcher)
                 .catch { e ->
                     Timber.e(e, "Error observing webhooks")
-                    setState { copy(isLoading = false, error = "Failed to load webhooks") }
+                    setState { copy(isLoading = false, error = UiText.StringResource(R.string.webhook_list_error_title)) }
                 }
                 .collect { webhooks ->
                     setState {

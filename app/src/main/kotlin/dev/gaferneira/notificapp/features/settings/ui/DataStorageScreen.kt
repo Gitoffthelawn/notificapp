@@ -42,6 +42,7 @@ import dev.gaferneira.notificapp.core.ui.mvi.CollectOneOffEffects
 import dev.gaferneira.notificapp.core.ui.navigation.NavOptions
 import dev.gaferneira.notificapp.core.ui.navigation.Routes
 import dev.gaferneira.notificapp.core.ui.navigation.Screen
+import dev.gaferneira.notificapp.core.ui.text.currentLocale
 import dev.gaferneira.notificapp.domain.model.StorageStats
 import dev.gaferneira.notificapp.domain.model.preferences.RetentionPeriod
 import dev.gaferneira.notificapp.features.settings.contract.SettingsContract.UiEffect
@@ -142,7 +143,7 @@ private fun StorageOverview(
             verticalArrangement = Arrangement.spacedBy(spacing.cardGap),
         ) {
             StatTile(
-                value = storageStats?.databaseSizeBytes?.toHumanReadableSize() ?: unavailable,
+                value = storageStats?.databaseSizeBytes?.toHumanReadableSize(currentLocale()) ?: unavailable,
                 label = stringResource(R.string.settings_storage_database_size),
                 modifier = Modifier.fillMaxWidth(),
             )

@@ -1,9 +1,11 @@
 package dev.gaferneira.notificapp.features.settings.viewmodel
 
 import app.cash.turbine.test
+import dev.gaferneira.notificapp.R
 import dev.gaferneira.notificapp.core.di.SettingsDataActions
 import dev.gaferneira.notificapp.core.notification.ClearCollectedDataUseCase
 import dev.gaferneira.notificapp.core.notification.EnforceRetentionUseCase
+import dev.gaferneira.notificapp.core.ui.UiText
 import dev.gaferneira.notificapp.domain.BatteryOptimizationStatusProvider
 import dev.gaferneira.notificapp.domain.CrashReportStore
 import dev.gaferneira.notificapp.domain.NotificationListenerStatusProvider
@@ -129,6 +131,31 @@ class SettingsViewModelTest {
             testDispatcher.scheduler.advanceUntilIdle()
 
             viewModel.uiState.value.isNotificationListenerActive shouldBe false
+        }
+    }
+
+    @Nested
+    inner class LoadErrorTests {
+
+        @Test
+        fun `load failure exposes a localized error without the raw exception message`() = runTest(testDispatcher) {
+            // Given a listener check that throws with an internal detail
+            every { selectedAppRepository.observeEnabledApps() } returns MutableSharedFlow()
+            val viewModel = SettingsViewModel(
+                listenerStatus = NotificationListenerStatusProvider { throw IllegalStateException("internal detail") },
+                selectedAppRepository = selectedAppRepository,
+                userPreferencesRepository = userPreferencesRepository,
+                batteryOptimizationStatus = BatteryOptimizationStatusProvider { batteryIgnoring },
+                dataActions = SettingsDataActions(enforceRetentionUseCase, clearCollectedDataUseCase, storageStatsRepository, crashReportStore),
+                ioDispatcher = testDispatcher,
+            )
+
+            // When the settings are observed
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            // Then the error is the localized title, and the loading flag is cleared
+            viewModel.uiState.value.error shouldBe UiText.StringResource(R.string.settings_load_error_title)
+            viewModel.uiState.value.isLoading shouldBe false
         }
     }
 

@@ -37,6 +37,7 @@ import dev.gaferneira.notificapp.core.designsystem.component.StatusPill
 import dev.gaferneira.notificapp.core.designsystem.component.StatusPillTone
 import dev.gaferneira.notificapp.core.designsystem.theme.NotificappTheme
 import dev.gaferneira.notificapp.core.designsystem.theme.tokens
+import dev.gaferneira.notificapp.core.ui.UiText
 import dev.gaferneira.notificapp.domain.model.WebhookTestResult
 import dev.gaferneira.notificapp.features.webhook.contract.WebhookEditorContract.HttpMethodUi
 import dev.gaferneira.notificapp.features.webhook.contract.WebhookEditorContract.UiEvent
@@ -141,7 +142,7 @@ private fun TestResultPill(result: WebhookTestResult, modifier: Modifier = Modif
 
 /** Validation problems, listed in one card above the save action. */
 @Composable
-internal fun ValidationErrorsCard(errors: ImmutableList<String>, modifier: Modifier = Modifier) {
+internal fun ValidationErrorsCard(errors: ImmutableList<UiText>, modifier: Modifier = Modifier) {
     val tokens = NotificappTheme.tokens
     NotificappCard(modifier = modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(tokens.spacing.sm)) {
@@ -154,7 +155,7 @@ internal fun ValidationErrorsCard(errors: ImmutableList<String>, modifier: Modif
                         modifier = Modifier.padding(top = tokens.spacing.xxs),
                     )
                     Text(
-                        text = error,
+                        text = error.asString(),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.error,
                         modifier = Modifier.weight(1f),

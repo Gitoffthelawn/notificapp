@@ -727,7 +727,7 @@
     <string name="action_type_create_alarm_label">Create alarm</string>
     <string name="action_type_create_alarm_description">Play an alarm sound and vibrate when this rule matches</string>
     <string name="action_type_dismiss_label">Dismiss notification</string>
-    <string name="action_type_dismiss_description">Avoid spamming</string>
+    <string name="action_type_dismiss_description">Remove the notification so it stops bothering you</string>
     <string name="action_type_snooze_label">Snooze notification</string>
     <string name="action_type_snooze_description">Temporarily dismiss and remind later</string>
     <string name="action_type_flash_label">Flash alert</string>
@@ -739,7 +739,7 @@
     <string name="action_type_copy_to_clipboard_label">Copy to clipboard</string>
     <string name="action_type_copy_to_clipboard_description">Copy text built from the notification\'s data, such as a verification code</string>
     <string name="action_type_send_reply_label">Send reply</string>
-    <string name="action_type_send_reply_description">Reply to the notification directly - best-effort, only works on apps that support it</string>
+    <string name="action_type_send_reply_description">Reply to the notification directly. Best effort: only works on apps that support it</string>
 
     <!-- Condition labels -->
     <string name="condition_field_text">Content</string>
@@ -1132,7 +1132,7 @@
     <string name="copy_to_clipboard_toast">Copied to clipboard</string>
     <string name="send_reply_text">Reply text</string>
     <string name="send_reply_text_hint">Got it, thanks {{field.&lt;id>}}</string>
-    <string name="send_reply_best_effort_note">Only works on apps that support direct reply. If they don\'t, this action quietly does nothing - check the notification\'s per-action outcomes to see whether it fired.</string>
+    <string name="send_reply_best_effort_note">Only works on apps that support direct reply. If they don\'t, this action quietly does nothing. Check the notification\'s per-action outcomes to see whether it fired.</string>
     <string name="webhook_get_notice">This webhook uses GET — no payload is sent. Use query parameters on the webhook to pass data.</string>
     <string name="webhook_section_title">Webhook</string>
     <string name="webhook_new">New webhook</string>
@@ -1466,6 +1466,12 @@
     <string name="data_error_preview_delete">Failed to preview delete</string>
     <string name="data_error_summary_settings">Could not save the summary settings</string>
 
+    <!-- Shared durations (unit text for snooze, throttle, cooldown and alarm pickers) -->
+    <string name="duration_seconds">%1$d s</string>
+    <string name="duration_minutes">%1$d min</string>
+    <string name="duration_minutes_seconds">%1$d min %2$d s</string>
+    <string name="duration_hours">%1$d h</string>
+    <string name="duration_hours_minutes">%1$d h %2$d min</string>
     <!-- Settings -->
     <string name="settings_title">Settings</string>
     <string name="settings_section_data">Data</string>
@@ -1938,5 +1944,20 @@
     <string name="webhook_test_invalid_url">Failed: invalid URL</string>
     <string name="webhook_test_local_network_denied">Failed: local network access denied</string>
     <string name="webhook_test_tls_error">Failed: TLS/certificate error</string>
+    <string name="webhook_error_not_found">Webhook not found</string>
+    <string name="webhook_error_load">Failed to load webhook</string>
+    <string name="webhook_error_save">Failed to save webhook</string>
+    <string name="webhook_error_send_test">Failed to send test payload</string>
+    <string name="webhook_error_delete">Failed to delete webhook</string>
+    <string name="webhook_validation_blank_name">Name cannot be blank</string>
+    <string name="webhook_validation_malformed_url">URL must be a valid http:// or https:// address</string>
+    <string name="webhook_validation_header_auth_collision">A custom header collides with the active auth header</string>
+    <string name="webhook_validation_header_collides_auth">Header key collides with the active auth header (%1$s)</string>
+    <string name="webhook_validation_duplicate_headers">Duplicate header key(s): %1$s</string>
+    <string name="webhook_validation_duplicate_query_params">Duplicate query parameter key(s): %1$s</string>
+    <plurals name="webhook_list_retrying">
+        <item quantity="one">Retrying %1$d delivery…</item>
+        <item quantity="other">Retrying %1$d deliveries…</item>
+    </plurals>
     <string name="notification_detail_outcome_accepted">Accepted for delivery</string>
 </resources>

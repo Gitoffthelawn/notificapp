@@ -3,7 +3,9 @@ package dev.gaferneira.notificapp.features.settings.ui
 import android.content.res.Configuration
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
+import dev.gaferneira.notificapp.R
 import dev.gaferneira.notificapp.core.designsystem.theme.NotificappTheme
+import dev.gaferneira.notificapp.core.ui.UiText
 import dev.gaferneira.notificapp.domain.model.SelectedApp
 import dev.gaferneira.notificapp.domain.model.StorageStats
 import dev.gaferneira.notificapp.domain.model.preferences.RetentionPeriod
@@ -71,7 +73,7 @@ private fun SettingsHubLoadingPreview() = HubPreviewContent(UiState(isLoading = 
 
 @Preview(showBackground = true, device = PIXEL_7, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
-private fun SettingsHubErrorPreviewDark() = HubPreviewContent(UiState(isLoading = false, error = "boom"))
+private fun SettingsHubErrorPreviewDark() = HubPreviewContent(UiState(isLoading = false, error = UiText.StringResource(R.string.settings_load_error_title)))
 
 @Composable
 private fun DataStoragePreviewContent(state: UiState) {

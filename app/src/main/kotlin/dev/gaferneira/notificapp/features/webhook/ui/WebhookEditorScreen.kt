@@ -71,7 +71,7 @@ fun WebhookEditorScreen(
     CollectOneOffEffects(viewModel.effect) { effect ->
         when (effect) {
             is UiEffect.NavigateBack -> onBackClick()
-            is UiEffect.ShowError -> snackbarHostState.showSnackbar(effect.message)
+            is UiEffect.ShowError -> snackbarHostState.showSnackbar(effect.message.asString(context))
             is UiEffect.ShowTestResult -> {
                 testResult = effect.result
                 snackbarHostState.showSnackbar(effect.result.message(context))

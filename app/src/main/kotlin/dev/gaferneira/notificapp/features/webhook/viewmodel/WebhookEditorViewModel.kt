@@ -2,8 +2,10 @@ package dev.gaferneira.notificapp.features.webhook.viewmodel
 
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.gaferneira.notificapp.R
 import dev.gaferneira.notificapp.core.di.Dispatcher
 import dev.gaferneira.notificapp.core.di.DispatcherType
+import dev.gaferneira.notificapp.core.ui.UiText
 import dev.gaferneira.notificapp.core.ui.mvi.MviViewModel
 import dev.gaferneira.notificapp.core.ui.navigation.NavigationHandler
 import dev.gaferneira.notificapp.domain.model.HttpMethod
@@ -20,6 +22,7 @@ import dev.gaferneira.notificapp.features.webhook.contract.WebhookEditorContract
 import dev.gaferneira.notificapp.features.webhook.contract.WebhookEditorContract.UiEffect
 import dev.gaferneira.notificapp.features.webhook.contract.WebhookEditorContract.UiEvent
 import dev.gaferneira.notificapp.features.webhook.contract.WebhookEditorContract.UiState
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.launch
@@ -77,7 +80,7 @@ class WebhookEditorViewModel @Inject constructor(
             is UiEvent.OnSave -> save()
             is UiEvent.OnSendTestClicked -> sendTest()
             is UiEvent.OnBackClicked -> navigateBack()
-            is UiEvent.OnDismissError -> setState { copy(errors = emptyList<String>().toImmutableList()) }
+            is UiEvent.OnDismissError -> setState { copy(errors = persistentListOf<UiText>()) }
             is UiEvent.OnLocalNetworkPermissionResult -> onLocalNetworkPermissionResult(event.granted)
         }
     }
@@ -155,7 +158,7 @@ class WebhookEditorViewModel @Inject constructor(
                     setState { copy(isLoading = false) }
                     if (webhook == null) {
                         Timber.w("Webhook not found: $id")
-                        sendEffect(UiEffect.ShowError("Webhook not found"))
+                        sendEffect(UiEffect.ShowError(UiText.StringResource(R.string.webhook_error_not_found)))
                         return@onSuccess
                     }
                     applyWebhookToState(webhook)
@@ -163,7 +166,7 @@ class WebhookEditorViewModel @Inject constructor(
                 .onFailure { e ->
                     Timber.e(e, "Failed to load webhook: $id")
                     setState { copy(isLoading = false) }
-                    sendEffect(UiEffect.ShowError("Failed to load webhook"))
+                    sendEffect(UiEffect.ShowError(UiText.StringResource(R.string.webhook_error_load)))
                 }
         }
     }
@@ -192,12 +195,12 @@ class WebhookEditorViewModel @Inject constructor(
     }
 
     /** Case-insensitive duplicate-key check against the pre-collapse [UiState.headerRows]. */
-    private fun findDuplicateHeaderKeyErrors(state: UiState): List<String> {
-        val errors = mutableListOf<String>()
+    private fun findDuplicateHeaderKeyErrors(state: UiState): List<UiText> {
+        val errors = mutableListOf<UiText>()
         val trimmedKeys = state.headerRows.map { it.first.trim() }.filter { it.isNotEmpty() }
         val duplicates = trimmedKeys.groupBy { it.lowercase() }.filterValues { it.size > 1 }
         if (duplicates.isNotEmpty()) {
-            errors += "Duplicate header key(s): ${duplicates.values.map { it.first() }.joinToString(", ")}"
+            errors += UiText.StringResource(R.string.webhook_validation_duplicate_headers, arrayOf(duplicates.values.joinToString(", ") { it.first() }))
         }
         val activeAuthHeaderName = when (state.authType) {
             AuthTypeUi.NONE -> null
@@ -205,18 +208,18 @@ class WebhookEditorViewModel @Inject constructor(
             AuthTypeUi.BEARER_TOKEN -> "Authorization"
         }
         if (activeAuthHeaderName != null && trimmedKeys.any { it.equals(activeAuthHeaderName, ignoreCase = true) }) {
-            errors += "Header key collides with the active auth header ($activeAuthHeaderName)"
+            errors += UiText.StringResource(R.string.webhook_validation_header_collides_auth, arrayOf(activeAuthHeaderName))
         }
         return errors
     }
 
     /** Case-insensitive duplicate-key check against the pre-collapse [UiState.queryParamRows]. */
-    private fun findDuplicateQueryParamKeyErrors(state: UiState): List<String> {
-        val errors = mutableListOf<String>()
+    private fun findDuplicateQueryParamKeyErrors(state: UiState): List<UiText> {
+        val errors = mutableListOf<UiText>()
         val trimmedKeys = state.queryParamRows.map { it.first.trim() }.filter { it.isNotEmpty() }
         val duplicates = trimmedKeys.groupBy { it.lowercase() }.filterValues { it.size > 1 }
         if (duplicates.isNotEmpty()) {
-            errors += "Duplicate query parameter key(s): ${duplicates.values.map { it.first() }.joinToString(", ")}"
+            errors += UiText.StringResource(R.string.webhook_validation_duplicate_query_params, arrayOf(duplicates.values.joinToString(", ") { it.first() }))
         }
         return errors
     }
@@ -271,7 +274,7 @@ class WebhookEditorViewModel @Inject constructor(
             return
         }
 
-        setState { copy(isSaving = true, errors = emptyList<String>().toImmutableList()) }
+        setState { copy(isSaving = true, errors = persistentListOf<UiText>()) }
         viewModelScope.launch(ioDispatcher) {
             if (localNetworkAccess.isBlocked(webhook.url)) {
                 pendingNetworkAction = PendingNetworkAction.SAVE
@@ -284,7 +287,7 @@ class WebhookEditorViewModel @Inject constructor(
     }
 
     private fun persistWebhook(webhook: Webhook) {
-        setState { copy(isSaving = true, errors = emptyList<String>().toImmutableList()) }
+        setState { copy(isSaving = true, errors = persistentListOf<UiText>()) }
         viewModelScope.launch(ioDispatcher) { persistWebhookNow(webhook) }
     }
 
@@ -296,7 +299,7 @@ class WebhookEditorViewModel @Inject constructor(
             }
             .onFailure { e ->
                 Timber.e(e, "Failed to save webhook: ${webhook.id}")
-                setState { copy(isSaving = false, errors = listOf("Failed to save webhook").toImmutableList()) }
+                setState { copy(isSaving = false, errors = listOf<UiText>(UiText.StringResource(R.string.webhook_error_save)).toImmutableList()) }
             }
     }
 
@@ -327,7 +330,7 @@ class WebhookEditorViewModel @Inject constructor(
                 .onFailure { e ->
                     Timber.e(e, "Unexpected error sending test payload for webhook: ${webhook.id}")
                     setState { copy(isSending = false) }
-                    sendEffect(UiEffect.ShowError("Failed to send test payload"))
+                    sendEffect(UiEffect.ShowError(UiText.StringResource(R.string.webhook_error_send_test)))
                 }
         }
     }
@@ -355,8 +358,10 @@ private fun HttpMethod.toUi(): HttpMethodUi = when (this) {
     HttpMethod.DELETE -> HttpMethodUi.DELETE
 }
 
-private fun ValidationError.toMessage(): String = when (this) {
-    is ValidationError.BlankName -> "Name cannot be blank"
-    is ValidationError.MalformedUrl -> "URL must be a valid http:// or https:// address"
-    is ValidationError.HeaderAuthCollision -> "A custom header collides with the active auth header"
-}
+private fun ValidationError.toMessage(): UiText = UiText.StringResource(
+    when (this) {
+        is ValidationError.BlankName -> R.string.webhook_validation_blank_name
+        is ValidationError.MalformedUrl -> R.string.webhook_validation_malformed_url
+        is ValidationError.HeaderAuthCollision -> R.string.webhook_validation_header_auth_collision
+    },
+)

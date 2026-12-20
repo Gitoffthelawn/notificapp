@@ -1,5 +1,6 @@
 package dev.gaferneira.notificapp.features.webhook.contract
 
+import dev.gaferneira.notificapp.core.ui.UiText
 import dev.gaferneira.notificapp.domain.model.Webhook
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
@@ -14,7 +15,7 @@ object WebhookListContract {
     data class UiState(
         val webhooks: ImmutableList<Webhook> = persistentListOf(),
         val isLoading: Boolean = true,
-        val error: String? = null,
+        val error: UiText? = null,
         /** Id of the webhook pending a delete confirmation, or null if none. */
         val pendingDeleteId: String? = null,
         /** Unresolved (queued) delivery count per webhook id; webhooks with none are absent. */
@@ -33,7 +34,7 @@ object WebhookListContract {
 
     sealed class UiEffect {
         data class NavigateToEditor(val webhookId: String?) : UiEffect()
-        data class ShowError(val message: String) : UiEffect()
-        data class ShowMessage(val message: String) : UiEffect()
+        data class ShowError(val message: UiText) : UiEffect()
+        data class ShowMessage(val message: UiText) : UiEffect()
     }
 }

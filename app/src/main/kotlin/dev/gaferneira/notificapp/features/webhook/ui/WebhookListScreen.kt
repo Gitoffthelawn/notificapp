@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -40,14 +41,15 @@ fun WebhookListScreen(
     modifier: Modifier = Modifier,
     viewModel: WebhookListViewModel = hiltViewModel(),
 ) {
+    val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
     CollectOneOffEffects(viewModel.effect) { effect ->
         when (effect) {
             is UiEffect.NavigateToEditor -> Unit // navigation handled via NavigationHandler
-            is UiEffect.ShowError -> snackbarHostState.showSnackbar(effect.message)
-            is UiEffect.ShowMessage -> snackbarHostState.showSnackbar(effect.message)
+            is UiEffect.ShowError -> snackbarHostState.showSnackbar(effect.message.asString(context))
+            is UiEffect.ShowMessage -> snackbarHostState.showSnackbar(effect.message.asString(context))
         }
     }
 

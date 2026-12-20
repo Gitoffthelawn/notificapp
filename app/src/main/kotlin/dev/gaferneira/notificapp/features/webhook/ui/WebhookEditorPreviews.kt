@@ -3,7 +3,9 @@ package dev.gaferneira.notificapp.features.webhook.ui
 import android.content.res.Configuration
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
+import dev.gaferneira.notificapp.R
 import dev.gaferneira.notificapp.core.designsystem.theme.NotificappTheme
+import dev.gaferneira.notificapp.core.ui.UiText
 import dev.gaferneira.notificapp.domain.model.WebhookTestResult
 import dev.gaferneira.notificapp.features.webhook.contract.WebhookEditorContract.AuthTypeUi
 import dev.gaferneira.notificapp.features.webhook.contract.WebhookEditorContract.UiState
@@ -43,7 +45,10 @@ private fun WebhookEditorNewPreview() = EditorPreviewContent(UiState())
 @Composable
 private fun WebhookEditorErrorsPreview() = EditorPreviewContent(
     filledState.copy(
-        errors = persistentListOf("Duplicate header key(s): X-Custom", "Header key collides with the active auth header (X-API-Key)"),
+        errors = persistentListOf(
+            UiText.StringResource(R.string.webhook_validation_duplicate_headers, arrayOf("X-Custom")),
+            UiText.StringResource(R.string.webhook_validation_header_collides_auth, arrayOf("X-API-Key")),
+        ),
     ),
     WebhookTestResult.NetworkError,
 )

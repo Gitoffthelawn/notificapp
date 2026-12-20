@@ -43,6 +43,7 @@ Areas already built and in the app, one line each. **For the full functional det
 - **Webhooks** — webhook library (methods, headers, auth, query params, test payload), `SEND_WEBHOOK` action (fields + template payload modes), WorkManager delivery with retry/backoff + local queue + per-webhook status
 - **Repo, trust & privacy** — README + `CONTRIBUTING`/issue+PR templates/`CODE_OF_CONDUCT`/`SECURITY`, CI (Spotless + Detekt + tests + debug build), GPL-3.0 license, `PRIVACY.md`
 - **Release hardening** — R8 code and resource shrinking on release builds, a local crash report the user can share from Settings > About (never sent automatically), and the v1 freeze of the database schema, rule export format and backup format (fixtures pinned in tests)
+- **Rule diagnosis** — Rule check (step-by-step replay of the current rule against a stored notification, labeled as a replay), "Rules that didn't run" with a one-line reason in Notification Detail, and health attention rows in Rule Details (monitoring paused, unmonitored scoped apps, invalid regex, no matches in 30 days)
 - **Tech-debt hardening** — see the Detekt/architecture baseline policies in `.claude/rules/architecture-check.md`
 
 ---
@@ -71,17 +72,17 @@ Prioritize making existing rules dependable and understandable before expanding 
 ### Next: Rule trust & first-run success
 
 - **Get the first rule working in under a minute.** Start from a captured notification or a template. Show which conditions matched, make `ANY` vs. `ALL` clear, and let users confirm a real match in dry-run before going live.
-- **Explain why a rule didn't fire.** Reuse existing rule previews and recorded action outcomes. Surface current monitoring and app-selection status separately from what happened to a captured notification: didn't match, or matched but the action was skipped, suppressed, or failed. Label a preview using today’s rule as a preview, not a historical record.
 - **Prove the two core workflows.** Validate “quiet a noisy app after hours” and “turn a bank alert into a spending record” end to end. Track device coverage in [manual QA](release/manual-qa.md), automate the repeatable flows using the [Android QA plan](release/qa-automation.md), and use the README demo below to show the bank-alert workflow.
 
 ### UI, design system & i18n
 
-- [ ] **Design System & UI consistency pass** — centralize spacing/typography/color-role tokens in the theme, extract repeated composables (cards, badges, list rows, bottom sheets) into one component set, standardize empty/loading/error states across all four tabs, finish edge-to-edge + an icon-derived brand theme with no dynamic color (ADR 017; in progress: `core/designsystem`, Home first), one accessibility/touch-target + light-dark parity pass. Touches no schema.
-- [ ] **Full internationalization** — infra, `AppLanguage` preference + in-app switch (`AppCompatDelegate.setApplicationLocales`, ADR 014), and the first translated locale (**Spanish**, `values-es/`) are done, with `OnboardingScreen` fully migrated as the reference implementation. **Rule Editor is fully localized (EN/ES)**: all editor UI, validation messages (`UiText`), extraction method names, and the starter-template catalog (name/description/category follow the app language; rule contents in the JSON assets stay English), and `architectureCheck` rule 9 (`hardcoded-string`) guards `features/ruleeditor/ui` against regressions. Settings is now fully localized (EN/ES) and `hardcoded-string` also guards `features/settings/ui`, `appselection/ui`, `onboarding/ui` and now `features/notificationdetail/ui` (Notification Detail is fully localized EN/ES, and the shared `timeAgo`/`formatNotificationTime` helpers are locale-aware). Remaining: extract-and-translate the other screens (Inbox error/empty states, Data Browser, Webhook editor) one at a time per `docs/guides/common-patterns.md`'s checklist, and a locale-safe layout pass (RTL readiness, no fixed-width truncation) once more screens carry real translated strings to test against.
+- [x] **Design System & UI consistency pass** — done (ADR 017): spacing/typography/color-role tokens in the theme, one component set in `core/designsystem` (34 components: cards, badges, rows, stat tiles, sheet scaffold and filter parts), every feature screen migrated and guarded by `architectureCheck` rule 13 (`hardcoded-visuals`), shared empty/loading/error states, edge-to-edge and an icon-derived brand theme with no dynamic color. Touched no schema.
+- [ ] **Accessibility & light/dark parity pass** — split out of the design-system pass: audit every screen for touch targets (≥ 48dp, `minimumInteractiveComponentSize`), TalkBack labels/heading semantics and contrast, and check light vs dark at whole-screen level (components already have light/dark screenshot shots; whole screens do not). Only the rule editor has had a dedicated a11y pass so far.
+- [x] **Full internationalization (English + Spanish)** — done: every user-visible string ships in EN and ES (ADR 014), with an in-app language switch (`AppLanguage`), ViewModel text through `UiText`, locale-aware dates, numbers and sizes, a Spanish glossary in ADR 014, and a Spanish F-Droid listing. Guards: `architectureCheck` rule 9 (`hardcoded-string`) covers every `features/*/ui` plus `core/ui` and `core/designsystem`, and `StringResourceParityTest` fails on a missing key, placeholder or plural form. English by design: CSV/JSON export headers, the Rule check share text and crash reports. The whole-screen screenshot shots also render in Spanish. Follow-up: RTL readiness once an RTL locale is planned.
 
 ### Distribution & demos
 
-- [ ] **F-Droid main-repository listing** — store descriptions and screenshots are already in `fastlane/metadata/`. Track build metadata, inclusion, and listing verification in the [F-Droid checklist](release/f-droid.md); the GitHub release does not establish F-Droid availability.
+- [ ] **F-Droid main-repository listing** — store descriptions (en-US and es-ES) and screenshots are already in `fastlane/metadata/`. Track build metadata, inclusion, and listing verification in the [F-Droid checklist](release/f-droid.md); the GitHub release does not establish F-Droid availability.
 - [ ] **30-second README demo GIF** — turn a synthetic bank alert into a row with amount, currency, and merchant; show the total and CSV/JSON export, with raw text retention optional. Pair it with a short after-hours noise-control walkthrough.
 
 ### More actions
@@ -96,9 +97,9 @@ Prioritize making existing rules dependable and understandable before expanding 
 - **Activity log screen (`rule_executions` history)** — a chronological, filterable log of every rule firing, including action-only firings (dismiss, snooze) that extract nothing. v1 instead has Home's "Handled by rules" tile count processed notifications in the last 7 days and open the Inbox with the Processed filter and that same date window
 - [x] **Trend chart rendering** — done: the Insights activity bar chart (7/30 days)
 - [ ] **Webhook delivery history** — a delivery log table to enable success-rate stats (the Insights attention row only flags webhooks by last status and pending retries today)
-- [ ] **Inline error on Insights period switch** — show the error inline (keeping the previous data) instead of a full-screen error
+- [x] **Inline error on Insights period switch** — done: once a summary is loaded, a failed reload keeps the previous data and shows a snackbar; the full-screen error only appears when there is nothing to show
 - **Daily/weekly digest notification** — "This week: 23 transactions, €412 total", computed locally from extracted values
-- **Per-rule health stats** — the Rule Details screen shows a Statistics card (7/30-day, total, last triggered, test vs live); the "matched 0 times in 30 days" indicator is partially done (shown as quiet rules in the Insights attention sheet, not yet in the Rules list); a dead rule silently not firing violates "never fail silently", and the `RuleExecution` data already exists
+- **Per-rule health stats** — the Rule Details screen shows a Statistics card (7/30-day, total, last triggered, test vs live); the "matched 0 times in 30 days" indicator is shown as quiet rules in the Insights attention sheet and as a health attention row in Rule Details, but not yet in the Rules list; a dead rule silently not firing violates "never fail silently", and the `RuleExecution` data already exists
 - **Bulk re-extraction** — "Re-extract past notifications" from Rule Details: after fixing a rule's extraction, re-run only its extraction over stored history (backtest-style preview of old → new values, then a transactional apply), replacing extracted values while preserving execution history/outcomes and never re-running actions; redacted notifications are skipped and reported. v1 ships the single-notification version in Notification Detail
 
 ### Backup & data model
@@ -110,10 +111,10 @@ Prioritize making existing rules dependable and understandable before expanding 
 
 Open items from the retired screen-by-screen UX audit, each re-verified against the code.
 
-- [ ] **App icons (shared `AppIcon`, Inbox)** — `core/ui/app/AppIcon.kt` and the Inbox card decode `PackageManager.getApplicationIcon` synchronously inside `remember` (jank on fast scroll); move them to the Coil `AppIconData` fetcher that App Selection and Notification Detail already use
+- [ ] **App icons (shared `AppIcon`)** — `core/ui/app/AppIcon.kt` still decodes `PackageManager.getApplicationIcon` synchronously inside `remember` (jank on fast scroll); move it to the Coil `AppIconData` fetcher that App Selection and Notification Detail already use (the Inbox card no longer decodes icons itself)
 - [ ] **Inbox** — the search field is always visible (~72dp of viewport); collapse it into the app bar
-- [ ] **Rules** — the `RulesScreen` loading/error previews use `MaterialTheme` instead of `NotificappTheme`
-- [ ] **Notification Detail** — no instrumented UI tests yet (only `HomeScreenContentTest` exists under `androidTest/features`)
+- [x] **Rules** — done: the `RulesScreen` previews use `NotificappTheme`
+- [x] **Notification Detail** — done: `NotificationDetailScreenContentTest`; every feature screen now has a `*ScreenContentTest` under `androidTest/features`
 
 ### Community Rules Gallery
 
@@ -150,7 +151,7 @@ Explicitly **not** part of the MVP; may be revisited post-launch:
 - **Cloud sync / multi-device** — app is local-first only
 - **User accounts / login** — no authentication system
 - **Cloud-based AI** — no Gemini Pro API or cloud fallback for unsupported devices
-- **Play Store release** — F-Droid first; Play Store distribution deferred
+- **Public Play Store release** — F-Droid first; a gated internal-track lane (`deploy_play_internal`) exists for testing, but public Play distribution is deferred
 - **Advanced analytics** — no ML-based insights, trend predictions, or anomaly detection beyond basic statistics
 
 ---

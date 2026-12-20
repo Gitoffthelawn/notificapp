@@ -152,7 +152,7 @@ internal fun SilenceAfterRow(
             val values = if (options.silenceAfterSeconds in presets) presets else presets + options.silenceAfterSeconds
             values.forEach { seconds ->
                 QuickFilterChip(
-                    label = if (seconds == 0) stringResource(R.string.alarm_silence_never) else formatDurationSeconds(seconds),
+                    label = if (seconds == 0) stringResource(R.string.alarm_silence_never) else formatDurationSeconds(seconds).asString(),
                     selected = options.silenceAfterSeconds == seconds,
                     onClick = { onEvent(AlarmContract.UiEvent.OnSilenceAfterChange(seconds)) },
                     role = Role.RadioButton,
@@ -180,7 +180,7 @@ internal fun RepeatRow(
         AlarmValueRow(
             title = stringResource(R.string.alarm_repeat_label),
             subtitle = if (enabled) {
-                stringResource(R.string.alarm_repeat_subtitle, formatDurationSeconds(options.repeatIntervalSeconds))
+                stringResource(R.string.alarm_repeat_subtitle, formatDurationSeconds(options.repeatIntervalSeconds).asString())
             } else {
                 stringResource(R.string.alarm_off_label)
             },
@@ -201,7 +201,7 @@ internal fun RepeatRow(
             ) {
                 REPEAT_INTERVAL_PRESETS_SECONDS.forEach { preset ->
                     QuickFilterChip(
-                        label = formatDurationSeconds(preset),
+                        label = formatDurationSeconds(preset).asString(),
                         selected = options.repeatIntervalSeconds == preset,
                         onClick = { onEvent(AlarmContract.UiEvent.OnRepeatIntervalChange(preset)) },
                         role = Role.RadioButton,

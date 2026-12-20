@@ -94,7 +94,7 @@ private fun RuleAction.cardSubtitle(extractDataFieldCount: Int): String? = when 
 /** Snooze action subtitle: a fixed duration, or the configured schedule. */
 @Composable
 private fun RuleAction.snoozeSubtitle(): String = when (getSnoozeMode()) {
-    SnoozeMode.DURATION -> formatDurationMinutes(getSnoozeDurationMinutes())
+    SnoozeMode.DURATION -> formatDurationMinutes(getSnoozeDurationMinutes()).asString()
     SnoozeMode.SCHEDULED -> {
         val schedule = getSnoozeSchedule()
         val start = "%02d:%02d".format(schedule?.startHour ?: 0, schedule?.startMinute ?: 0)
@@ -103,12 +103,12 @@ private fun RuleAction.snoozeSubtitle(): String = when (getSnoozeMode()) {
         val windowEndMinute = schedule?.windowEndMinute
         if (interval != null && windowEndHour != null && windowEndMinute != null) {
             val end = "%02d:%02d".format(windowEndHour, windowEndMinute)
-            stringResource(R.string.do_snooze_every, formatDurationMinutes(interval), start, end)
+            stringResource(R.string.do_snooze_every, formatDurationMinutes(interval).asString(), start, end)
         } else {
             stringResource(R.string.do_snooze_until, start)
         }
     }
-    SnoozeMode.THROTTLE -> stringResource(R.string.do_snooze_throttle, formatDurationMinutes(getThrottleWindowMinutes()))
+    SnoozeMode.THROTTLE -> stringResource(R.string.do_snooze_throttle, formatDurationMinutes(getThrottleWindowMinutes()).asString())
 }
 
 @Composable

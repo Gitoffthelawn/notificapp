@@ -36,6 +36,7 @@ import dev.gaferneira.notificapp.core.designsystem.component.SectionHeader
 import dev.gaferneira.notificapp.core.designsystem.component.StatusPillTone
 import dev.gaferneira.notificapp.core.designsystem.component.StatusToggleRow
 import dev.gaferneira.notificapp.core.designsystem.theme.NotificappTheme
+import dev.gaferneira.notificapp.core.ui.text.currentLocale
 import dev.gaferneira.notificapp.domain.model.preferences.AppLanguage
 import dev.gaferneira.notificapp.domain.model.preferences.ThemePreference
 import dev.gaferneira.notificapp.features.settings.contract.SettingsContract.UiEvent
@@ -286,7 +287,7 @@ private fun MoreCard(
 @Composable
 private fun dataStorageSubtitle(uiState: UiState): String {
     val retention = uiState.retentionPeriod.label()
-    val size = uiState.storageStats?.databaseSizeBytes?.toHumanReadableSize()
+    val size = uiState.storageStats?.databaseSizeBytes?.toHumanReadableSize(currentLocale())
     return if (size == null) retention else stringResource(R.string.settings_data_storage_subtitle, size, retention)
 }
 
