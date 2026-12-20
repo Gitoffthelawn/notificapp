@@ -229,7 +229,10 @@ internal fun SoundRow(
     }
 
     val defaultSoundLabel = stringResource(R.string.alarm_sound_default)
-    val soundTitle = remember(options.soundUri, defaultSoundLabel) { alarmSoundTitle(context, options.soundUri, defaultSoundLabel) }
+    val unavailableSoundLabel = stringResource(R.string.alarm_sound_unavailable)
+    val soundTitle = remember(options.soundUri, defaultSoundLabel, unavailableSoundLabel) {
+        alarmSoundTitle(context, options.soundUri, defaultSoundLabel, unavailableSoundLabel)
+    }
 
     AlarmValueRow(
         title = stringResource(R.string.alarm_sound_label),
@@ -255,14 +258,19 @@ internal fun SoundRow(
 }
 
 /**
- * Resolves the display title for a picked (or default) alarm sound URI. `getRingtone`/`getTitle`
- * touch the content resolver and can throw `SecurityException` on some devices for a URI this app
- * no longer has access to (e.g. a picked ringtone whose permission grant lapsed) - fall back to
- * the default label rather than crashing.
+ * Resolves the title for a picked or default alarm sound. Uses [unavailableLabel] when a custom
+ * URI cannot be opened, such as after a temporary read grant expires. Uses [defaultLabel] if no
+ * ringtone title can be resolved.
  */
-private fun alarmSoundTitle(context: Context, soundUri: String?, defaultLabel: String): String {
+private fun alarmSoundTitle(context: Context, soundUri: String?, defaultLabel: String, unavailableLabel: String): String {
     val uri = soundUri?.let(Uri::parse)
         ?: RingtoneManager.getActualDefaultRingtoneUri(context, RingtoneManager.TYPE_ALARM)
+    if (soundUri != null && uri != null) {
+        val readable = runCatching {
+            context.contentResolver.openAssetFileDescriptor(uri, "r").use { it != null }
+        }.getOrDefault(false)
+        if (!readable) return unavailableLabel
+    }
     return uri?.let { runCatching { RingtoneManager.getRingtone(context, it)?.getTitle(context) }.getOrNull() }
         ?: defaultLabel
 }

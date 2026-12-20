@@ -305,6 +305,7 @@
     <string name="alarm_notification_title">Alarm</string>
     <string name="alarm_notification_text">A rule triggered an alarm</string>
     <string name="alarm_notification_content">%1$s — %2$s</string>
+    <string name="alarm_notification_sound_fallback">Custom sound unavailable, playing the default alarm sound.</string>
     <string name="alarm_action_stop">Stop alarm</string>
     <string name="alarm_action_dismiss">Dismiss</string>
     <string name="alarm_action_snooze">Snooze</string>
@@ -325,6 +326,7 @@
     <string name="alarm_repeat_subtitle">Every %1$s until dismissed</string>
     <string name="alarm_sound_label">Sound</string>
     <string name="alarm_sound_default">Default alarm sound</string>
+    <string name="alarm_sound_unavailable">Sound unavailable, the default alarm sound will play</string>
     <string name="alarm_vibration_label">Vibration</string>
     <string name="alarm_vibration_pattern_basic_call">Basic call</string>
     <string name="alarm_vibration_pattern_pulse">Pulse</string>

@@ -67,6 +67,7 @@ class AlarmService : Service() {
     lateinit var alarmTimeoutScheduler: AlarmTimeoutScheduler
     private var timeoutWakeLock: PowerManager.WakeLock? = null
     private var current: AlarmRequest = EMPTY_REQUEST
+    private var soundFellBack = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -99,6 +100,7 @@ class AlarmService : Service() {
         alarmTimeoutScheduler.cancel()
         releaseTimeoutWakeLock()
         current = intent.toAlarmRequest()
+        soundFellBack = false
 
         if (!current.suppressNotification) {
             // Without the ongoing notification there is no Dismiss/Snooze, so a ring would be
@@ -148,7 +150,13 @@ class AlarmService : Service() {
      */
     private fun ring() {
         val continuous = current.repeatIntervalSeconds <= 0
-        if (current.soundEnabled) alarmPlayer.play(current.soundUri, loop = continuous)
+        if (current.soundEnabled) {
+            val result = alarmPlayer.play(current.soundUri, loop = continuous)
+            if (result == AlarmSoundResult.FELL_BACK_TO_DEFAULT && !soundFellBack) {
+                soundFellBack = true
+                if (!current.suppressNotification) promoteToForeground()
+            }
+        }
         if (current.vibrationEnabled) alarmPlayer.vibrate(current.vibrationPattern, repeat = continuous)
     }
 
@@ -317,7 +325,16 @@ class AlarmService : Service() {
 
     private fun buildNotification(): Notification {
         val text = current.text.ifBlank { getString(R.string.alarm_notification_text) }
-        val content = if (current.title.isBlank()) text else getString(R.string.alarm_notification_content, current.title, text)
+        val sourceContent = if (current.title.isBlank()) {
+            text
+        } else {
+            getString(R.string.alarm_notification_content, current.title, text)
+        }
+        val content = if (soundFellBack) {
+            "$sourceContent\n${getString(R.string.alarm_notification_sound_fallback)}"
+        } else {
+            sourceContent
+        }
         val builder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
             .setContentTitle(getString(R.string.alarm_notification_title))

@@ -1189,6 +1189,7 @@
     <string name="alarm_fullscreen_permission_grant">Permitir alarmas a pantalla completa</string>
     <string name="alarm_fullscreen_permission_warning">Permite las alarmas a pantalla completa para que la pantalla estilo llamada aparezca sobre la pantalla de bloqueo. Sin este permiso, esta alarma solo se mostrará como notificación.</string>
     <string name="alarm_notification_text">Una regla activó una alarma</string>
+    <string name="alarm_notification_sound_fallback">Sonido personalizado no disponible; suena el sonido de alarma predeterminado.</string>
     <string name="alarm_notification_title">Alarma</string>
     <string name="alarm_off_label">Desactivada</string>
     <string name="alarm_options_title">Opciones de alarma</string>
@@ -1207,6 +1208,7 @@
     <string name="alarm_snooze_max_count_label">Máximo de veces a posponer</string>
     <string name="alarm_snooze_subtitle">%1$d min, hasta %2$d veces</string>
     <string name="alarm_sound_default">Sonido de alarma predeterminado</string>
+    <string name="alarm_sound_unavailable">Sonido no disponible; sonará el sonido de alarma predeterminado</string>
     <string name="alarm_sound_label">Sonido</string>
     <string name="alarm_stepper_decrease_cd">Disminuir %1$s</string>
     <string name="alarm_stepper_increase_cd">Aumentar %1$s</string>

@@ -50,23 +50,17 @@ class AndroidAlarmPlayer @Inject constructor(
     private var focusRequest: AudioFocusRequest? = null
 
     @Synchronized
-    override fun play(soundUri: String?, loop: Boolean) {
+    override fun play(soundUri: String?, loop: Boolean): AlarmSoundResult {
         stopSound()
 
-        val uri = soundUri?.let(Uri::parse)
-            ?: RingtoneManager.getActualDefaultRingtoneUri(context, RingtoneManager.TYPE_ALARM)
-            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-
-        val player = runCatching {
-            MediaPlayer().apply {
-                setAudioAttributes(alarmAudioAttributes)
-                setDataSource(context, uri)
-                isLooping = loop
-                prepare()
-            }
-        }.onFailure { e ->
-            Timber.w(e, "Failed to prepare alarm sound for URI: $uri")
-        }.getOrNull() ?: return
+        val candidates = alarmSoundCandidates(
+            customUri = soundUri,
+            actualDefaultUri = RingtoneManager.getActualDefaultRingtoneUri(context, RingtoneManager.TYPE_ALARM)?.toString(),
+            builtInDefaultUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)?.toString(),
+        )
+        val (uri, player) = candidates.firstNotNullOfOrNull { candidate ->
+            preparePlayer(candidate, loop)?.let { candidate to it }
+        } ?: return AlarmSoundResult.FAILED
 
         requestAudioFocus()
         mediaPlayer = player
@@ -77,6 +71,27 @@ class AndroidAlarmPlayer @Inject constructor(
             true
         }
         player.start()
+        return if (soundUri != null && uri != soundUri) {
+            Timber.w("Custom alarm sound was unreadable; playing the default alarm sound")
+            AlarmSoundResult.FELL_BACK_TO_DEFAULT
+        } else {
+            AlarmSoundResult.PLAYED
+        }
+    }
+
+    private fun preparePlayer(uri: String, loop: Boolean): MediaPlayer? {
+        var player: MediaPlayer? = null
+        return runCatching {
+            MediaPlayer().also { player = it }.apply {
+                setAudioAttributes(alarmAudioAttributes)
+                setDataSource(context, Uri.parse(uri))
+                isLooping = loop
+                prepare()
+            }
+        }.onFailure { e ->
+            player?.release()
+            Timber.w(e, "Failed to prepare alarm sound for URI: $uri")
+        }.getOrNull()
     }
 
     @Synchronized

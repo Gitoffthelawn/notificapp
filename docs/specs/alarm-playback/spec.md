@@ -20,6 +20,23 @@ When a matched rule triggers an enabled `CREATE_ALARM` action in continuous mode
 - **WHEN** a `CREATE_ALARM` action with vibration disabled fires
 - **THEN** the alarm sound loops but the device does not vibrate
 
+### Requirement: Unreadable custom sound falls back to the default alarm sound
+When a configured custom alarm sound cannot be prepared, the system SHALL try the user's default alarm sound and then the built-in default. If a default sound plays, the ongoing alarm notification SHALL indicate that the custom sound is unavailable. If no sound can be prepared, the alarm SHALL still vibrate and show its notification and ringing UI as configured. The rule editor SHALL show an unavailable label for a custom sound it cannot open.
+
+#### Scenario: Custom sound is unreadable when the alarm rings
+- **GIVEN** a custom alarm sound whose read access has expired and an alarm configured to show its ongoing notification
+- **WHEN** the alarm rings and a default alarm sound can be prepared
+- **THEN** the default alarm sound plays
+- **AND** the ongoing notification says "Custom sound unavailable, playing the default alarm sound."
+
+#### Scenario: No alarm sound can be prepared
+- **WHEN** the alarm rings and none of the sound candidates can be prepared
+- **THEN** the alarm vibrates and shows its notification and ringing UI as configured
+
+#### Scenario: The rule editor opens an alarm with an unreadable custom sound
+- **WHEN** the user edits an alarm with sound enabled and an unreadable custom sound
+- **THEN** the sound row shows "Sound unavailable, the default alarm sound will play"
+
 ### Requirement: An unanswered alarm can silence itself
 
 The `alarm_silence_after_seconds` action setting SHALL bound the entire ringing session, including any wait between repeat reminders. Positive values are clamped to 15 through 600 seconds. A missing setting or a value of zero means Never. A manual snooze starts a fresh timeout when the alarm rings again.
