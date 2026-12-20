@@ -50,6 +50,7 @@ import dev.gaferneira.notificapp.domain.model.ActionType
 import dev.gaferneira.notificapp.domain.model.AlarmBackgroundConfig
 import dev.gaferneira.notificapp.domain.model.AlarmBackgroundType
 import dev.gaferneira.notificapp.domain.model.AlarmPlaybackTiming
+import dev.gaferneira.notificapp.domain.model.AlarmSoundLabel
 import dev.gaferneira.notificapp.domain.model.RuleAction
 import dev.gaferneira.notificapp.domain.model.VibrationPattern
 import dev.gaferneira.notificapp.features.alarm.ui.AlarmActivity
@@ -132,6 +133,7 @@ fun AlarmBottomSheet(
         AlarmOptionsSelector(
             options = uiState.toOptions(),
             isCopyingSound = uiState.isCopyingSound,
+            soundLabel = uiState.soundLabel,
             onEvent = viewModel::onEvent,
             onChooseImageClicked = { imagePickerLauncher.launch(arrayOf("image/*")) },
         )
@@ -222,6 +224,7 @@ fun AlarmOptionsSelector(
     options: AlarmOptions,
     onEvent: (AlarmContract.UiEvent) -> Unit,
     onChooseImageClicked: () -> Unit,
+    soundLabel: AlarmSoundLabel?,
     modifier: Modifier = Modifier,
     isCopyingSound: Boolean = false,
 ) {
@@ -236,7 +239,7 @@ fun AlarmOptionsSelector(
                 AlarmNotificationPermissionGate()
             }
 
-            SoundRow(options = options, onEvent = onEvent, isCopyingSound = isCopyingSound)
+            SoundRow(options = options, onEvent = onEvent, isCopyingSound = isCopyingSound, soundLabel = soundLabel)
 
             OptionDivider()
 
@@ -353,6 +356,7 @@ private fun AlarmOptionsSelectorPreview() {
             ).toOptions(),
             onEvent = {},
             onChooseImageClicked = {},
+            soundLabel = AlarmSoundLabel.Default,
             modifier = Modifier.padding(NotificappTheme.tokens.spacing.lg),
         )
     }
@@ -368,6 +372,7 @@ private fun AlarmOptionsSelectorPulsePreview() {
             ).toOptions(),
             onEvent = {},
             onChooseImageClicked = {},
+            soundLabel = AlarmSoundLabel.Default,
             modifier = Modifier.padding(NotificappTheme.tokens.spacing.lg),
         )
     }

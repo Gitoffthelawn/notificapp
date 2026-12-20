@@ -6,6 +6,7 @@ import dev.gaferneira.notificapp.R
 import dev.gaferneira.notificapp.core.ui.UiText
 import dev.gaferneira.notificapp.core.ui.mvi.MviViewModel
 import dev.gaferneira.notificapp.domain.model.AlarmBackgroundType
+import dev.gaferneira.notificapp.domain.model.AlarmSoundLabel
 import dev.gaferneira.notificapp.domain.model.RuleAction
 import dev.gaferneira.notificapp.domain.model.alarmSoundNeedsLocalCopy
 import dev.gaferneira.notificapp.domain.model.getAlarmBackgroundImageUri
@@ -48,6 +49,7 @@ class AlarmViewModel @Inject constructor(
 ) : MviViewModel<UiState, UiEvent, UiEffect>(UiState()) {
 
     private var soundImport: Job? = null
+    private var soundLabelLookup: Job? = null
 
     override fun onEvent(event: UiEvent) {
         when (event) {
@@ -85,7 +87,7 @@ class AlarmViewModel @Inject constructor(
     private fun onSoundChange(uri: String?) {
         cancelSoundImport()
         if (uri == null || !alarmSoundNeedsLocalCopy(uri)) {
-            setState { copy(soundUri = uri, isCopyingSound = false) }
+            selectSound(uri)
             return
         }
 
@@ -94,7 +96,7 @@ class AlarmViewModel @Inject constructor(
             try {
                 val result = alarmSoundRepository.importSound(uri)
                 ensureActive()
-                setState { copy(soundUri = result.getOrDefault(uri)) }
+                selectSound(result.getOrDefault(uri))
                 if (result.isFailure) {
                     sendEffect(UiEffect.ShowMessage(UiText.StringResource(R.string.alarm_sound_copy_failed)))
                 }
@@ -109,6 +111,20 @@ class AlarmViewModel @Inject constructor(
         importJob.start()
     }
 
+    private fun selectSound(uri: String?) {
+        setState { copy(soundUri = uri, soundLabel = null, isCopyingSound = false) }
+        resolveSoundLabel(uri)
+    }
+
+    private fun resolveSoundLabel(uri: String?) {
+        soundLabelLookup?.cancel()
+        soundLabelLookup = viewModelScope.launch {
+            val label = alarmSoundRepository.soundLabel(uri).getOrDefault(AlarmSoundLabel.Default)
+            ensureActive()
+            setState { copy(soundLabel = label) }
+        }
+    }
+
     private fun cancelSoundImport() {
         val previousImport = soundImport
         soundImport = null
@@ -117,7 +133,9 @@ class AlarmViewModel @Inject constructor(
 
     private fun initialize(initial: RuleAction?) {
         cancelSoundImport()
-        setState { if (initial == null) UiState() else initial.toUiState() }
+        val state = initial?.toUiState() ?: UiState()
+        setState { state }
+        resolveSoundLabel(state.soundUri)
     }
 
     private fun RuleAction.toUiState(): UiState = UiState(

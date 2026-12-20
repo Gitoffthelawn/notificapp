@@ -10,6 +10,7 @@ import dev.gaferneira.notificapp.domain.model.AlarmBackgroundPreset
 import dev.gaferneira.notificapp.domain.model.AlarmBackgroundType
 import dev.gaferneira.notificapp.domain.model.AlarmOptionsConfig
 import dev.gaferneira.notificapp.domain.model.AlarmSnoozeConfig
+import dev.gaferneira.notificapp.domain.model.AlarmSoundLabel
 import dev.gaferneira.notificapp.domain.model.RuleAction
 import dev.gaferneira.notificapp.domain.model.VibrationPattern
 import dev.gaferneira.notificapp.domain.model.getAlarmRepeatIntervalSeconds
@@ -75,6 +76,21 @@ class AlarmViewModelTest {
             state.repeatIntervalSeconds shouldBe 0
             state.silenceAfterSeconds shouldBe 60
             state.toRuleAction().getAlarmSilenceAfterSeconds() shouldBe 60
+        }
+
+        @Test
+        fun `initialize resolves the saved sound label`() = runTest(testDispatcher) {
+            // Given
+            val action = RuleAction.createAlarm(id = "alarm-1", soundUri = STORED_URI)
+            val label = AlarmSoundLabel.Named("Bell.ogg")
+            soundRepository.labels[STORED_URI] = Result.success(label)
+
+            // When
+            viewModel.onEvent(AlarmContract.UiEvent.Initialize(action))
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            // Then
+            viewModel.uiState.value.soundLabel shouldBe label
         }
 
         @Test
@@ -216,6 +232,53 @@ class AlarmViewModelTest {
             testDispatcher.scheduler.advanceUntilIdle()
 
             soundRepository.importedUris shouldBe emptyList()
+        }
+
+        @Test
+        fun `selecting a system sound clears the previous label and resolves the new one`() = runTest(testDispatcher) {
+            // Given
+            val uri = "content://media/internal/audio/media/4"
+            val label = AlarmSoundLabel.Named("Chime")
+            soundRepository.labels[null] = Result.success(AlarmSoundLabel.Named("Default bell"))
+            soundRepository.labels[uri] = Result.success(label)
+            viewModel.onEvent(AlarmContract.UiEvent.Initialize(null))
+            testDispatcher.scheduler.advanceUntilIdle()
+            viewModel.uiState.value.soundLabel shouldBe AlarmSoundLabel.Named("Default bell")
+
+            // When
+            viewModel.onEvent(AlarmContract.UiEvent.OnSoundChange(uri))
+
+            // Then
+            viewModel.uiState.value.soundLabel shouldBe null
+            testDispatcher.scheduler.advanceUntilIdle()
+            viewModel.uiState.value.soundLabel shouldBe label
+        }
+
+        @Test
+        fun `an imported sound resolves the label of its private copy`() = runTest(testDispatcher) {
+            // Given
+            val label = AlarmSoundLabel.Named("Bell.ogg")
+            soundRepository.labels[STORED_URI] = Result.success(label)
+
+            // When
+            viewModel.onEvent(AlarmContract.UiEvent.OnSoundChange(EXTERNAL_URI))
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            // Then
+            viewModel.uiState.value.soundLabel shouldBe label
+        }
+
+        @Test
+        fun `a label lookup failure uses the default label`() = runTest(testDispatcher) {
+            // Given
+            soundRepository.labels[null] = Result.failure(Failure.ApplicationException("Lookup failed"))
+
+            // When
+            viewModel.onEvent(AlarmContract.UiEvent.Initialize(null))
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            // Then
+            viewModel.uiState.value.soundLabel shouldBe AlarmSoundLabel.Default
         }
 
         @Test
@@ -449,12 +512,15 @@ class AlarmViewModelTest {
 
     private class FakeAlarmSoundRepository : AlarmSoundRepository {
         val importedUris = mutableListOf<String>()
+        val labels = mutableMapOf<String?, Result<AlarmSoundLabel>>()
         var importResult: suspend () -> Result<String> = { Result.success(STORED_URI) }
 
         override suspend fun importSound(sourceUri: String): Result<String> {
             importedUris += sourceUri
             return importResult()
         }
+
+        override suspend fun soundLabel(soundUri: String?): Result<AlarmSoundLabel> = labels[soundUri] ?: Result.success(AlarmSoundLabel.Default)
 
         override suspend fun deleteUnusedSounds(): Result<Int> = Result.success(0)
     }

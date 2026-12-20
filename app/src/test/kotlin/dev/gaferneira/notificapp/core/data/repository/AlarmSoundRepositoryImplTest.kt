@@ -8,6 +8,7 @@ import dev.gaferneira.notificapp.core.common.Failure
 import dev.gaferneira.notificapp.core.data.local.dao.RuleDao
 import dev.gaferneira.notificapp.core.data.local.mapper.RuleActionMapper
 import dev.gaferneira.notificapp.domain.model.ActionType
+import dev.gaferneira.notificapp.domain.model.AlarmSoundLabel
 import dev.gaferneira.notificapp.domain.model.RuleAction
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -57,6 +58,33 @@ class AlarmSoundRepositoryImplTest {
 
         failure.shouldBeInstanceOf<Failure.ApplicationException>().message shouldBe "Sound file too large"
         soundDir.listFiles().orEmpty().isEmpty() shouldBe true
+    }
+
+    @Test
+    fun `a readable private copy resolves to its display name`() = runTest {
+        // Given
+        val repository = AlarmSoundRepositoryImpl(context, Provider { ruleDao }, StandardTestDispatcher(testScheduler))
+        soundDir.mkdirs()
+        val stored = File(soundDir, "abc123-Bell.ogg").apply { createNewFile() }
+
+        // When
+        val label = repository.soundLabel(Uri.fromFile(stored).toString()).getOrThrow()
+
+        // Then
+        label shouldBe AlarmSoundLabel.Named("Bell.ogg")
+    }
+
+    @Test
+    fun `a missing private copy resolves to unavailable`() = runTest {
+        // Given
+        val repository = AlarmSoundRepositoryImpl(context, Provider { ruleDao }, StandardTestDispatcher(testScheduler))
+        val missing = File(soundDir, "abc123-Missing.ogg")
+
+        // When
+        val label = repository.soundLabel(Uri.fromFile(missing).toString()).getOrThrow()
+
+        // Then
+        label shouldBe AlarmSoundLabel.Unavailable
     }
 
     @Test

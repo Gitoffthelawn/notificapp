@@ -1,6 +1,7 @@
 package dev.gaferneira.notificapp.core.data.repository
 
 import android.content.Context
+import android.media.RingtoneManager
 import android.net.Uri
 import android.provider.OpenableColumns
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -10,6 +11,8 @@ import dev.gaferneira.notificapp.core.di.Dispatcher
 import dev.gaferneira.notificapp.core.di.DispatcherType
 import dev.gaferneira.notificapp.domain.model.ALARM_SOUND_URI_KEY
 import dev.gaferneira.notificapp.domain.model.ActionType
+import dev.gaferneira.notificapp.domain.model.AlarmSoundLabel
+import dev.gaferneira.notificapp.domain.model.alarmSoundDisplayName
 import dev.gaferneira.notificapp.domain.model.alarmSoundStoredFileName
 import dev.gaferneira.notificapp.domain.repository.AlarmSoundRepository
 import kotlinx.coroutines.CoroutineDispatcher
@@ -60,6 +63,27 @@ internal class AlarmSoundRepositoryImpl @Inject constructor(
             }
         }
     }
+
+    override suspend fun soundLabel(soundUri: String?): Result<AlarmSoundLabel> = withContext(ioDispatcher) {
+        repositoryCatching("Failed to resolve alarm sound label") { resolveSoundLabel(soundUri) }
+    }
+
+    private fun resolveSoundLabel(soundUri: String?): AlarmSoundLabel {
+        val uri = soundUri?.let(Uri::parse)
+            ?: RingtoneManager.getActualDefaultRingtoneUri(context, RingtoneManager.TYPE_ALARM)
+        return when {
+            uri == null -> AlarmSoundLabel.Default
+            soundUri != null && !isSoundReadable(uri) -> AlarmSoundLabel.Unavailable
+            uri.scheme.equals("file", ignoreCase = true) ->
+                uri.lastPathSegment?.let { AlarmSoundLabel.Named(alarmSoundDisplayName(it)) } ?: AlarmSoundLabel.Unavailable
+            else -> runCatching { RingtoneManager.getRingtone(context, uri)?.getTitle(context) }.getOrNull()
+                ?.let { AlarmSoundLabel.Named(it) } ?: AlarmSoundLabel.Default
+        }
+    }
+
+    private fun isSoundReadable(uri: Uri): Boolean = runCatching {
+        context.contentResolver.openAssetFileDescriptor(uri, "r").use { it != null }
+    }.getOrDefault(false)
 
     private fun queryDisplayName(uri: Uri): String? = repositoryCatching("Failed to read alarm sound name") {
         context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)

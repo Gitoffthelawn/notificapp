@@ -2,7 +2,6 @@ package dev.gaferneira.notificapp.features.ruleeditor.ui.components
 
 import android.Manifest
 import android.app.NotificationManager
-import android.content.Context
 import android.content.Intent
 import android.media.RingtoneManager
 import android.net.Uri
@@ -68,12 +67,12 @@ import dev.gaferneira.notificapp.core.designsystem.theme.NotificappTheme
 import dev.gaferneira.notificapp.core.ui.utils.toBrush
 import dev.gaferneira.notificapp.domain.model.AlarmBackgroundPreset
 import dev.gaferneira.notificapp.domain.model.AlarmBackgroundType
+import dev.gaferneira.notificapp.domain.model.AlarmSoundLabel
 import dev.gaferneira.notificapp.domain.model.MAX_ALARM_SNOOZE_DURATION_MINUTES
 import dev.gaferneira.notificapp.domain.model.MAX_ALARM_SNOOZE_MAX_COUNT
 import dev.gaferneira.notificapp.domain.model.MIN_ALARM_SNOOZE_DURATION_MINUTES
 import dev.gaferneira.notificapp.domain.model.MIN_ALARM_SNOOZE_MAX_COUNT
 import dev.gaferneira.notificapp.domain.model.VibrationPattern
-import dev.gaferneira.notificapp.domain.model.alarmSoundDisplayName
 import dev.gaferneira.notificapp.features.ruleeditor.contract.AlarmContract
 import dev.gaferneira.notificapp.features.ruleeditor.domain.AlarmOptions
 import dev.gaferneira.notificapp.util.formatDurationSeconds
@@ -217,6 +216,7 @@ internal fun RepeatRow(
 internal fun SoundRow(
     options: AlarmOptions,
     onEvent: (AlarmContract.UiEvent) -> Unit,
+    soundLabel: AlarmSoundLabel?,
     modifier: Modifier = Modifier,
     isCopyingSound: Boolean = false,
 ) {
@@ -230,10 +230,11 @@ internal fun SoundRow(
         onEvent(AlarmContract.UiEvent.OnSoundChange(pickedUri?.toString()))
     }
 
-    val defaultSoundLabel = stringResource(R.string.alarm_sound_default)
-    val unavailableSoundLabel = stringResource(R.string.alarm_sound_unavailable)
-    val soundTitle = remember(options.soundUri, defaultSoundLabel, unavailableSoundLabel) {
-        alarmSoundTitle(context, options.soundUri, defaultSoundLabel, unavailableSoundLabel)
+    val soundTitle = when (soundLabel) {
+        is AlarmSoundLabel.Named -> soundLabel.title
+        AlarmSoundLabel.Default -> stringResource(R.string.alarm_sound_default)
+        AlarmSoundLabel.Unavailable -> stringResource(R.string.alarm_sound_unavailable)
+        null -> ""
     }
 
     AlarmValueRow(
@@ -263,27 +264,6 @@ internal fun SoundRow(
         },
         modifier = modifier,
     )
-}
-
-/**
- * Resolves the title for a picked or default alarm sound. Uses [unavailableLabel] when a custom
- * URI cannot be opened, such as after a temporary read grant expires. Uses [defaultLabel] if no
- * ringtone title can be resolved.
- */
-private fun alarmSoundTitle(context: Context, soundUri: String?, defaultLabel: String, unavailableLabel: String): String {
-    val uri = soundUri?.let(Uri::parse)
-        ?: RingtoneManager.getActualDefaultRingtoneUri(context, RingtoneManager.TYPE_ALARM)
-    if (soundUri != null && uri != null) {
-        val readable = runCatching {
-            context.contentResolver.openAssetFileDescriptor(uri, "r").use { it != null }
-        }.getOrDefault(false)
-        if (!readable) return unavailableLabel
-    }
-    return if (uri?.scheme.equals("file", ignoreCase = true)) {
-        uri?.lastPathSegment?.let(::alarmSoundDisplayName) ?: unavailableLabel
-    } else {
-        uri?.let { runCatching { RingtoneManager.getRingtone(context, it)?.getTitle(context) }.getOrNull() } ?: defaultLabel
-    }
 }
 
 /** Human-readable label for a [VibrationPattern], kept local to the UI since domain stays flat. */

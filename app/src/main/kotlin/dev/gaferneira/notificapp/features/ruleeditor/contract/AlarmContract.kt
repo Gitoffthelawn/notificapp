@@ -7,6 +7,7 @@ import dev.gaferneira.notificapp.domain.model.AlarmBackgroundType
 import dev.gaferneira.notificapp.domain.model.AlarmOptionsConfig
 import dev.gaferneira.notificapp.domain.model.AlarmPlaybackTiming
 import dev.gaferneira.notificapp.domain.model.AlarmSnoozeConfig
+import dev.gaferneira.notificapp.domain.model.AlarmSoundLabel
 import dev.gaferneira.notificapp.domain.model.DEFAULT_ALARM_BACKGROUND_IMAGE_IS_DARK
 import dev.gaferneira.notificapp.domain.model.DEFAULT_ALARM_COOLDOWN_SECONDS
 import dev.gaferneira.notificapp.domain.model.DEFAULT_ALARM_FULLSCREEN_ENABLED
@@ -30,6 +31,8 @@ object AlarmContract {
     /**
      * State for [dev.gaferneira.notificapp.features.ruleeditor.ui.AlarmBottomSheet], seeded from
      * an existing [RuleAction] when editing, or defaults when adding a new one.
+     *
+     * @property soundLabel The sound label, or null until resolved.
      */
     data class UiState(
         val actionId: String = UUID.randomUUID().toString(),
@@ -37,6 +40,7 @@ object AlarmContract {
         val initialImageUri: String? = null,
         val initialBackgroundType: AlarmBackgroundType = AlarmBackgroundType.NONE,
         val soundUri: String? = null,
+        val soundLabel: AlarmSoundLabel? = null,
         val isCopyingSound: Boolean = false,
         val soundEnabled: Boolean = DEFAULT_ALARM_SOUND_ENABLED,
         val vibrationEnabled: Boolean = DEFAULT_ALARM_VIBRATION_ENABLED,
