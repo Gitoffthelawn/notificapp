@@ -50,11 +50,46 @@ class AlarmSoundFileTest {
     }
 
     @Test
-    fun `stored names prepend the id and display names remove it`() {
+    fun `stored names prepend the id and display names omit it and the extension`() {
         val stored = alarmSoundStoredFileName("abc123", "Bell-two.ogg")
         stored shouldBe "abc123-Bell-two.ogg"
-        alarmSoundDisplayName(stored) shouldBe "Bell-two.ogg"
-        alarmSoundDisplayName("Bell.ogg") shouldBe "Bell.ogg"
+        alarmSoundDisplayName(stored) shouldBe "Bell-two"
+        alarmSoundDisplayName("abc123-Calendar chime.ogg") shouldBe "Calendar chime"
+        alarmSoundDisplayName("Bell.ogg") shouldBe "Bell"
         alarmSoundStoredFileName("abc123", null) shouldBe "abc123-alarm_sound"
+    }
+
+    @Test
+    fun `display names keep suffixes that are not file extensions`() {
+        alarmSoundDisplayName("abc123-Bell-two") shouldBe "Bell-two"
+        alarmSoundDisplayName("abc123-.ogg") shouldBe ".ogg"
+        alarmSoundDisplayName(".ogg") shouldBe ".ogg"
+        alarmSoundDisplayName("Bell.longer") shouldBe "Bell.longer"
+        alarmSoundDisplayName("Bell.ogg!") shouldBe "Bell.ogg!"
+    }
+
+    @Test
+    fun `import name combines the trimmed title and the last extension`() {
+        alarmSoundImportName("  Gentle Breeze  ", "sound_picker_track_12.ogg") shouldBe "Gentle Breeze.ogg"
+        alarmSoundImportName("Gentle Breeze", "track.backup.mp3") shouldBe "Gentle Breeze.mp3"
+    }
+
+    @Test
+    fun `import name uses the title alone without a usable extension`() {
+        alarmSoundImportName("Gentle Breeze", "track") shouldBe "Gentle Breeze"
+        alarmSoundImportName("Gentle Breeze", ".ogg") shouldBe "Gentle Breeze"
+        alarmSoundImportName("Gentle Breeze", "track.longer") shouldBe "Gentle Breeze"
+        alarmSoundImportName("Gentle Breeze", "track.ogg!") shouldBe "Gentle Breeze"
+        alarmSoundImportName("Gentle Breeze", null) shouldBe "Gentle Breeze"
+    }
+
+    @Test
+    fun `import name falls back to the display name for a blank title`() {
+        alarmSoundImportName("  ", "track.ogg") shouldBe "track.ogg"
+    }
+
+    @Test
+    fun `import name is absent without either name`() {
+        alarmSoundImportName(null, null) shouldBe null
     }
 }

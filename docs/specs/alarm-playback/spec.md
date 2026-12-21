@@ -24,6 +24,8 @@ When a matched rule triggers an enabled `CREATE_ALARM` action in continuous mode
 
 When the user picks a custom sound from outside the system list, the app SHALL copy up to 20 MiB into private storage and store the copy's URI with the alarm action. The sheet SHALL show that the sound is being saved and disable confirmation while the copy is in progress. If copying fails, the sheet SHALL keep the picked URI and show a message. At process startup, the app SHALL remove unreferenced copies and leftover temporary files after it successfully reads all stored alarm sound references.
 
+The app SHALL name the copy using the audio title when available, preserving a file extension from the provider's display name when it consists of one to five letters or digits after a dot following the base name. If the title is absent, blank, or unsupported by the provider, the app SHALL use the provider's display name when available. The alarm editor SHALL omit the copy's storage ID and file extension from the label.
+
 #### Scenario: The saved custom sound survives an app restart
 - **GIVEN** the user picked a custom sound from outside the system list and saved the rule
 - **WHEN** the app restarts and the rule triggers an alarm

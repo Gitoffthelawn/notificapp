@@ -1,8 +1,16 @@
 package dev.gaferneira.notificapp.core.data.repository
 
 import android.app.Application
+import android.content.ContentProvider
+import android.content.ContentValues
 import android.content.Context
+import android.content.pm.ProviderInfo
+import android.database.Cursor
+import android.database.MatrixCursor
 import android.net.Uri
+import android.os.ParcelFileDescriptor
+import android.provider.MediaStore
+import android.provider.OpenableColumns
 import androidx.test.core.app.ApplicationProvider
 import dev.gaferneira.notificapp.core.common.Failure
 import dev.gaferneira.notificapp.core.data.local.dao.RuleDao
@@ -21,6 +29,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowContentResolver
 import java.io.File
 import java.io.RandomAccessFile
 import javax.inject.Provider
@@ -49,6 +58,28 @@ class AlarmSoundRepositoryImplTest {
     }
 
     @Test
+    fun `import names the private copy after the audio title`() = runTest {
+        val repository = AlarmSoundRepositoryImpl(context, Provider { ruleDao }, StandardTestDispatcher(testScheduler))
+        val source = registerSoundProvider(title = "Gentle Breeze")
+
+        val uri = repository.importSound(source.toString()).getOrThrow()
+
+        Uri.parse(uri).lastPathSegment?.substringAfter('-') shouldBe "Gentle Breeze.ogg"
+        repository.soundLabel(uri).getOrThrow() shouldBe AlarmSoundLabel.Named("Gentle Breeze")
+    }
+
+    @Test
+    fun `import keeps the display name when the provider rejects the title column`() = runTest {
+        val repository = AlarmSoundRepositoryImpl(context, Provider { ruleDao }, StandardTestDispatcher(testScheduler))
+        val source = registerSoundProvider(title = null)
+
+        val uri = repository.importSound(source.toString()).getOrThrow()
+
+        Uri.parse(uri).lastPathSegment?.substringAfter('-') shouldBe "sound_picker_track_12.ogg"
+        repository.soundLabel(uri).getOrThrow() shouldBe AlarmSoundLabel.Named("sound_picker_track_12")
+    }
+
+    @Test
     fun `oversized sounds fail and leave no partial copy`() = runTest {
         val repository = AlarmSoundRepositoryImpl(context, Provider { ruleDao }, StandardTestDispatcher(testScheduler))
         val source = File(context.cacheDir, "large-sound.ogg")
@@ -71,7 +102,7 @@ class AlarmSoundRepositoryImplTest {
         val label = repository.soundLabel(Uri.fromFile(stored).toString()).getOrThrow()
 
         // Then
-        label shouldBe AlarmSoundLabel.Named("Bell.ogg")
+        label shouldBe AlarmSoundLabel.Named("Bell")
     }
 
     @Test
@@ -114,5 +145,44 @@ class AlarmSoundRepositoryImplTest {
         repository.deleteUnusedSounds().exceptionOrNull().shouldBeInstanceOf<Failure.ApplicationException>()
         stored.exists() shouldBe true
         temp.exists() shouldBe true
+    }
+
+    private fun registerSoundProvider(title: String?): Uri {
+        val sound = File(context.cacheDir, "sound_picker_track_12.ogg").apply { writeText("sound content") }
+        val authority = "test.alarm.sounds"
+        val provider = SoundProvider(sound, title)
+        provider.attachInfo(context, ProviderInfo().apply { this.authority = authority })
+        ShadowContentResolver.registerProviderInternal(authority, provider)
+        return Uri.parse("content://$authority/audio/12")
+    }
+
+    private class SoundProvider(private val sound: File, private val title: String?) : ContentProvider() {
+        override fun onCreate(): Boolean = true
+
+        override fun query(
+            uri: Uri,
+            projection: Array<out String>?,
+            selection: String?,
+            selectionArgs: Array<out String>?,
+            sortOrder: String?,
+        ): Cursor {
+            val column = requireNotNull(projection).single()
+            val value = when (column) {
+                MediaStore.MediaColumns.TITLE -> requireNotNull(title) { "Unsupported title column" }
+                OpenableColumns.DISPLAY_NAME -> sound.name
+                else -> error("Unexpected column: $column")
+            }
+            return MatrixCursor(arrayOf(column)).apply { addRow(arrayOf(value)) }
+        }
+
+        override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor = ParcelFileDescriptor.open(sound, ParcelFileDescriptor.MODE_READ_ONLY)
+
+        override fun getType(uri: Uri): String = "audio/ogg"
+
+        override fun insert(uri: Uri, values: ContentValues?): Uri? = throw UnsupportedOperationException()
+
+        override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int = throw UnsupportedOperationException()
+
+        override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?): Int = throw UnsupportedOperationException()
     }
 }

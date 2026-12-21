@@ -2,6 +2,7 @@ package dev.gaferneira.notificapp.domain.model
 
 private const val MAX_SOUND_NAME_LENGTH = 80
 private val unsafeSoundNameCharacters = Regex("""[^\p{L}\p{Nd} ._()\-]""")
+private val soundExtension = Regex("""\.[\p{L}\p{Nd}]{1,5}""")
 
 fun alarmSoundNeedsLocalCopy(uri: String): Boolean = !uri.startsWith("settings:", ignoreCase = true) &&
     !uri.startsWith("content://media/internal/") &&
@@ -27,7 +28,20 @@ fun sanitizeAlarmSoundFileName(displayName: String?): String {
 
 fun alarmSoundStoredFileName(id: String, displayName: String?): String = "$id-${sanitizeAlarmSoundFileName(displayName)}"
 
-fun alarmSoundDisplayName(storedFileName: String): String = storedFileName.substringAfter('-')
+/** Prefer the audio title because MediaStore sounds such as Pixel Sounds picks can have generated file names. */
+fun alarmSoundImportName(title: String?, displayName: String?): String? = title?.trim()?.takeIf { it.isNotEmpty() }
+    ?.let { it + displayName?.soundFileExtension().orEmpty() }
+    ?: displayName
+
+fun alarmSoundDisplayName(storedFileName: String): String {
+    val name = storedFileName.substringAfter('-')
+    return name.removeSuffix(name.soundFileExtension())
+}
+
+private fun String.soundFileExtension(): String {
+    val dot = lastIndexOf('.')
+    return if (dot > 0) substring(dot).takeIf(soundExtension::matches).orEmpty() else ""
+}
 
 private fun String.takeWholeCharacters(length: Int): String {
     val prefix = take(length)

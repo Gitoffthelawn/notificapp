@@ -3,6 +3,7 @@ package dev.gaferneira.notificapp.core.data.repository
 import android.content.Context
 import android.media.RingtoneManager
 import android.net.Uri
+import android.provider.MediaStore
 import android.provider.OpenableColumns
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.gaferneira.notificapp.core.data.local.dao.RuleDao
@@ -13,6 +14,7 @@ import dev.gaferneira.notificapp.domain.model.ALARM_SOUND_URI_KEY
 import dev.gaferneira.notificapp.domain.model.ActionType
 import dev.gaferneira.notificapp.domain.model.AlarmSoundLabel
 import dev.gaferneira.notificapp.domain.model.alarmSoundDisplayName
+import dev.gaferneira.notificapp.domain.model.alarmSoundImportName
 import dev.gaferneira.notificapp.domain.model.alarmSoundStoredFileName
 import dev.gaferneira.notificapp.domain.repository.AlarmSoundRepository
 import kotlinx.coroutines.CoroutineDispatcher
@@ -45,12 +47,12 @@ internal class AlarmSoundRepositoryImpl @Inject constructor(
         withContext(ioDispatcher) {
             repositoryCatching("Failed to copy alarm sound") {
                 val uri = Uri.parse(sourceUri)
-                val displayName = queryDisplayName(uri)
+                val importName = alarmSoundImportName(queryTitle(uri), queryDisplayName(uri))
                 val directory = soundDirectory
                 check(directory.isDirectory || directory.mkdirs()) { "Could not create alarm sound directory" }
 
                 val id = UUID.randomUUID().toString().replace("-", "").take(12)
-                val stored = File(directory, alarmSoundStoredFileName(id, displayName))
+                val stored = File(directory, alarmSoundStoredFileName(id, importName))
                 val temp = File.createTempFile(TEMP_PREFIX, ".tmp", directory)
                 try {
                     copySound(uri, temp)
@@ -84,6 +86,14 @@ internal class AlarmSoundRepositoryImpl @Inject constructor(
     private fun isSoundReadable(uri: Uri): Boolean = runCatching {
         context.contentResolver.openAssetFileDescriptor(uri, "r").use { it != null }
     }.getOrDefault(false)
+
+    private fun queryTitle(uri: Uri): String? = repositoryCatching("Failed to read alarm sound title") {
+        context.contentResolver.query(uri, arrayOf(MediaStore.MediaColumns.TITLE), null, null, null)
+            ?.use { cursor ->
+                val index = cursor.getColumnIndex(MediaStore.MediaColumns.TITLE)
+                if (index >= 0 && cursor.moveToFirst()) cursor.getString(index) else null
+            }
+    }.getOrNull()
 
     private fun queryDisplayName(uri: Uri): String? = repositoryCatching("Failed to read alarm sound name") {
         context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
