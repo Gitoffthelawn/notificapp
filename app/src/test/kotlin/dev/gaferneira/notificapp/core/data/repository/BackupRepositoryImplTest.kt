@@ -17,11 +17,17 @@ import dev.gaferneira.notificapp.core.data.local.entity.RuleFieldEntity
 import dev.gaferneira.notificapp.core.data.local.entity.RuleTargetAppEntity
 import dev.gaferneira.notificapp.core.data.local.entity.SelectedAppEntity
 import dev.gaferneira.notificapp.core.data.local.entity.WebhookEntity
+import dev.gaferneira.notificapp.core.data.local.mapper.RuleActionMapper
 import dev.gaferneira.notificapp.core.data.preferences.UserPreferencesLocalDataSource
 import dev.gaferneira.notificapp.domain.model.BackupEnvelope
 import dev.gaferneira.notificapp.domain.model.BackupManifest
 import dev.gaferneira.notificapp.domain.model.BackupProtection
 import dev.gaferneira.notificapp.domain.model.BackupSection
+import dev.gaferneira.notificapp.domain.model.QUICK_ACTION_TEXT_KEY
+import dev.gaferneira.notificapp.domain.model.QuickActionButton
+import dev.gaferneira.notificapp.domain.model.QuickActionKind
+import dev.gaferneira.notificapp.domain.model.QuickActionsBodyTap
+import dev.gaferneira.notificapp.domain.model.RuleAction
 import dev.gaferneira.notificapp.domain.model.preferences.ThemePreference
 import dev.gaferneira.notificapp.domain.model.preferences.UserPreferences
 import io.kotest.matchers.shouldBe
@@ -96,6 +102,26 @@ class BackupRepositoryImplTest {
         dao.notificationCount() shouldBe 0
         dao.executionCount() shouldBe 0
         dao.extractedValueCount() shouldBe 0
+    }
+
+    @Test
+    fun `backup restores Quick actions config`() = runBlocking<Unit> {
+        seed()
+        val action = RuleAction.createQuickActions(
+            id = "qa",
+            buttons = listOf(QuickActionButton(QuickActionKind.COPY, "Copy title", mapOf(QUICK_ACTION_TEXT_KEY to "{{title}}"))),
+            bodyTap = QuickActionsBodyTap.DETAILS,
+            textTemplate = "{{app_name}}",
+            isEnabled = false,
+        )
+        val dao = database.backupDao()
+        dao.insertRuleActions(listOf(RuleActionMapper.toEntity(action, RULE.id, position = 1)))
+        val file = backup(includeHistory = false)
+        wipeAndSeedSomethingElse()
+
+        repository.restoreBackup(ByteArrayInputStream(file), PASSWORD, restoreHistory = false).getOrThrow()
+
+        RuleActionMapper.toDomainList(dao.ruleActions()).single { it.id == action.id } shouldBe action
     }
 
     @Test

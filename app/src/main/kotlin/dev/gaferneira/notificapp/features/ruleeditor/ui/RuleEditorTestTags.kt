@@ -18,4 +18,12 @@ object RuleEditorTestTags {
     const val ADD_ACTION = "ruleEditor.addAction"
     const val PRIMARY_ACTION = "ruleEditor.primaryAction"
     const val SECONDARY_ACTION = "ruleEditor.secondaryAction"
+    const val QUICK_ACTIONS_ADD_BUTTON = "ruleEditor.quickActions.addButton"
+    const val QUICK_ACTIONS_SAVE = "ruleEditor.quickActions.save"
+    const val QUICK_ACTIONS_ALSO_DISMISS = "ruleEditor.quickActions.alsoDismiss"
+
+    fun quickActionKind(
+        index: Int,
+        kindKey: String,
+    ): String = "ruleEditor.quickActions.button.$index.kind.$kindKey"
 }

@@ -1,0 +1,47 @@
+{
+  "format": "notificapp-rules",
+  "schemaVersion": 1,
+  "webhooks": [],
+  "rules": [
+  {
+    "id": "template-delivery-updates",
+    "name": "Delivery updates",
+    "description": "Adds Share and Copy buttons for the tracking number on delivery notifications. Select your carrier apps in the next step.",
+    "category": "Deliveries",
+    "isActive": true,
+    "isDryRun": false,
+    "targetApps": null,
+    "isIncludeMode": true,
+    "conditionLogic": "ANY",
+    "conditions": [
+      {"type": "content_match", "id": "cond-1", "condition": "title_or_content", "operator": "regex_match", "values": ["(?i)\\b(?:tracking number|n[uú]mero de seguimiento|c[oó]digo de seguimiento)(?:[ \\t]*[:#][ \\t]*|[ \\t]+(?:(?:is|es)[ \\t]+)?)([a-z0-9]*[0-9][a-z0-9]*)\\b"]}
+    ],
+    "actions": [
+      {
+        "id": "action-1",
+        "type": "save_data",
+        "isEnabled": true,
+        "config": {},
+        "fields": [
+          {"id": "field-1", "name": "Tracking number", "fieldType": "string", "isRequired": false, "method": {"type": "regex", "pattern": "(?i)\\b(?:tracking number|n[uú]mero de seguimiento|c[oó]digo de seguimiento)(?:[ \\t]*[:#][ \\t]*|[ \\t]+(?:(?:is|es)[ \\t]+)?)([a-z0-9]*[0-9][a-z0-9]*)\\b", "captureGroup": 1}, "source": "title_and_content"}
+        ]
+      },
+      {
+        "id": "action-2",
+        "type": "quick_actions",
+        "isEnabled": true,
+        "config": {
+          "qa.body_tap": "original",
+          "qa.button.0.kind": "share",
+          "qa.button.0.text": "{{field.field-1}}",
+          "qa.button.1.kind": "copy",
+          "qa.button.1.text": "{{field.field-1}}"
+        },
+        "fields": []
+      }
+    ],
+    "createdAt": 0,
+    "updatedAt": 0
+  }
+  ]
+}

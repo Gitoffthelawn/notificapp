@@ -485,6 +485,8 @@
     <string name="action_type_read_aloud_description">Dice un mensaje breve creado con los datos de la notificación</string>
     <string name="action_type_send_reply_label">Enviar respuesta</string>
     <string name="action_type_send_reply_description">Responde directamente a la notificación. Puede fallar: solo funciona en apps compatibles</string>
+    <string name="action_type_quick_actions_label">Acciones rápidas</string>
+    <string name="action_type_quick_actions_description">Muestra una notificación con hasta 3 botones de acción</string>
     <string name="action_type_tap_notification_action_label">Pulsar un botón de la notificación</string>
     <string name="action_type_tap_notification_action_description">Pulsa uno de los botones de la notificación, como \"Marcar como leído\"</string>
 
@@ -1087,6 +1089,8 @@
     <string name="notification_preview_field_chip">%1$s: %2$s</string>
     <string name="template_bank_payment_name">Seguimiento de pagos bancarios</string>
     <string name="template_bank_payment_description">Extrae el monto y la fecha de las notificaciones de pago de tu banco y los guarda en un conjunto de datos consultable.</string>
+    <string name="template_delivery_updates_name">Actualizaciones de entregas</string>
+    <string name="template_delivery_updates_description">Añade botones para compartir y copiar el número de seguimiento de las notificaciones de entrega. Selecciona las apps de mensajería en el siguiente paso.</string>
     <string name="template_package_delivery_name">Seguimiento de entregas de paquetes</string>
     <string name="template_package_delivery_description">Extrae el número de seguimiento, la fecha prevista y si ya llegó, para que todos tus paquetes queden en un solo lugar consultable.</string>
     <string name="template_mute_promotions_name">Silenciar notificaciones promocionales</string>
@@ -2032,4 +2036,78 @@
         <item quantity="other">Reintentando %1$d entregas…</item>
     </plurals>
     <string name="notification_detail_outcome_accepted">Aceptado para entrega</string>
+
+    <!-- Quick actions companion notification -->
+    <string name="quick_actions_channel_name">Acciones rápidas</string>
+    <string name="quick_actions_channel_description">Botones de acción para notificaciones que coinciden con tus reglas</string>
+    <string name="quick_actions_summary">Mostrar acciones rápidas: %1$s</string>
+    <string name="quick_actions_button_calendar">Añadir al calendario</string>
+    <string name="quick_actions_button_share">Compartir</string>
+    <string name="quick_actions_button_copy">Copiar</string>
+    <string name="quick_actions_button_maps">Abrir en mapas</string>
+    <string name="quick_actions_button_dial">Llamar</string>
+    <string name="quick_actions_button_open_link">Abrir enlace</string>
+    <string name="quick_actions_button_details">Detalles</string>
+
+    <!-- Quick actions editor -->
+    <string name="quick_actions_body_tap_original">Abrir la app original</string>
+    <string name="quick_actions_body_tap_details">Abrir los detalles en Notificapp</string>
+    <string name="quick_actions_body_text">Déjalo vacío para mostrar el texto original</string>
+    <string name="quick_actions_message">Mensaje</string>
+    <string name="quick_actions_preview_original">Igual que la notificación original</string>
+    <string name="quick_actions_when_tapped">Al tocarla</string>
+    <string name="quick_actions_body_tap_original_description">Va adonde te habría llevado la notificación</string>
+    <string name="quick_actions_body_tap_details_description">Muestra los campos extraídos y el historial</string>
+    <string name="quick_actions_buttons">Botones</string>
+    <string name="quick_actions_button_count">%1$d de %2$d</string>
+    <string name="quick_actions_button_summary">%1$s · %2$s</string>
+    <string name="quick_actions_expand">Expandir</string>
+    <string name="quick_actions_collapse">Contraer</string>
+    <string name="quick_actions_change_kind">Cambiar</string>
+    <string name="quick_actions_choose_kind">Elige un botón</string>
+    <string name="quick_actions_dismiss_original">Descartar la notificación original</string>
+    <string name="quick_actions_dismiss_off">Ambas notificaciones permanecen en tu panel de notificaciones.</string>
+    <string name="quick_actions_dismiss_locked">Añadido por la acción Descartar de esta regla. Quita esa acción para deshacerlo.</string>
+    <string name="quick_actions_button_label">Etiqueta del botón</string>
+    <string name="quick_actions_button_label_helper">Déjalo vacío para usar la etiqueta predeterminada</string>
+    <string name="quick_actions_kind_calendar_description">Crea un evento de calendario a partir de una fecha de la notificación</string>
+    <string name="quick_actions_kind_share_description">Comparte texto con otra app</string>
+    <string name="quick_actions_kind_copy_description">Copia texto al portapapeles</string>
+    <string name="quick_actions_kind_maps_description">Busca un lugar o dirección en tu app de mapas</string>
+    <string name="quick_actions_kind_dial_description">Abre el marcador con un número de teléfono</string>
+    <string name="quick_actions_kind_open_link_description">Abre un enlace web en tu navegador</string>
+    <string name="quick_actions_kind_details_description">Abre los detalles de la notificación en Notificapp</string>
+    <string name="quick_actions_calendar_title_helper">Nombre del evento. Puedes insertar campos.</string>
+    <string name="quick_actions_date_field_helper">Elige el campo que contiene la fecha</string>
+    <string name="quick_actions_time_field_helper">Opcional. Elige el campo que contiene la hora</string>
+    <string name="quick_actions_duration_helper">Cuánto dura el evento</string>
+    <string name="quick_actions_button_text_helper">Puedes insertar campos.</string>
+    <string name="quick_actions_map_query_helper">Puedes insertar campos.</string>
+    <string name="quick_actions_phone_number_helper">Puedes insertar campos.</string>
+    <string name="quick_actions_url_helper">Debe empezar con https:// o http:// y tener un dominio fijo. Los campos van en la ruta o la consulta.</string>
+    <string name="quick_actions_add_button">Añadir botón</string>
+    <string name="quick_actions_move_up">Subir botón</string>
+    <string name="quick_actions_move_down">Bajar botón</string>
+    <string name="quick_actions_remove_button">Quitar botón</string>
+    <string name="quick_actions_calendar_title">Título del evento</string>
+    <string name="quick_actions_date_field">Campo de fecha</string>
+    <string name="quick_actions_time_field">Campo de hora</string>
+    <string name="quick_actions_no_time_field">Ninguno</string>
+    <string name="quick_actions_duration_minutes">Duración (minutos)</string>
+    <string name="quick_actions_map_query">Lugar o dirección</string>
+    <string name="quick_actions_phone_number">Número de teléfono</string>
+    <string name="quick_actions_url">Enlace</string>
+    <string name="quick_actions_share_text">Texto a compartir</string>
+    <string name="quick_actions_copy_text">Texto a copiar</string>
+    <string name="quick_actions_needs_setup">Falta configurar</string>
+    <string name="quick_actions_share_text_hint">p. ej. Tu código es {{content}}</string>
+    <string name="quick_actions_copy_text_hint">p. ej. {{title}}: {{content}}</string>
+    <string name="quick_actions_map_query_hint">p. ej. {{field.address}}</string>
+    <string name="quick_actions_url_hint">https://example.com/track?n={{field.x}}</string>
+    <string name="quick_actions_error_no_buttons">Añade al menos un botón.</string>
+    <string name="quick_actions_error_date">Elige un campo de fecha.</string>
+    <string name="quick_actions_error_missing_field">Este campo ya no está disponible.</string>
+    <string name="quick_actions_error_duration">Ingresa una duración de 1 a 1440 minutos.</string>
+    <string name="quick_actions_error_url">Ingresa una URL HTTP o HTTPS con un dominio sin marcadores.</string>
+    <string name="quick_actions_error_required">Este campo es obligatorio.</string>
 </resources>

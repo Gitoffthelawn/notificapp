@@ -29,9 +29,16 @@ Use when a check under `app/src/androidTest/.../e2e/` fails or flakes on an emul
 | `Cleanup failed` only | leftover state | read its stack trace; fix the robot step, rerun |
 | No test output, `Can't find service` | emulator rebooting | wait for `sys.boot_completed=1`, unlock, rerun |
 | `qa-e2e.sh` exits "not connected or has not finished booting" | emulator closed or still booting | `emulator -avd <name>`, wait for boot, unlock, rerun |
+| Every test fails "Timed out waiting for Notificapp to come to the foreground", `dumpsys window` shows `isKeyguardShowing=true`, `screencap` is black (same byte size each time) | emulator display hung on the lockscreen; swipe, `KEYCODE_WAKEUP` and `wm dismiss-keyguard` do not help | `adb -s <serial> reboot`, wait for `sys.boot_completed=1`, `input keyevent 82`, `svc power stayon true`, rerun |
 | "rule(s) not created by the E2E suite are active", or a rule-execution count is off | a device rule also acts on fixture notifications | turn the other rules off in the Rules tab, rerun |
 | Failure in an E2E helper that is already fixed on `main` | branch cut before the fix merged | rebase onto `main` first, then rerun |
 | Feature step fails, app side unproven | unknown | manual reproduction (step 3) |
+
+## Known Flaky Checks
+
+Check here before debugging; rerun with `--repeat 3` before suspecting the branch.
+
+- `BankAlertToTypedRecordE2ETest` (confirmed on `main`, 2026-12-21; ~1 in 3 runs): times out on "main tabs" (`NotificappRobot.launch()`) or "bottom tab 'Insights'" while the app is already on the tabs; the UI dump has the bottom-nav nodes but no label text (label bounds 12 px tall, mid-animation). Not caused by a branch: rerun, and only debug if it fails 2+ of 3.
 
 ## Execution Steps
 

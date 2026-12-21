@@ -9,7 +9,10 @@ import dev.gaferneira.notificapp.domain.model.AppInfo
 import dev.gaferneira.notificapp.domain.model.MatchingCondition
 import dev.gaferneira.notificapp.domain.model.MatchingOperator
 import dev.gaferneira.notificapp.domain.model.Notification
+import dev.gaferneira.notificapp.domain.model.QuickActionButton
+import dev.gaferneira.notificapp.domain.model.QuickActionKind
 import dev.gaferneira.notificapp.domain.model.Rule
+import dev.gaferneira.notificapp.domain.model.RuleAction
 import dev.gaferneira.notificapp.domain.model.RuleExecution
 import dev.gaferneira.notificapp.domain.model.RuleField
 import dev.gaferneira.notificapp.domain.model.SelectedApp
@@ -303,6 +306,16 @@ class TraceRuleUseCaseTest {
         step.basis shouldBe ActionsBasis.PLANNED
         step.actions.map { it.actionId } shouldBe listOf("on")
         step.actions.single().outcome.shouldBeNull()
+    }
+
+    @Test
+    fun `planned quick actions carry configured buttons in order`() = runTest {
+        val buttons = listOf(QuickActionButton(QuickActionKind.SHARE), QuickActionButton(QuickActionKind.COPY, label = "Copy tracking code"))
+        val action = RuleAction.createQuickActions("quick-actions", buttons)
+
+        val step = trace(rule(actions = listOf(action))).step<TraceStep.Actions>()
+
+        step.actions.single().quickActionButtons shouldBe buttons
     }
 
     @Test

@@ -744,6 +744,8 @@
     <string name="action_type_copy_to_clipboard_description">Copy text built from the notification\'s data, such as a verification code</string>
     <string name="action_type_send_reply_label">Send reply</string>
     <string name="action_type_send_reply_description">Reply to the notification directly. Best effort: only works on apps that support it</string>
+    <string name="action_type_quick_actions_label">Quick actions</string>
+    <string name="action_type_quick_actions_description">Show a notification with up to 3 action buttons</string>
     <string name="action_type_tap_notification_action_label">Tap a notification button</string>
     <string name="action_type_tap_notification_action_description">Press one of the notification\'s buttons, such as \"Mark as read\"</string>
 
@@ -1263,6 +1265,8 @@
     <string name="notification_preview_field_chip">%1$s: %2$s</string>
     <string name="template_bank_payment_name">Bank payment tracker</string>
     <string name="template_bank_payment_description">Extracts the amount and date from your bank\'s payment notifications into a searchable dataset.</string>
+    <string name="template_delivery_updates_name">Delivery updates</string>
+    <string name="template_delivery_updates_description">Adds Share and Copy buttons for the tracking number on delivery notifications. Select your carrier apps in the next step.</string>
     <string name="template_package_delivery_name">Package delivery tracker</string>
     <string name="template_package_delivery_description">Pulls out the tracking number, expected date and whether it arrived, so every package ends up in one searchable place.</string>
     <string name="template_mute_promotions_name">Mute promotional notifications</string>
@@ -2000,4 +2004,78 @@
         <item quantity="other">Retrying %1$d deliveries…</item>
     </plurals>
     <string name="notification_detail_outcome_accepted">Accepted for delivery</string>
+
+    <!-- Quick actions companion notification -->
+    <string name="quick_actions_channel_name">Quick actions</string>
+    <string name="quick_actions_channel_description">Action buttons for notifications that match your rules</string>
+    <string name="quick_actions_summary">Show quick actions: %1$s</string>
+    <string name="quick_actions_button_calendar">Add to calendar</string>
+    <string name="quick_actions_button_share">Share</string>
+    <string name="quick_actions_button_copy">Copy</string>
+    <string name="quick_actions_button_maps">Open in maps</string>
+    <string name="quick_actions_button_dial">Call</string>
+    <string name="quick_actions_button_open_link">Open link</string>
+    <string name="quick_actions_button_details">Details</string>
+
+    <!-- Quick actions editor -->
+    <string name="quick_actions_body_tap_original">Open the original app</string>
+    <string name="quick_actions_body_tap_details">Open details in Notificapp</string>
+    <string name="quick_actions_body_text">Leave empty to show the original text</string>
+    <string name="quick_actions_message">Message</string>
+    <string name="quick_actions_preview_original">Same as the original notification</string>
+    <string name="quick_actions_when_tapped">When tapped</string>
+    <string name="quick_actions_body_tap_original_description">Goes wherever the notification would have taken you</string>
+    <string name="quick_actions_body_tap_details_description">Shows the extracted fields and history</string>
+    <string name="quick_actions_buttons">Buttons</string>
+    <string name="quick_actions_button_count">%1$d of %2$d</string>
+    <string name="quick_actions_button_summary">%1$s · %2$s</string>
+    <string name="quick_actions_expand">Expand</string>
+    <string name="quick_actions_collapse">Collapse</string>
+    <string name="quick_actions_change_kind">Change</string>
+    <string name="quick_actions_choose_kind">Choose a button</string>
+    <string name="quick_actions_dismiss_original">Dismiss the original notification</string>
+    <string name="quick_actions_dismiss_off">Both notifications stay in your notification shade.</string>
+    <string name="quick_actions_dismiss_locked">Added by this rule\'s Dismiss action. Remove that action to undo.</string>
+    <string name="quick_actions_button_label">Button label</string>
+    <string name="quick_actions_button_label_helper">Leave empty to use the default label</string>
+    <string name="quick_actions_kind_calendar_description">Creates a calendar event from a date in the notification</string>
+    <string name="quick_actions_kind_share_description">Shares text with another app</string>
+    <string name="quick_actions_kind_copy_description">Copies text to the clipboard</string>
+    <string name="quick_actions_kind_maps_description">Searches a place or address in your maps app</string>
+    <string name="quick_actions_kind_dial_description">Opens the dialer with a phone number</string>
+    <string name="quick_actions_kind_open_link_description">Opens a web link in your browser</string>
+    <string name="quick_actions_kind_details_description">Opens the notification details in Notificapp</string>
+    <string name="quick_actions_calendar_title_helper">Name of the event. Fields can be inserted.</string>
+    <string name="quick_actions_date_field_helper">Pick the field that holds the date</string>
+    <string name="quick_actions_time_field_helper">Optional. Pick the field that holds the time</string>
+    <string name="quick_actions_duration_helper">How long the event lasts</string>
+    <string name="quick_actions_button_text_helper">Fields can be inserted.</string>
+    <string name="quick_actions_map_query_helper">Fields can be inserted.</string>
+    <string name="quick_actions_phone_number_helper">Fields can be inserted.</string>
+    <string name="quick_actions_url_helper">Must start with https:// or http:// and have a fixed host. Fields can go in the path or query.</string>
+    <string name="quick_actions_add_button">Add button</string>
+    <string name="quick_actions_move_up">Move button up</string>
+    <string name="quick_actions_move_down">Move button down</string>
+    <string name="quick_actions_remove_button">Remove button</string>
+    <string name="quick_actions_calendar_title">Event title</string>
+    <string name="quick_actions_date_field">Date field</string>
+    <string name="quick_actions_time_field">Time field</string>
+    <string name="quick_actions_no_time_field">None</string>
+    <string name="quick_actions_duration_minutes">Duration (minutes)</string>
+    <string name="quick_actions_map_query">Place or address</string>
+    <string name="quick_actions_phone_number">Phone number</string>
+    <string name="quick_actions_url">Link</string>
+    <string name="quick_actions_share_text">Text to share</string>
+    <string name="quick_actions_copy_text">Text to copy</string>
+    <string name="quick_actions_needs_setup">Needs setup</string>
+    <string name="quick_actions_share_text_hint">e.g. Your code is {{content}}</string>
+    <string name="quick_actions_copy_text_hint">e.g. {{title}}: {{content}}</string>
+    <string name="quick_actions_map_query_hint">e.g. {{field.address}}</string>
+    <string name="quick_actions_url_hint">https://example.com/track?n={{field.x}}</string>
+    <string name="quick_actions_error_no_buttons">Add at least one button.</string>
+    <string name="quick_actions_error_date">Choose a date field.</string>
+    <string name="quick_actions_error_missing_field">This field is no longer available.</string>
+    <string name="quick_actions_error_duration">Enter a duration from 1 to 1440 minutes.</string>
+    <string name="quick_actions_error_url">Enter an HTTP or HTTPS URL with a host that contains no tokens.</string>
+    <string name="quick_actions_error_required">This field is required.</string>
 </resources>

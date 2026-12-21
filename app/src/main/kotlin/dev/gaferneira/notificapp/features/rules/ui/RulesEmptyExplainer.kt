@@ -46,7 +46,7 @@ import dev.gaferneira.notificapp.core.ui.mapping.ui
 import dev.gaferneira.notificapp.domain.model.ActionType
 import dev.gaferneira.notificapp.domain.model.BETA_ACTION_TYPES
 
-/** Every action a rule can run, in the order the explainer lists them. */
+/** Action types featured in the rules explainer, in display order. */
 private val explainerActions = listOf(
     ActionType.DISMISS_NOTIFICATION,
     ActionType.SNOOZE_NOTIFICATION,
@@ -54,6 +54,7 @@ private val explainerActions = listOf(
     ActionType.FLASH_ALERT,
     ActionType.READ_ALOUD,
     ActionType.COPY_TO_CLIPBOARD,
+    ActionType.QUICK_ACTIONS,
     ActionType.SEND_WEBHOOK,
     ActionType.SEND_REPLY,
     ActionType.SAVE_DATA,

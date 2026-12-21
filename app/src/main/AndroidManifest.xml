@@ -10,7 +10,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
 
-    <!-- Post the ongoing alarm notification with Dismiss/Snooze actions (Android 13+ runtime) -->
+    <!-- Post alarm and Quick actions notifications (Android 13+ runtime) -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- Raise the full-screen, call-style alarm UI over the lock screen (restricted on Android 14+) -->
@@ -37,6 +37,31 @@
         <!-- Text-to-speech engine, for the Read aloud action (AndroidTtsController) -->
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+        <!-- Handlers for Quick actions companion buttons -->
+        <intent>
+            <action android:name="android.intent.action.INSERT" />
+            <data android:mimeType="vnd.android.cursor.dir/event" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="geo" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.DIAL" />
+            <data android:scheme="tel" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="http" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SEND" />
+            <data android:mimeType="text/plain" />
         </intent>
     </queries>
 
@@ -152,6 +177,10 @@
                 <data android:mimeType="application/vnd.notificapp.backup" />
             </intent-filter>
         </activity>
+
+        <receiver
+            android:name=".core.notification.action.quickactions.QuickActionCopyReceiver"
+            android:exported="false" />
 
         <!-- Notification Listener Service -->
         <service

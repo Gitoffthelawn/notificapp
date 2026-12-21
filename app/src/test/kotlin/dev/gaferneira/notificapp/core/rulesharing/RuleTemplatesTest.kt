@@ -8,11 +8,13 @@ import dev.gaferneira.notificapp.domain.model.BETA_ACTION_TYPES
 import dev.gaferneira.notificapp.domain.model.COPY_TO_CLIPBOARD_TEMPLATE_KEY
 import dev.gaferneira.notificapp.domain.model.HttpMethod
 import dev.gaferneira.notificapp.domain.model.MatchingOperator
+import dev.gaferneira.notificapp.domain.model.QuickActionKind
 import dev.gaferneira.notificapp.domain.model.RuleCondition
 import dev.gaferneira.notificapp.domain.model.RuleField
 import dev.gaferneira.notificapp.domain.model.WEBHOOK_REF_KEY
 import dev.gaferneira.notificapp.domain.model.WebhookAuth
 import dev.gaferneira.notificapp.domain.model.WebhookPayloadMode
+import dev.gaferneira.notificapp.domain.model.getQuickActionButtons
 import dev.gaferneira.notificapp.domain.model.getWebhookPayloadMode
 import dev.gaferneira.notificapp.domain.model.getWebhookTemplate
 import dev.gaferneira.notificapp.domain.model.saveDataFields
@@ -187,6 +189,20 @@ class RuleTemplatesTest {
     }
 
     @Test
+    fun `delivery updates template shares and copies the tracking number after field ids are remapped`() {
+        val rule = RuleJsonCodec.decode(readTemplateAsset("delivery-updates.json")).getOrThrow().single().rule.withFreshIdentityForImport()
+        val action = rule.actions.single { it.type == ActionType.QUICK_ACTIONS }
+        val fieldId = rule.saveDataFields().single().id
+        val token = "{{field.$fieldId}}"
+
+        action.isEnabled shouldBe true
+        action.getQuickActionButtons().map { it.kind to it.textTemplate } shouldBe listOf(
+            QuickActionKind.SHARE to token,
+            QuickActionKind.COPY to token,
+        )
+    }
+
+    @Test
     fun `templates together cover every action type at least once`() {
         val actionTypesInTemplates = RuleTemplates.all
             .map { readTemplateAsset(it.assetFileName) }
@@ -198,7 +214,8 @@ class RuleTemplatesTest {
         // BETA action types (e.g. SEND_REPLY) are exempt: they're inherently fragile/best-effort
         // and don't get a curated starter template, so requiring coverage here would force one
         // into existence just to satisfy this test rather than because it makes a good template.
-        ActionType.entries.filterNot { it in BETA_ACTION_TYPES }.forEach { actionType ->
+        val requiredTypes = ActionType.entries - BETA_ACTION_TYPES
+        requiredTypes.forEach { actionType ->
             actionTypesInTemplates shouldContain actionType
         }
     }

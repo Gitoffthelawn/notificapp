@@ -19,6 +19,11 @@ The manifest SHALL record the archive format version, app version, Room schema v
 - WHEN a backup is created
 - THEN the token does not appear in clear text anywhere in the file
 
+#### Scenario: Restoring Quick actions configuration
+- **GIVEN** a backup containing a rule with a Quick actions configuration
+- **WHEN** the backup is restored
+- **THEN** the action retains its type, ID, enabled state, button config, and body options
+
 ### Requirement: Encryption
 
 Backups SHALL be encrypted unless the user explicitly opts out (see "Create a backup"). Whether a file is encrypted SHALL be read from the header's mode byte, never inferred from a decryption failure. An encrypted file opened without a password SHALL fail like a wrong password. An unencrypted file has no confidentiality or integrity protection: damage shows up as a corrupt archive, not as an authentication error.

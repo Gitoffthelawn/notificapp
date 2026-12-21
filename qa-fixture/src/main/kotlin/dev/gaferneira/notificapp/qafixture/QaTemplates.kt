@@ -27,6 +27,7 @@ object QaTemplates {
         Sample("bill-due-today", "Billing reminder", "Your electricity bill of \$80.00 is due today", Kind.ALERT),
         Sample("copy-otp-and-dismiss", "Acme", "Your verification code is {code}. It expires in 10 minutes", Kind.ACT),
         Sample("data-usage-tracker", "Data usage", "You have used 8 GB of your 10 GB data plan (80%)", Kind.TRACK),
+        Sample("delivery-updates", "Delivery update", "Tracking number: 1Z999AA10{code}", Kind.ACT),
         Sample("device-alert-sound-vibration", "Battery", "Your device is fully charged", Kind.ALERT),
         Sample("flash-verification-codes", "Acme", "Your verification code is {code}", Kind.ALERT),
         Sample("large-purchase-alert", "Card alert", "Purchase of \$250.00 at Electro Store", Kind.ALERT),

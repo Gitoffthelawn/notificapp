@@ -305,6 +305,7 @@ object RuleEditorContract {
 
         /** Show the action type-picker dialog */
         data object OnAddActionClicked : UiEvent()
+        data object OnAlsoDismissNotification : UiEvent()
 
         /** An action type was chosen in the picker dialog */
         data class OnActionTypeSelected(val type: ActionType) : UiEvent()

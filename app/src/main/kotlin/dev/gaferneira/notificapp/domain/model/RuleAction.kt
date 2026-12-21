@@ -272,15 +272,29 @@ data class RuleAction(
             isEnabled = isEnabled,
             config = tapActionTargetConfig(target),
         )
+
+        /** Create a companion notification action with up to three buttons. */
+        fun createQuickActions(
+            id: String,
+            buttons: List<QuickActionButton>,
+            bodyTap: QuickActionsBodyTap = QuickActionsBodyTap.ORIGINAL,
+            textTemplate: String? = null,
+            isEnabled: Boolean = true,
+        ): RuleAction = RuleAction(
+            id = id,
+            type = ActionType.QUICK_ACTIONS,
+            isEnabled = isEnabled,
+            config = quickActionsConfig(buttons, bodyTap, textTemplate),
+        )
     }
 }
 
-/** A `field.<fieldId>` reference inside a config value (`{{field.x}}` tokens and the webhook field CSV). */
+/** A `field.<fieldId>` reference inside a config value (`{{field.x}}` tokens, field selectors, and the webhook field CSV). */
 private val FIELD_REFERENCE_REGEX = Regex("""${Regex.escape(WEBHOOK_FIELD_ID_PREFIX)}([A-Za-z0-9_-]+)""")
 
 /**
  * Copy of this action whose config values point every `field.<fieldId>` reference through
- * [fieldIds] (unknown ids are kept), so read-aloud/reply/webhook templates follow re-id'd fields.
+ * [fieldIds] (unknown ids are kept), so templates and selectors follow re-id'd fields.
  */
 fun RuleAction.remapFieldReferences(fieldIds: Map<String, String>): RuleAction = copy(
     config = config.mapValues { (_, value) ->
@@ -324,6 +338,9 @@ enum class ActionType {
 
     @SerialName("tap_notification_action")
     TAP_NOTIFICATION_ACTION,
+
+    @SerialName("quick_actions")
+    QUICK_ACTIONS,
 }
 
 /**

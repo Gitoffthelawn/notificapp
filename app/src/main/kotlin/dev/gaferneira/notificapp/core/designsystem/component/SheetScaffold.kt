@@ -95,7 +95,7 @@ private fun SheetActionRow(primaryAction: SheetAction?, secondaryAction: SheetAc
                 onClick = secondaryAction.onClick,
                 enabled = secondaryAction.enabled,
                 shape = shape,
-                modifier = Modifier
+                modifier = secondaryAction.modifier
                     .weight(1f)
                     .heightIn(min = tokens.sizes.minTouchTarget),
             ) {
@@ -107,7 +107,7 @@ private fun SheetActionRow(primaryAction: SheetAction?, secondaryAction: SheetAc
                 onClick = primaryAction.onClick,
                 enabled = primaryAction.enabled,
                 shape = shape,
-                modifier = Modifier
+                modifier = primaryAction.modifier
                     .weight(1f)
                     .heightIn(min = tokens.sizes.minTouchTarget),
             ) {

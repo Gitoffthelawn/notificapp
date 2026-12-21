@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Reply
 import androidx.compose.material.icons.filled.Alarm
+import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.FlashOn
@@ -15,6 +16,7 @@ import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.ui.graphics.vector.ImageVector
 import dev.gaferneira.notificapp.R
 import dev.gaferneira.notificapp.domain.model.ActionType
+import dev.gaferneira.notificapp.domain.model.QuickActionKind
 
 /**
  * UI metadata for an [ActionType]: label and one-line description (as string resources, resolved with
@@ -39,6 +41,7 @@ fun ActionType.ui(): ActionTypeUi = when (this) {
     ActionType.READ_ALOUD -> actionTypeUi(R.string.action_type_read_aloud_label, R.string.action_type_read_aloud_description, Icons.Default.RecordVoiceOver)
     ActionType.SEND_REPLY -> actionTypeUi(R.string.action_type_send_reply_label, R.string.action_type_send_reply_description, Icons.AutoMirrored.Filled.Reply)
     ActionType.TAP_NOTIFICATION_ACTION -> actionTypeUi(R.string.action_type_tap_notification_action_label, R.string.action_type_tap_notification_action_description, Icons.Default.TouchApp)
+    ActionType.QUICK_ACTIONS -> actionTypeUi(R.string.action_type_quick_actions_label, R.string.action_type_quick_actions_description, Icons.Default.Bolt)
     ActionType.COPY_TO_CLIPBOARD -> actionTypeUi(R.string.action_type_copy_to_clipboard_label, R.string.action_type_copy_to_clipboard_description, Icons.Default.ContentCopy)
 }
 
@@ -48,6 +51,15 @@ private fun ActionType.actionTypeUi(@StringRes labelRes: Int, @StringRes descrip
  * Action types not yet configured on the rule — i.e. what the type-picker dialog should offer,
  * enforcing at most one action per type.
  */
-fun availableActionTypes(configured: List<ActionType>): List<ActionType> = ActionType.entries.filter {
-    it !in configured
+fun availableActionTypes(configured: List<ActionType>): List<ActionType> = ActionType.entries.filter { it !in configured }
+
+@StringRes
+internal fun QuickActionKind.defaultLabelRes(): Int = when (this) {
+    QuickActionKind.CALENDAR -> R.string.quick_actions_button_calendar
+    QuickActionKind.SHARE -> R.string.quick_actions_button_share
+    QuickActionKind.COPY -> R.string.quick_actions_button_copy
+    QuickActionKind.MAPS -> R.string.quick_actions_button_maps
+    QuickActionKind.DIAL -> R.string.quick_actions_button_dial
+    QuickActionKind.OPEN_LINK -> R.string.quick_actions_button_open_link
+    QuickActionKind.DETAILS -> R.string.quick_actions_button_details
 }

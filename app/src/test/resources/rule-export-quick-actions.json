@@ -1,0 +1,40 @@
+{
+    "format": "notificapp-rules",
+    "schemaVersion": 1,
+    "webhooks": [],
+    "rules": [
+        {
+            "id": "quick-rule",
+            "name": "Quick actions",
+            "description": null,
+            "category": null,
+            "isActive": true,
+            "isDryRun": false,
+            "deleteRawContentAfterExtraction": false,
+            "targetApps": null,
+            "isIncludeMode": true,
+            "conditionLogic": "ALL",
+            "conditions": [],
+            "actions": [
+                {
+                    "id": "qa-1",
+                    "type": "quick_actions",
+                    "isEnabled": true,
+                    "config": {
+                        "qa.body_tap": "details",
+                        "qa.text": "{{app_name}}",
+                        "qa.button.0.kind": "share",
+                        "qa.button.0.label": "Share title",
+                        "qa.button.0.text": "{{title}}",
+                        "qa.button.1.kind": "open_link",
+                        "qa.button.1.url": "https://example.com/?q={{title}}",
+                        "qa.button.2.kind": "details"
+                    },
+                    "fields": []
+                }
+            ],
+            "createdAt": 0,
+            "updatedAt": 0
+        }
+    ]
+}

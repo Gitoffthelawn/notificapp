@@ -119,7 +119,7 @@ private fun ActionLineRow(line: ActionLineUi) {
         Icon(imageVector = ui.icon, contentDescription = null, tint = tokens.colors.textSecondary, modifier = Modifier.size(tokens.sizes.iconSmall))
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = line.tapActionText() ?: stringResource(ui.labelRes),
+                text = line.actionText(),
                 style = MaterialTheme.typography.bodyMedium,
                 color = tokens.colors.textPrimary,
             )

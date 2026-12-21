@@ -77,9 +77,9 @@ internal fun RuleTraceScreenContent(
 ) {
     // Resolve the resource-backed wording before building the share text.
     val conditionTexts = uiState.conditionTexts()
-    val tapActionTexts = uiState.tapActionTexts()
-    val shareText = remember(uiState.copy(expanded = emptySet()), conditionTexts, tapActionTexts) {
-        RuleTraceShareFormatter.format(uiState, conditionTexts, tapActionTexts)
+    val actionTexts = uiState.actionTexts()
+    val shareText = remember(uiState.copy(expanded = emptySet()), conditionTexts, actionTexts) {
+        RuleTraceShareFormatter.format(uiState, conditionTexts, actionTexts)
     }
 
     Scaffold(

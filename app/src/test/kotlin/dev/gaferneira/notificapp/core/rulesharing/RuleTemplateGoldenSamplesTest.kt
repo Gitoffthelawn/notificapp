@@ -117,6 +117,11 @@ class RuleTemplateGoldenSamplesTest {
             Sample("package-delivery-tracker.json", "carrier and out for delivery", "UPS", "Your package is out for delivery today", mapOf("Expected date" to "today", "Delivered" to "false", "Carrier" to "UPS", "Out for delivery" to "true")),
             Sample("package-delivery-tracker.json", "spanish entregado", "Pedido 1Z999AA10123456784", "Tu paquete fue entregado en la puerta", mapOf("Tracking number" to "1Z999AA10123456784", "Delivered" to "true", "Out for delivery" to "false")),
             Sample("package-delivery-tracker.json", "spanish en camino", "Pedido", "Tu pedido va en camino", mapOf("Delivered" to "false", "Out for delivery" to "false")),
+            // delivery-updates
+            Sample("delivery-updates.json", "tracking number in body", "Delivery update", "Tracking number: 1Z999AA10123456784", mapOf("Tracking number" to "1Z999AA10123456784")),
+            Sample("delivery-updates.json", "tracking number in Spanish title", "Número de seguimiento: ES123456789", "Tu pedido va en camino", mapOf("Tracking number" to "ES123456789")),
+            Sample("delivery-updates.json", "tracking number unavailable", "Delivery update", "Tracking number: unavailable", null),
+
             // data-usage-tracker
             Sample("data-usage-tracker.json", "usage alert", "Data usage", "You have used 4.5 GB of your 10 GB data plan", mapOf("Used" to "4.5 GB", "Plan" to "10 GB")),
             Sample("data-usage-tracker.json", "mentions data without size", "Carrier", "Your data plan renews tomorrow", null),

@@ -1,5 +1,6 @@
 package dev.gaferneira.notificapp.core.notification.action
 
+import dev.gaferneira.notificapp.core.notification.action.quickactions.OriginalContentIntent
 import dev.gaferneira.notificapp.domain.model.TapActionTarget
 
 /**
@@ -38,6 +39,9 @@ interface SystemNotificationController {
      * reply action, is no longer live, or dispatch failed for any reason.
      */
     fun reply(sbnKey: String, text: String): Boolean
+
+    /** Returns the current source body-tap target if the notification is still live. */
+    fun originalContentIntent(sbnKey: String): OriginalContentIntent? = null
 
     /** Dispatches the first live button matching [target]. Dispatch exceptions propagate to the executor. */
     fun tapAction(sbnKey: String, target: TapActionTarget): TapResult

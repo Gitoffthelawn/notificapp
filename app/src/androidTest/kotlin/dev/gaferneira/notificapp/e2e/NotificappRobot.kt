@@ -78,7 +78,8 @@ internal class NotificappRobot(
         R.string.notification_detail_menu_delete,
         R.string.rule_trace_title,
         R.string.data_title,
-    ).any { ui.has(ui.text(it)) }
+    ).any { ui.has(ui.text(it)) } ||
+        ui.has(By.desc(ui.str(R.string.rule_details_more_options)))
 
     private fun backWithinApp(): Boolean {
         device.pressBack()

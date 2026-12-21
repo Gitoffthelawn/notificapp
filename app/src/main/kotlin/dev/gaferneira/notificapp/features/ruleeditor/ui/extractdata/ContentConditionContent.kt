@@ -172,6 +172,9 @@ internal fun <T> MatchingDropdown(
     onSelect: (T) -> Unit,
     displayName: @Composable (T) -> String,
     modifier: Modifier = Modifier,
+    error: String? = null,
+    supportingText: String? = null,
+    fieldModifier: Modifier = Modifier,
 ) {
     var expanded by remember { mutableStateOf(false) }
 
@@ -184,9 +187,11 @@ internal fun <T> MatchingDropdown(
             value = displayName(selected),
             onValueChange = { /* Read-only */ },
             readOnly = true,
+            isError = error != null,
+            supportingText = (error ?: supportingText)?.let { { Text(it) } },
             label = { Text(label) },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-            modifier = Modifier.menuAnchor(type = ExposedDropdownMenuAnchorType.PrimaryEditable),
+            modifier = fieldModifier.menuAnchor(type = ExposedDropdownMenuAnchorType.PrimaryEditable),
         )
 
         ExposedDropdownMenu(

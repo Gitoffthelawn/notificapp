@@ -7,6 +7,7 @@ import dev.gaferneira.notificapp.core.extraction.RuleEngine
 import dev.gaferneira.notificapp.core.rulesharing.RuleImportResolver
 import dev.gaferneira.notificapp.core.ui.StringResolver
 import dev.gaferneira.notificapp.core.ui.UiText
+import dev.gaferneira.notificapp.core.ui.mapping.availableActionTypes
 import dev.gaferneira.notificapp.core.ui.messaging.AppMessenger
 import dev.gaferneira.notificapp.core.ui.navigation.NavigationHandler
 import dev.gaferneira.notificapp.domain.model.ActionType
@@ -1129,6 +1130,49 @@ class RuleEditorViewModelTest {
             state.isActionSheetVisible shouldBe true
             state.pendingActionType shouldBe ActionType.CREATE_ALARM
             state.editingActionId shouldBe null
+        }
+
+        @Test
+        fun `Quick actions is offered until configured and opens for both add and edit`() {
+            val type = ActionType.QUICK_ACTIONS
+            (type in availableActionTypes(emptyList())) shouldBe true
+            viewModel.onEvent(UiEvent.OnActionTypeSelected(type))
+            viewModel.uiState.value.pendingActionType shouldBe type
+            viewModel.uiState.value.isActionSheetVisible shouldBe true
+
+            val action = createTestAction(id = "quick", type = type)
+            viewModel.onEvent(UiEvent.OnActionSaved(action))
+            val configured = viewModel.uiState.value.rule.actions.map { it.type }
+            (type in availableActionTypes(configured)) shouldBe false
+
+            viewModel.onEvent(UiEvent.OnEditActionClicked(action.id))
+            viewModel.uiState.value.isActionSheetVisible shouldBe true
+            viewModel.uiState.value.editingAction shouldBe action
+        }
+
+        @Test
+        fun `also dismiss adds one enabled Dismiss action and keeps Quick actions open`() {
+            viewModel.onEvent(UiEvent.OnActionTypeSelected(ActionType.QUICK_ACTIONS))
+            viewModel.onEvent(UiEvent.OnAlsoDismissNotification)
+            val added = viewModel.uiState.value.rule.actions.single()
+            viewModel.onEvent(UiEvent.OnAlsoDismissNotification)
+
+            added.type shouldBe ActionType.DISMISS_NOTIFICATION
+            added.isEnabled shouldBe true
+            viewModel.uiState.value.rule.actions shouldBe listOf(added)
+            viewModel.uiState.value.pendingActionType shouldBe ActionType.QUICK_ACTIONS
+            viewModel.uiState.value.isActionSheetVisible shouldBe true
+        }
+
+        @Test
+        fun `also dismiss enables the existing disabled Dismiss action`() {
+            val dismiss = createTestAction(id = "dismiss", type = ActionType.DISMISS_NOTIFICATION, isEnabled = false)
+            viewModel.onEvent(UiEvent.OnActionSaved(dismiss))
+            viewModel.onEvent(UiEvent.OnActionTypeSelected(ActionType.QUICK_ACTIONS))
+
+            viewModel.onEvent(UiEvent.OnAlsoDismissNotification)
+
+            viewModel.uiState.value.rule.actions shouldBe listOf(dismiss.copy(isEnabled = true))
         }
 
         @Test

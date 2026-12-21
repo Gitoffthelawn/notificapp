@@ -52,6 +52,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import dev.gaferneira.notificapp.core.backup.BackupFile
 import dev.gaferneira.notificapp.core.designsystem.theme.NotificappTheme
 import dev.gaferneira.notificapp.core.notification.EnforceRetentionUseCase
+import dev.gaferneira.notificapp.core.notification.action.quickactions.EXTRA_NOTIFICATION_ID
 import dev.gaferneira.notificapp.core.rulesharing.IncomingRuleFile
 import dev.gaferneira.notificapp.core.ui.locale.LocaleController
 import dev.gaferneira.notificapp.core.ui.messaging.AppMessenger
@@ -112,9 +113,9 @@ class MainActivity : AppCompatActivity() {
         enableEdgeToEdge()
 
         // Only a fresh launch: a recreation (rotation) or a relaunch from recents replays the old
-        // intent and would import the same file again.
+        // intent and would repeat an import or open notification details again.
         if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
-            handleIncomingRuleFile(intent)
+            handleIncomingIntent(intent)
         }
 
         // Retention sweep: apply the user's retention preference once per process
@@ -169,6 +170,16 @@ class MainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        handleIncomingIntent(intent)
+    }
+
+    private fun handleIncomingIntent(intent: Intent) {
+        val notificationId = intent.getStringExtra(EXTRA_NOTIFICATION_ID)
+        if (notificationId != null) {
+            // Consume this delivery before handing it to the retained ViewModel.
+            intent.removeExtra(EXTRA_NOTIFICATION_ID)
+            mainViewModel.onNotificationDetailsRequested(notificationId)
+        }
         handleIncomingRuleFile(intent)
     }
 
@@ -257,8 +268,7 @@ fun Notificapp(
                     is NavigationCommand.GoBack -> navigator.goBack()
                     // Already showing that destination (e.g. a file opened while on Rules): keep it
                     // and its state instead of re-adding it.
-                    is NavigationCommand.ClearAndNavigate ->
-                        if (navigator.currentRoute() != command.screen) navigator.clearAndNavigate(command.screen)
+                    is NavigationCommand.ClearAndNavigate -> clearAndNavigate(navigator, viewModel, command.screen)
                 }
             }
         }
@@ -285,6 +295,14 @@ fun Notificapp(
     val showCreateHint by viewModel.showCreateHint.collectAsStateWithLifecycle()
     CompositionLocalProvider(LocalShowCreateHint provides showCreateHint) {
         NotificappNavHost(navigator = navigator, context = context, messageHostState = messageHostState)
+    }
+}
+
+private fun clearAndNavigate(navigator: Navigator, viewModel: MainViewModel, screen: Screen) {
+    val currentRoute = navigator.currentRoute()
+    if (currentRoute != screen) navigator.clearAndNavigate(screen)
+    if (currentRoute == Routes.appSelection(isInitialSetup = true) && screen == Screen.Home) {
+        viewModel.onInitialAppSelectionComplete()
     }
 }
 

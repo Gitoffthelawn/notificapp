@@ -22,14 +22,14 @@ The Rule Editor SHALL let the user add an action by first choosing its type from
 - **AND** the action is added to the rule with no bottom sheet shown
 
 ### Requirement: Each action type owns its configuration surface
-Each action type SHALL own its own configuration surface so per-type logic is isolated, rather than sharing one bottom sheet that branches by type. Types with no configuration (dismiss) SHALL NOT present a bottom sheet. Snooze, alarm, flash, read aloud, copy to clipboard, send reply, and tap a notification button SHALL each present their own type-scoped sheet. Editing an action SHALL open (or, for no-config types, not open) the same surface used when adding it.
+Each action type SHALL own its own configuration surface so per-type logic is isolated, rather than sharing one bottom sheet that branches by type. Types with no configuration (dismiss) SHALL NOT present a bottom sheet. Snooze, alarm, flash, read aloud, copy to clipboard, send reply, tap a notification button, and Quick actions SHALL each present their own type-scoped sheet. Editing an action SHALL open (or, for no-config types, not open) the same surface used when adding it.
 
 #### Scenario: Dismiss has no configuration sheet
 - **WHEN** the user adds or taps a dismiss action
 - **THEN** no configuration bottom sheet is shown
 
 #### Scenario: Configurable types present their own sheet
-- **WHEN** the user adds a snooze, alarm, flash, read aloud, copy to clipboard, send reply, or tap a notification button action
+- **WHEN** the user adds a snooze, alarm, flash, read aloud, copy to clipboard, send reply, tap a notification button, or Quick actions action
 - **THEN** a bottom sheet dedicated to that type is shown
 
 ### Requirement: Action sheets keep in-progress edits across recreation
@@ -391,8 +391,41 @@ The sheet SHALL show a Beta badge with a limitations note underneath and offer B
 - **WHEN** the user closes the sheet by saving or dismissing it and opens it to add a new action
 - **THEN** the sheet starts with default settings
 
+### Requirement: Quick actions configuration sheet
+
+The Quick actions sheet SHALL start with no buttons and require one to three to confirm. Users can add, remove and reorder buttons and choose Calendar, Share, Copy, Maps, Call, Open link or Details for each. A new button starts as Share. Each kind has a default label that the user can override. Changing kind keeps the label and any parameters that apply to both kinds.
+
+The body tap SHALL default to opening the original app, with an option to open Notificapp's notification details instead. The optional body text and each template field SHALL offer the same built-in and extracted-field tokens as the other action sheets. A blank body template uses the original text.
+
+The sheet SHALL show field errors and disable confirmation when a required value is missing. Calendar requires a date field, supports an optional time field, and accepts an integer duration of 1–1440 minutes (default 60). Calendar field selectors refer to the rule's current extraction fields. Share and Copy require text, Maps requires a query, Call requires a number template, and Open link requires an HTTP(S) URL template with a literal authority. Details requires no parameters. A Details button SHALL appear only when configured, in its chosen position, and SHALL count toward the three-button limit.
+
+The rule summary and action descriptions in the editor and Rule details SHALL present configured buttons in order, using each custom label when supplied and the localized kind label otherwise.
+
+#### Scenario: Reopen a configured action
+- **GIVEN** a Quick actions action with ordered buttons and a body configuration
+- **WHEN** the user opens it in the editor
+- **THEN** the sheet shows the saved choices in their saved order
+
+#### Scenario: Summarise configured buttons
+- **GIVEN** a Quick actions action with Add to calendar followed by Copy with a custom label
+- **WHEN** the rule summary is shown
+- **THEN** it lists Add to calendar followed by the custom label
+
+#### Scenario: Reject a token in the URL host
+- **WHEN** the user enters `https://{{field.host}}/track` as an Open link template
+- **THEN** the URL field shows an error and confirmation is disabled
+- **WHEN** the user changes it to `https://example.com/track?n={{field.code}}`
+- **THEN** the URL error clears
+
+#### Scenario: Dismiss the original notification as well
+- **GIVEN** a Quick actions sheet for a rule without an enabled Dismiss action
+- **WHEN** the user taps "Also dismiss it"
+- **THEN** the draft gains an enabled Dismiss action or re-enables its existing one
+- **AND** the notice disappears while the Quick actions sheet stays open
+- **AND** the Dismiss change is part of the rule draft even if the user cancels the Quick actions sheet
+
 ### Requirement: Action sheets share one layout and single-choice settings are chip selectors
-Every action configuration sheet (snooze, alarm, flash, extract data, webhook, read aloud, copy to clipboard, send reply, tap a notification button) SHALL use the same layout: a heading, an optional one-line description, a scrolling body and a pinned Cancel / Add (Update when editing) button row that stays reachable above the keyboard. Single-choice duration settings SHALL be a labelled chip row announced as one radio group: the snooze duration (5 min, 10 min, 15 min, 30 min, 1 h), the throttle window (5 min, 10 min, 30 min, 1 h) and the alarm cooldown ("Cooldown window"), each with a trailing "Custom" chip that reveals a slider when the current value is not a preset. Selecting a chip SHALL change the committed value exactly as before; this is a presentation requirement and does not alter what is stored.
+Every action configuration sheet (snooze, alarm, flash, extract data, webhook, read aloud, copy to clipboard, send reply, tap a notification button, quick actions) SHALL use the same layout: a heading, an optional one-line description, a scrolling body and a pinned Cancel / Add (Update when editing) button row that stays reachable above the keyboard. Single-choice duration settings SHALL be a labelled chip row announced as one radio group: the snooze duration (5 min, 10 min, 15 min, 30 min, 1 h), the throttle window (5 min, 10 min, 30 min, 1 h) and the alarm cooldown ("Cooldown window"), each with a trailing "Custom" chip that reveals a slider when the current value is not a preset. Selecting a chip SHALL change the committed value exactly as before; this is a presentation requirement and does not alter what is stored.
 
 #### Scenario: Snooze duration presets
 - **WHEN** the user opens the snooze sheet in Duration mode

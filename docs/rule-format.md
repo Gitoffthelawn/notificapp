@@ -133,7 +133,7 @@ A `group` condition nests its own `children` array (any mix of `content_match`, 
 { "id": "...", "type": "save_data", "isEnabled": true, "config": {}, "fields": [] }
 ```
 
-`type` is one of: `save_data`, `dismiss_notification`, `snooze_notification`, `create_alarm`, `flash_alert`, `send_webhook`, `read_aloud`, `send_reply`, `tap_notification_action`. Unlike `conditions[].condition`/`.operator` and `fields[].method.type`, an unrecognized `type` here does not fail the import — that one action (and any `fields` it nests) is dropped and reported to the user, and the rest of the rule still imports. This lets a rule exported from a newer app version (with an action type this version doesn't have yet) still import in a degraded but usable form.
+`type` is one of: `save_data`, `dismiss_notification`, `snooze_notification`, `create_alarm`, `flash_alert`, `send_webhook`, `read_aloud`, `send_reply`, `copy_to_clipboard`, `tap_notification_action`, `quick_actions`. Unlike `conditions[].condition`/`.operator` and `fields[].method.type`, an unrecognized `type` here does not fail the import — that one action (and any `fields` it nests) is dropped and reported to the user, and the rest of the rule still imports. This lets a rule exported from a newer app version (with an action type this version doesn't have yet) still import in a degraded but usable form.
 
 `config` is a free-form `Map<String, String>` whose keys depend on `type` (e.g. `snooze_duration_minutes` for `snooze_notification`, `flash_count`/`flash_duration_ms` for `flash_alert`, `read_aloud_template` for `read_aloud`, `send_reply_template` for `send_reply`) — see the constants in `domain/model/RuleAction.kt`.
 
@@ -157,6 +157,30 @@ For `create_alarm`, `alarm_silence_after_seconds` is the maximum duration of an 
 | `tap_action_position` | `"1"`, `"2"`, or `"3"`, counting eligible buttons |
 
 Label mode writes all three `tap_action_label_*` keys. Type mode writes `tap_action_semantic_type` and includes all three label keys only when a label fallback is configured. Position mode writes `tap_action_position` alongside the mode.
+
+### Quick actions
+
+The `quick_actions` config uses the existing string map in schema version 1. Its companion notification configuration supports these keys.
+
+| Key | Value |
+| --- | --- |
+| `qa.body_tap` | `original` or `details`. Missing or unrecognized values default to `original`. |
+| `qa.text` | Optional body template. A missing or blank value selects the original notification text. |
+| `qa.button.<i>.kind` | One of the kinds below. Slots `0` through `2` are read in index order. A slot with a missing or unrecognized kind is skipped. |
+| `qa.button.<i>.label` | Optional custom label. A missing or blank value selects the kind's default label. |
+
+Each parameter below is stored under `qa.button.<i>.<param>`.
+
+| Kind | Parameters |
+| --- | --- |
+| `calendar` | `title` template, `date_field`, optional `time_field`, and `duration_minutes` (defaults to `60`). |
+| `share`, `copy` | `text` template. |
+| `maps` | `query` template. |
+| `dial` | `number` template. |
+| `open_link` | `url` template with a user-supplied HTTP or HTTPS host. Runtime URL handling will encode substituted values. |
+| `details` | No parameters. Counts toward the three-button limit when explicitly configured. |
+
+Calendar selectors store `field.<fieldId>` values. On import those selectors and the `{{field.<fieldId>}}` template references follow the fresh extraction field IDs. Rules that also dismiss the source notification carry a separate `dismiss_notification` action.
 
 `fields` is only ever non-empty on the `save_data` action - it carries that action's extraction fields (see below). Every other action type has an empty `fields` array.
 

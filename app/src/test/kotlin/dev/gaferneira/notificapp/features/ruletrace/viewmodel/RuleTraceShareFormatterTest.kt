@@ -140,6 +140,25 @@ class RuleTraceShareFormatterTest {
     }
 
     @Test
+    fun `given localized quick actions wording when formatted then it is shared with the outcome`() {
+        val action = ActionLineUi(ActionType.QUICK_ACTIONS, null, null)
+        val steps = listOf(TraceStepUi.Actions(ActionsBasis.PLANNED, listOf(action), StepOutcome.PASSED, blockedBy = null))
+        val actionText = mapOf(action to "Mostrar acciones rápidas: Añadir al calendario, Copiar código")
+
+        val text = RuleTraceShareFormatter.format(state(Verdict.Ran, steps), texts, actionText)
+
+        text shouldContain "- Mostrar acciones rápidas: Añadir al calendario, Copiar código: pending"
+    }
+
+    @Test
+    fun `given recorded quick actions when formatted without UI wording then it uses a readable label`() {
+        val action = ActionLineUi(ActionType.QUICK_ACTIONS, ActionOutcome.SUCCESS, null)
+        val steps = listOf(TraceStepUi.Actions(ActionsBasis.RECORDED, listOf(action), StepOutcome.PASSED, blockedBy = null))
+
+        RuleTraceShareFormatter.format(state(Verdict.Ran, steps), texts) shouldContain "- Quick actions: SUCCESS"
+    }
+
+    @Test
     fun `given notes on the trace when formatted then redaction and rule edits are called out`() {
         val text = RuleTraceShareFormatter.format(state(Verdict.Inconclusive, emptyList(), redacted = true, changed = true), texts)
 

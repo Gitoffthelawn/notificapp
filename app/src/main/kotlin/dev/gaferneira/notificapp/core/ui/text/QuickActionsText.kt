@@ -1,0 +1,25 @@
+package dev.gaferneira.notificapp.core.ui.text
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import dev.gaferneira.notificapp.R
+import dev.gaferneira.notificapp.core.ui.mapping.defaultLabelRes
+import dev.gaferneira.notificapp.domain.model.ActionType
+import dev.gaferneira.notificapp.domain.model.QuickActionButton
+import dev.gaferneira.notificapp.domain.model.RuleAction
+import dev.gaferneira.notificapp.domain.model.getQuickActionButtons
+import dev.gaferneira.notificapp.domain.model.getTapActionTarget
+
+@Composable
+internal fun List<QuickActionButton>.quickActionsSummaryText(): String? {
+    if (isEmpty()) return null
+    val labels = map { it.label ?: stringResource(it.kind.defaultLabelRes()) }
+    return stringResource(R.string.quick_actions_summary, labels.joinToString())
+}
+
+@Composable
+internal fun RuleAction.configuredActionText(): String? = when (type) {
+    ActionType.TAP_NOTIFICATION_ACTION -> getTapActionTarget()?.summaryText()
+    ActionType.QUICK_ACTIONS -> getQuickActionButtons().quickActionsSummaryText()
+    else -> null
+}

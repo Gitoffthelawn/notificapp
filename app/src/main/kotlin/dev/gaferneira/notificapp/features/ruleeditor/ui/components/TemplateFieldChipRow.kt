@@ -29,10 +29,7 @@ fun TemplateFieldChipRow(
     onTokenSelected: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val tokens = remember(ruleFields) {
-        (WEBHOOK_ALL_BUILTINS.map { it to it } + ruleFields.map { "$WEBHOOK_FIELD_ID_PREFIX${it.id}" to it.name })
-            .toImmutableList()
-    }
+    val tokens = remember(ruleFields) { templateFieldOptions(ruleFields) }
 
     LazyRow(
         modifier = modifier.fillMaxWidth(),
@@ -48,3 +45,6 @@ fun TemplateFieldChipRow(
         }
     }
 }
+
+internal fun templateFieldOptions(ruleFields: ImmutableList<RuleField>): ImmutableList<Pair<String, String>> = (WEBHOOK_ALL_BUILTINS.map { it to it } + ruleFields.map { "$WEBHOOK_FIELD_ID_PREFIX${it.id}" to it.name })
+    .toImmutableList()

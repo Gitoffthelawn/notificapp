@@ -39,15 +39,14 @@ import dev.gaferneira.notificapp.core.designsystem.component.rememberFlowChipWid
 import dev.gaferneira.notificapp.core.designsystem.theme.NotificappTheme
 import dev.gaferneira.notificapp.core.designsystem.theme.tokens
 import dev.gaferneira.notificapp.core.ui.mapping.ui
+import dev.gaferneira.notificapp.core.ui.text.configuredActionText
 import dev.gaferneira.notificapp.core.ui.text.displayText
-import dev.gaferneira.notificapp.core.ui.text.summaryText
 import dev.gaferneira.notificapp.domain.model.ActionType
 import dev.gaferneira.notificapp.domain.model.ConditionCombinator
 import dev.gaferneira.notificapp.domain.model.Rule
 import dev.gaferneira.notificapp.domain.model.RuleAction
 import dev.gaferneira.notificapp.domain.model.RuleField
 import dev.gaferneira.notificapp.domain.model.RuleSummary
-import dev.gaferneira.notificapp.domain.model.getTapActionTarget
 import dev.gaferneira.notificapp.domain.model.toSummary
 
 private const val MAX_CONDITION_LINES = 2
@@ -170,7 +169,7 @@ private fun DoBody(actions: List<RuleAction>) {
     ) {
         actions.forEach { action ->
             val ui = action.type.ui()
-            val label = action.getTapActionTarget()?.summaryText() ?: stringResource(ui.labelRes)
+            val label = action.configuredActionText() ?: stringResource(ui.labelRes)
             val color = if (action.isEnabled) tokens.colorScheme.onSurfaceVariant else tokens.colors.textMuted
             ScopeChip(
                 text = if (action.isEnabled) {
@@ -302,7 +301,7 @@ private fun ActionDetailRow(action: RuleAction) {
                     color = tokens.colors.textPrimary,
                 )
                 Text(
-                    text = action.getTapActionTarget()?.summaryText() ?: stringResource(ui.descriptionRes),
+                    text = action.configuredActionText() ?: stringResource(ui.descriptionRes),
                     style = MaterialTheme.typography.bodySmall,
                     color = tokens.colors.textSecondary,
                 )

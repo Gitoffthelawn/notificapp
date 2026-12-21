@@ -33,6 +33,7 @@ The checks live in `app/src/androidTest/kotlin/dev/gaferneira/notificapp/e2e/`. 
 ANDROID_SERIAL=emulator-5554 scripts/qa-e2e.sh                                # all checks
 ANDROID_SERIAL=emulator-5554 scripts/qa-e2e.sh DismissWithEvidenceE2ETest     # one class
 ANDROID_SERIAL=emulator-5554 scripts/qa-e2e.sh --repeat 3 AlarmStartStopE2ETest  # a new or changed check
+ANDROID_SERIAL=emulator-5554 scripts/qa-e2e.sh --repeat 3 QuickActionsE2ETest
 ```
 
 Each run starts from the home screen with the shade closed and saves its instrument output, logcat and failure screenshots/UI dumps under `build/e2e/<timestamp>/run-<n>/`. A run counts as failed when a test fails **or** its cleanup failed, since a leftover `QA E2E` rule or notification leaks into the next run. Run a new or changed check three times in a row before calling it stable; one pass proves little for UI Automator flows.
@@ -78,6 +79,7 @@ Fixtures must be deterministic: no `System.currentTimeMillis()` or other wall-cl
 6. **Send reply.** Use `post_reply` and check the fixture receipt and Android notification update for the exact reply. Verify the recorded outcomes for a notification with direct reply, a matching notification without it, and the updated reply text.
 7. **Tap a notification button.** Use `post_buttons` and check the fixture receipt and shade update for a matching target. Check that targeting Reply by label produces a skipped outcome and that the editor lists Mark as read and Archive among the buttons seen.
 8. **Send webhook.** Receive a marker-bearing POST at an emulator-local HTTP listener and verify that the notification details say **Accepted for delivery**. The test removes its own webhook and uses an ephemeral port.
+9. **Quick actions (`QuickActionsE2ETest`).** Import and activate a fixture-scoped rule, then post a synthetic code. Verify that the companion shows the source app and original title, with only the localized Copy and Share buttons. The Dial button is omitted because its template yields no digits. Verify that rule-driven Dismiss keeps the companion and that clearing the original from the fixture removes it. Tap Copy in the shade and read back the extracted code with Notificapp in the foreground.
 
 Settings navigation (hub, Data & storage, About, licenses, theme sheet) is no longer an end-to-end check: it needs no second app or system UI, so it is covered by the Compose UI tests (`SettingsScreenContentTest` and siblings) and the Settings hub screenshot test (`ShotSettingsHubFitsPixel7`, proving the About row fits without scrolling). The rule check is folded into check 2 because both share the same setup.
 

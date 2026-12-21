@@ -9,13 +9,15 @@ import dev.gaferneira.notificapp.domain.model.WEBHOOK_BUILTIN_RAW_CONTENT
 import dev.gaferneira.notificapp.domain.model.WEBHOOK_BUILTIN_TIMESTAMP
 import dev.gaferneira.notificapp.domain.model.WEBHOOK_BUILTIN_TITLE
 import dev.gaferneira.notificapp.domain.model.WEBHOOK_FIELD_ID_PREFIX
+import dev.gaferneira.notificapp.domain.model.WEBHOOK_TOKEN_REGEX
 
 /**
  * Shared `{{token}}` placeholder convention (see
  * [dev.gaferneira.notificapp.domain.model.WEBHOOK_TOKEN_REGEX]) used by every template-authored
- * action config: `SEND_WEBHOOK`'s TEMPLATE payload mode ([WebhookPayloadBuilder]) and
- * `READ_ALOUD`'s spoken-text template ([ReadAloudActionExecutor]). Kept here, rather than
- * duplicated per action type, so a rule author learns one substitution syntax across actions.
+ * action config: `SEND_WEBHOOK`'s TEMPLATE payload mode ([WebhookPayloadBuilder]),
+ * `READ_ALOUD`'s spoken-text template ([ReadAloudActionExecutor]) and Quick actions buttons. Kept
+ * here, rather than duplicated per action type, so a rule author learns one substitution syntax
+ * across actions.
  */
 
 /**
@@ -37,7 +39,23 @@ internal fun builtinTokenValues(notification: Notification): Map<String, String>
  * [extractedFields]. An unknown token resolves to an empty string rather than failing the whole
  * template (strict at authoring, lenient at runtime, as in the webhook TEMPLATE mode).
  */
-internal fun resolveTemplateToken(token: String, builtins: Map<String, String>, extractedFields: ExtractedFields): String = builtins[token]
-    ?: token.takeIf { it.startsWith(WEBHOOK_FIELD_ID_PREFIX) }
+internal fun resolveTemplateToken(
+    token: String,
+    builtins: Map<String, String>,
+    extractedFields: ExtractedFields,
+): String = builtins[token]
+    ?: token
+        .takeIf { it.startsWith(WEBHOOK_FIELD_ID_PREFIX) }
         ?.let { extractedFields.findById(it.removePrefix(WEBHOOK_FIELD_ID_PREFIX))?.value }
         .orEmpty()
+
+/**
+ * Replaces each shared `{{token}}` placeholder once, optionally transforming its value before insertion.
+ */
+internal fun substituteTemplate(
+    template: String,
+    resolveToken: (String) -> String,
+    transformValue: (String) -> String = { it },
+): String = WEBHOOK_TOKEN_REGEX.replace(template) { match ->
+    transformValue(resolveToken(match.groupValues[1]))
+}

@@ -66,6 +66,21 @@ class MainViewModel @Inject constructor(
         }
     }
 
+    fun onInitialAppSelectionComplete() {
+        _appFlowState.compareAndSet(AppFlowState.APP_SELECTION, AppFlowState.MAIN_APP)
+    }
+
+    /** Opens the notification once the initial flow is known, provided setup is complete. */
+    fun onNotificationDetailsRequested(notificationId: String) {
+        if (notificationId.isBlank()) return
+
+        viewModelScope.launch {
+            if (appFlowState.filterNotNull().first() == AppFlowState.MAIN_APP) {
+                navigationHandler.navigate(Routes.notificationDetails(notificationId))
+            }
+        }
+    }
+
     /**
      * A rules file was opened from outside the app (VIEW/SEND intent). Once the app flow resolves: a
      * user who finished setup lands on Rules with the file going through the regular import flow; anyone

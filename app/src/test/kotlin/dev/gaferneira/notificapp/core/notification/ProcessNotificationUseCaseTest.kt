@@ -9,6 +9,9 @@ import dev.gaferneira.notificapp.domain.model.ActionResult
 import dev.gaferneira.notificapp.domain.model.ActionType
 import dev.gaferneira.notificapp.domain.model.MatchingCondition
 import dev.gaferneira.notificapp.domain.model.MatchingOperator
+import dev.gaferneira.notificapp.domain.model.QuickActionButton
+import dev.gaferneira.notificapp.domain.model.QuickActionKind
+import dev.gaferneira.notificapp.domain.model.RuleAction
 import dev.gaferneira.notificapp.domain.model.RuleField
 import dev.gaferneira.notificapp.domain.model.saveDataFields
 import dev.gaferneira.notificapp.domain.repository.NotificationRepository
@@ -284,15 +287,15 @@ class ProcessNotificationUseCaseTest {
     }
 
     @Test
-    fun `dry-run rule matches without invoking the action dispatcher, and the execution records the flag`() = runTest(testDispatcher) {
+    fun `dry-run Quick actions rule matches without invoking the action dispatcher, and the execution records the flag`() = runTest(testDispatcher) {
         // Given: a saved notification and a matching dry-run rule with an enabled action
-        val notification = createTestNotification(title = "ICA Kvantum")
+        val notification = createTestNotification(title = "ICA Kvantum", sbnKey = "sbn-key")
         val condition = createTestCondition(
             condition = MatchingCondition.TITLE,
             operator = MatchingOperator.CONTAINS,
             value = "ICA",
         )
-        val action = createTestAction(id = "action-1")
+        val action = RuleAction.createQuickActions("action-1", listOf(QuickActionButton(QuickActionKind.DETAILS)))
         val rule = createTestRule(id = "rule-1", isDryRun = true, conditions = listOf(condition), actions = listOf(action))
 
         coEvery { deduplicator.isDuplicate(notification) } returns false
@@ -309,7 +312,7 @@ class ProcessNotificationUseCaseTest {
         val execution = result.getOrThrow().single()
         execution.wasDryRun shouldBe true
         execution.actionResults shouldBe listOf(ActionResult("action-1", action.type, outcome = null))
-        coVerify(exactly = 0) { actionDispatcher.executeAll(any(), any()) }
+        coVerify(exactly = 0) { actionDispatcher.executeAll(any(), any(), any()) }
     }
 
     @Test

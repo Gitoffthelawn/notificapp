@@ -15,6 +15,7 @@ import dev.gaferneira.notificapp.core.notification.action.CurrentTimeProvider
 import dev.gaferneira.notificapp.core.notification.action.DismissActionExecutor
 import dev.gaferneira.notificapp.core.notification.action.FlashAlertActionExecutor
 import dev.gaferneira.notificapp.core.notification.action.NotificationReplyActionExecutor
+import dev.gaferneira.notificapp.core.notification.action.QuickActionsActionExecutor
 import dev.gaferneira.notificapp.core.notification.action.ReadAloudActionExecutor
 import dev.gaferneira.notificapp.core.notification.action.SaveDataActionExecutor
 import dev.gaferneira.notificapp.core.notification.action.SendWebhookActionExecutor
@@ -30,6 +31,10 @@ import dev.gaferneira.notificapp.core.notification.action.alarm.AlarmPlayer
 import dev.gaferneira.notificapp.core.notification.action.alarm.AlarmUiIntentFactory
 import dev.gaferneira.notificapp.core.notification.action.alarm.AndroidAlarmController
 import dev.gaferneira.notificapp.core.notification.action.alarm.AndroidAlarmPlayer
+import dev.gaferneira.notificapp.core.notification.action.quickactions.AndroidCompanionNotifier
+import dev.gaferneira.notificapp.core.notification.action.quickactions.AndroidQuickActionHandlerResolver
+import dev.gaferneira.notificapp.core.notification.action.quickactions.CompanionNotifier
+import dev.gaferneira.notificapp.core.notification.action.quickactions.QuickActionHandlerResolver
 import dev.gaferneira.notificapp.domain.action.ActionExecutor
 import dev.gaferneira.notificapp.domain.action.WebhookRetryScheduler
 import dev.gaferneira.notificapp.domain.model.ActionType
@@ -180,6 +185,18 @@ internal abstract class ActionModule {
     @IntoMap
     @ActionTypeKey(ActionType.TAP_NOTIFICATION_ACTION)
     abstract fun bindTapNotificationAction(impl: TapNotificationActionExecutor): ActionExecutor
+
+    /** Binds the executor for [ActionType.QUICK_ACTIONS]. */
+    @Binds
+    @IntoMap
+    @ActionTypeKey(ActionType.QUICK_ACTIONS)
+    abstract fun bindQuickActions(impl: QuickActionsActionExecutor): ActionExecutor
+
+    @Binds
+    abstract fun bindCompanionNotifier(impl: AndroidCompanionNotifier): CompanionNotifier
+
+    @Binds
+    abstract fun bindQuickActionHandlerResolver(impl: AndroidQuickActionHandlerResolver): QuickActionHandlerResolver
 
     /**
      * Binds the [WebhookRetryScheduler] port (used by the webhook list's "Retry" action) to the

@@ -30,6 +30,7 @@ fun ActionConfigSheet(
     onConfirm: (() -> Unit)?,
     onDismiss: () -> Unit,
     description: String? = null,
+    confirmModifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -46,6 +47,7 @@ fun ActionConfigSheet(
                 label = confirmLabel,
                 onClick = { onConfirm?.invoke() },
                 enabled = onConfirm != null,
+                modifier = confirmModifier,
             ),
             secondaryAction = SheetAction(
                 label = stringResource(R.string.rule_editor_action_cancel),

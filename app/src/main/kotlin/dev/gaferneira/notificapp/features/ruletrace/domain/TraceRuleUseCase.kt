@@ -11,12 +11,14 @@ import dev.gaferneira.notificapp.core.extraction.RuleEngine
 import dev.gaferneira.notificapp.core.extraction.RuleTrace
 import dev.gaferneira.notificapp.core.extraction.TraceOutcome
 import dev.gaferneira.notificapp.domain.model.ActionOutcome
+import dev.gaferneira.notificapp.domain.model.ActionType
 import dev.gaferneira.notificapp.domain.model.MatchingCondition
 import dev.gaferneira.notificapp.domain.model.Notification
 import dev.gaferneira.notificapp.domain.model.Rule
 import dev.gaferneira.notificapp.domain.model.RuleExecution
 import dev.gaferneira.notificapp.domain.model.RuleSummary
 import dev.gaferneira.notificapp.domain.model.appScope
+import dev.gaferneira.notificapp.domain.model.getQuickActionButtons
 import dev.gaferneira.notificapp.domain.model.getTapActionTarget
 import dev.gaferneira.notificapp.domain.repository.NotificationRepository
 import dev.gaferneira.notificapp.domain.repository.RuleExecutionRepository
@@ -223,7 +225,13 @@ class TraceRuleUseCase @Inject constructor(
         )
         else -> {
             val planned = rule.actions.filter { it.isEnabled }.map {
-                ActionLine(it.id, it.type, outcome = null, tapTarget = it.getTapActionTarget())
+                ActionLine(
+                    it.id,
+                    it.type,
+                    outcome = null,
+                    tapTarget = it.getTapActionTarget(),
+                    quickActionButtons = if (it.type == ActionType.QUICK_ACTIONS) it.getQuickActionButtons() else emptyList(),
+                )
             }
             val outcome = when {
                 blockedBy != null -> StepOutcome.NOT_EVALUATED

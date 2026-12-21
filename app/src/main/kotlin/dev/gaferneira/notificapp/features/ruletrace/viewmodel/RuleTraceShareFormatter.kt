@@ -1,5 +1,6 @@
 package dev.gaferneira.notificapp.features.ruletrace.viewmodel
 
+import dev.gaferneira.notificapp.domain.model.ActionType
 import dev.gaferneira.notificapp.domain.model.ConditionCombinator
 import dev.gaferneira.notificapp.domain.model.RuleSummary
 import dev.gaferneira.notificapp.features.ruletrace.contract.RuleTraceContract.ActionLineUi
@@ -15,7 +16,7 @@ import java.time.Instant
 /**
  * Plain-text version of a rule trace for bug reports. Pure: no resources, no Android.
  *
- * The report structure is English. Condition wording and tap action targets can use the
+ * The report structure is English. Condition wording and action descriptions can use the
  * localized text that the UI supplies.
  * Notification content is deliberately left out: no title, no body, no "saw" values and no extracted
  * values, only the structure, the outcomes and the rule's own configuration.
@@ -25,7 +26,7 @@ object RuleTraceShareFormatter {
     fun format(
         state: UiState,
         conditionText: Map<String, String>,
-        tapActionText: Map<ActionLineUi, String> = emptyMap(),
+        actionText: Map<ActionLineUi, String> = emptyMap(),
     ): String = buildString {
         appendLine("Notificapp rule check")
         state.ruleName?.let { appendLine("Rule: $it") }
@@ -36,7 +37,7 @@ object RuleTraceShareFormatter {
         appendLine()
         state.steps.forEachIndexed { index, step ->
             appendLine("${index + 1}. [${tag(step.outcome)}] ${stepText(step)}${blockedText(step.blockedBy)}")
-            detailLines(step, conditionText, tapActionText).forEach { appendLine("   $it") }
+            detailLines(step, conditionText, actionText).forEach { appendLine("   $it") }
         }
     }.trimEnd()
 
@@ -110,18 +111,20 @@ object RuleTraceShareFormatter {
     private fun detailLines(
         step: TraceStepUi,
         conditionText: Map<String, String>,
-        tapActionText: Map<ActionLineUi, String>,
+        actionText: Map<ActionLineUi, String>,
     ): List<String> = when (step) {
         is TraceStepUi.Extraction -> step.fields.orEmpty().map { field ->
             "- ${field.name}: " + (field.failureMessage?.let { "failed ($it)" } ?: "extracted")
         }
         is TraceStepUi.Conditions -> step.nodes.map { node -> conditionLine(node, conditionText) }
         is TraceStepUi.Actions -> step.actions.map { action ->
-            val label = tapActionText[action] ?: action.type.name
+            val label = actionText[action] ?: action.fallbackLabel()
             "- $label: " + (action.outcome?.name ?: "pending") + (action.reason?.let { " ($it)" } ?: "")
         }
         else -> emptyList()
     }
+
+    private fun ActionLineUi.fallbackLabel(): String = if (type == ActionType.QUICK_ACTIONS) "Quick actions" else type.name
 
     private fun conditionLine(node: ConditionNodeUi, conditionText: Map<String, String>): String {
         val indent = "  ".repeat(node.depth)

@@ -206,7 +206,11 @@ class RuleJsonCodecGoldenFileTest {
         }
     }
 
-    private val typesAddedAfterV1 = setOf(ActionType.COPY_TO_CLIPBOARD, ActionType.TAP_NOTIFICATION_ACTION)
+    private val typesAddedAfterV1 = setOf(
+        ActionType.COPY_TO_CLIPBOARD,
+        ActionType.TAP_NOTIFICATION_ACTION,
+        ActionType.QUICK_ACTIONS,
+    )
 
     @Test
     fun `the golden file contains every action type`() {

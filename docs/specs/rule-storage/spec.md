@@ -103,6 +103,14 @@ The rule-sharing wire format SHALL be an envelope `{ format: "notificapp-rules",
 - **WHEN** the JSON lacks `format: "notificapp-rules"`, or declares a newer `schemaVersion`
 - **THEN** decoding fails with a wrong-format, respectively unsupported-version, failure
 
+### Requirement: Sharing preserves Quick actions configuration
+Rule export and import SHALL preserve the `quick_actions` type and its config map in schema version 1. Field ID regeneration SHALL update Quick actions template tokens and calendar field selectors.
+
+#### Scenario: Importing a Quick actions rule
+- **GIVEN** a shared rule with Quick actions and calendar selectors that reference the rule's extracted fields
+- **WHEN** the rule is imported
+- **THEN** the button config and body options are preserved and field references point to the newly imported fields
+
 ### Requirement: Import resolves webhooks and reports setup needs
 On import, each file webhook SHALL be matched to an existing local webhook with the same URL and HTTP method, which is reused unchanged; otherwise it SHALL be created in the "needs setup" state. Rule actions SHALL be re-pointed at the resolved local webhook ids, imported rules SHALL keep receiving fresh identities and forced dry-run, and the result SHALL report how many used webhooks still need setup.
 

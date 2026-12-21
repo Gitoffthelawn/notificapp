@@ -1,5 +1,7 @@
 package dev.gaferneira.notificapp.e2e
 
+import android.app.Notification
+import android.app.NotificationManager
 import android.util.Log
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
@@ -62,7 +64,18 @@ internal class E2eRule : TestRule {
         val purged = app.deleteTestNotifications()
         if (purged > 0) Log.i(QaFixture.TAG, "Removed $purged QA fixture notification(s) with their rule history and extracted data")
         fixture.clearNotifications()
+        clearTestCompanions()
         device.pressHome()
+    }
+
+    /** A companion kept after rule dismissal has no source alert for the fixture to cancel. */
+    private fun clearTestCompanions() {
+        val manager = checkNotNull(targetContext.getSystemService(NotificationManager::class.java))
+        manager.activeNotifications.filter {
+            val title = it.notification.extras.getCharSequence(Notification.EXTRA_TITLE)
+            it.notification.channelId == "quick_actions" &&
+                COMPANION_TITLE.matches(title ?: "")
+        }.forEach { manager.cancel(it.tag, it.id) }
     }
 
     private fun saveScreenshot(description: Description) {
@@ -71,5 +84,11 @@ internal class E2eRule : TestRule {
         val saved = device.takeScreenshot(file)
         runCatching { device.dumpWindowHierarchy(File(dir, file.nameWithoutExtension + ".xml")) }
         Log.e(QaFixture.TAG, "Test failed; screenshot ${if (saved) "saved to" else "could not be saved to"} ${file.absolutePath}")
+    }
+
+    private companion object {
+        val COMPANION_TITLE = Regex(
+            "${Regex.escape(QaFixture.FIXTURE_LABEL)} · QA Quick actions ${QaFixture.MARKER_PREFIX}-[0-9A-F]{6}",
+        )
     }
 }

@@ -71,7 +71,6 @@ Make existing rules dependable and understandable before expanding the action ca
 
 - **Broadcast intent for automation apps** — fire a local broadcast with extracted data as extras so Tasker/MacroDroid/Automate can chain workflows (forward by SMS, email, chat…); zero network, no extra permissions. Also the recommended answer to SMS forwarding ([#5](https://github.com/gaferneira/notificapp/issues/5))
 - **Open the notification** — fire the notification's own tap intent (e.g. 2FA apps open immediately) ([#6](https://github.com/gaferneira/notificapp/issues/6))
-- **Add to calendar** — extracted date/time → calendar event via the insert `Intent` (no permission needed)
 
 ### Community Rules Gallery
 
@@ -86,7 +85,6 @@ The long-term moat; the shipped starter templates bridge the gap until users con
 
 Not committed; open an issue to discuss before building.
 
-- **Quick-actions companion notification** — post a notification next to the original (same group, removed with it) with one-tap actions built from extracted data: add to calendar, compose SMS, share. Keeps the original's tap, updates and channel settings intact
 - **Post a summary notification** — replace a noisy notification with a clean one built from extracted fields (the "re-writer" use case). Opt-in: a copy loses the source app's updates, conversation styles and channel settings, even if its tap intent is reused
 - **Native Send SMS** ([#5](https://github.com/gaferneira/notificapp/issues/5)) — only if the broadcast intent doesn't cover demand: `SEND_SMS` blocks a Play listing, carries carrier cost, and silent forwarding is the pattern OTP-stealing malware uses; would need a strong warning and never run from an imported rule unreviewed
 - **Vibration pattern** per rule — subtle alternative to flash/sound

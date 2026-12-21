@@ -7,6 +7,7 @@ import androidx.compose.ui.res.stringResource
 import dev.gaferneira.notificapp.R
 import dev.gaferneira.notificapp.core.ui.mapping.ui
 import dev.gaferneira.notificapp.core.ui.text.displayText
+import dev.gaferneira.notificapp.core.ui.text.quickActionsSummaryText
 import dev.gaferneira.notificapp.core.ui.text.summaryText
 import dev.gaferneira.notificapp.domain.model.ActionOutcome
 import dev.gaferneira.notificapp.domain.model.ActionType
@@ -50,14 +51,14 @@ internal fun UiState.conditionTexts(): Map<String, String> = steps
     .associate { it.condition.id to it.condition.displayText(fieldNames) }
 
 @Composable
-internal fun UiState.tapActionTexts(): Map<ActionLineUi, String> = steps
+internal fun UiState.actionTexts(): Map<ActionLineUi, String> = steps
     .filterIsInstance<TraceStepUi.Actions>()
     .flatMap { it.actions }
-    .filter { it.type == ActionType.TAP_NOTIFICATION_ACTION }
-    .associateWith { it.tapActionText() ?: stringResource(it.type.ui().labelRes) }
+    .filter { it.type == ActionType.TAP_NOTIFICATION_ACTION || it.type == ActionType.QUICK_ACTIONS }
+    .associateWith { it.actionText() }
 
 @Composable
-internal fun ActionLineUi.tapActionText(): String? = tapTarget?.summaryText()
+internal fun ActionLineUi.actionText(): String = tapTarget?.summaryText() ?: quickActionButtons.quickActionsSummaryText() ?: stringResource(type.ui().labelRes)
 
 @StringRes
 internal fun TraceStepKind.titleRes(): Int = when (this) {

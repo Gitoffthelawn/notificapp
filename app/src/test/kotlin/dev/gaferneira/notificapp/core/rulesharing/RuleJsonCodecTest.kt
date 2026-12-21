@@ -9,6 +9,11 @@ import dev.gaferneira.notificapp.domain.model.ConditionCombinator
 import dev.gaferneira.notificapp.domain.model.ExtractionSource
 import dev.gaferneira.notificapp.domain.model.MatchingCondition
 import dev.gaferneira.notificapp.domain.model.MatchingOperator
+import dev.gaferneira.notificapp.domain.model.QUICK_ACTION_TEXT_KEY
+import dev.gaferneira.notificapp.domain.model.QUICK_ACTION_URL_KEY
+import dev.gaferneira.notificapp.domain.model.QuickActionButton
+import dev.gaferneira.notificapp.domain.model.QuickActionKind
+import dev.gaferneira.notificapp.domain.model.QuickActionsBodyTap
 import dev.gaferneira.notificapp.domain.model.READ_ALOUD_TEMPLATE_KEY
 import dev.gaferneira.notificapp.domain.model.RuleAction
 import dev.gaferneira.notificapp.domain.model.RuleCondition
@@ -17,6 +22,7 @@ import dev.gaferneira.notificapp.domain.model.RuleField.ExtractionMethod
 import dev.gaferneira.notificapp.domain.model.TapActionTarget
 import dev.gaferneira.notificapp.domain.model.WEBHOOK_SELECTED_FIELDS_KEY
 import dev.gaferneira.notificapp.domain.model.WEBHOOK_TEMPLATE_KEY
+import dev.gaferneira.notificapp.domain.model.getQuickActionButtons
 import dev.gaferneira.notificapp.domain.model.getTapActionTarget
 import dev.gaferneira.notificapp.domain.model.saveDataFields
 import dev.gaferneira.notificapp.testutil.createTestAction
@@ -460,6 +466,26 @@ class RuleJsonCodecTest {
         encoded shouldContain "\"tap_notification_action\""
         decoded.rule.actions shouldBe tapRule.actions
         decoded.rule.actions.map { it.getTapActionTarget() } shouldBe targets
+        decoded.skippedActions shouldBe emptyList()
+    }
+
+    @Test
+    fun `Quick actions round-trips against its golden export`() {
+        val buttons = listOf(
+            QuickActionButton(QuickActionKind.SHARE, "Share title", mapOf(QUICK_ACTION_TEXT_KEY to "{{title}}")),
+            QuickActionButton(QuickActionKind.OPEN_LINK, params = mapOf(QUICK_ACTION_URL_KEY to "https://example.com/?q={{title}}")),
+            QuickActionButton(QuickActionKind.DETAILS),
+        )
+        val action = RuleAction.createQuickActions("qa-1", buttons, QuickActionsBodyTap.DETAILS, "{{app_name}}")
+        val quickRule = createTestRule(id = "quick-rule", name = "Quick actions", actions = listOf(action))
+        val golden = checkNotNull(javaClass.getResource("/rule-export-quick-actions.json")).readText()
+
+        val encoded = RuleJsonCodec.encode(quickRule)
+        val decoded = RuleJsonCodec.decode(golden).getOrThrow().single()
+
+        encoded.trim() shouldBe golden.trim()
+        decoded.rule.actions shouldBe quickRule.actions
+        decoded.rule.actions.single().getQuickActionButtons() shouldBe buttons
         decoded.skippedActions shouldBe emptyList()
     }
 

@@ -31,7 +31,7 @@ Rules that act on your notifications automatically: dismiss the noise, snooze th
 
 1. **Select apps to monitor**: only notifications from apps you enable are captured.
 2. **Create a rule from a real notification**: match on app, text, or a detected amount (e.g. "amount > 500"), or start from a template.
-3. **Choose what happens**: dismiss, snooze, alarm, flash, read aloud, copy to clipboard, webhook, or extract data fields.
+3. **Choose what happens**: dismiss, snooze, alarm, flash, read aloud, copy to clipboard, post a companion notification with quick actions, webhook, or extract data fields.
 4. **Rules run automatically** as notifications arrive. Test them against past notifications or in dry-run mode first.
 
 ## Install

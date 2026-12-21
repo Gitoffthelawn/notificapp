@@ -44,4 +44,22 @@ class NavigationStateTest {
 
         stack shouldBe listOf(Routes.appSelection(isInitialSetup = true))
     }
+
+    @Test
+    fun `reset keeps a stack that already starts at the start route`() {
+        val stack = mutableListOf<NavKey>(Routes.home(), Routes.settings())
+
+        resetBackStack(stack, Routes.home())
+
+        stack shouldBe listOf(Routes.home(), Routes.settings())
+    }
+
+    @Test
+    fun `reset replaces a stack that starts elsewhere with the start route`() {
+        val stack = mutableListOf<NavKey>(Routes.appSelection(isInitialSetup = true))
+
+        resetBackStack(stack, Routes.home())
+
+        stack shouldBe listOf(Routes.home())
+    }
 }

@@ -75,6 +75,16 @@ object RuleTemplates {
             categoryRes = R.string.template_category_deliveries,
         ),
         RuleTemplateInfo(
+            assetFileName = "delivery-updates.json",
+            name = "Delivery updates",
+            description = "Adds Share and Copy buttons for the tracking number on delivery notifications. " +
+                "Select your carrier apps in the next step.",
+            category = "Deliveries",
+            nameRes = R.string.template_delivery_updates_name,
+            descriptionRes = R.string.template_delivery_updates_description,
+            categoryRes = R.string.template_category_deliveries,
+        ),
+        RuleTemplateInfo(
             assetFileName = "data-usage-tracker.json",
             name = "Mobile data usage",
             description = "Records how much mobile data you have used and your plan size from your carrier's usage alerts.",

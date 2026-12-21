@@ -63,7 +63,13 @@ class NavigationState(
  */
 internal fun needsBackStackReset(appliedStartKey: String?, startRoute: NavKey): Boolean = appliedStartKey != startRoute.toString()
 
+/**
+ * Collapses the back stack to [startRoute], unless its first entry already is [startRoute]: the
+ * stack is then kept as is.
+ */
 internal fun resetBackStack(backStack: MutableList<NavKey>, startRoute: NavKey) {
+    // Initial app selection can already have navigated Home before updating the start route.
+    if (backStack.firstOrNull() == startRoute) return
     backStack.clear()
     backStack.add(startRoute)
 }

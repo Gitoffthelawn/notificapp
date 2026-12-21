@@ -215,6 +215,7 @@ class RuleEditorViewModel @Inject constructor(
             is UiEvent.OnAppScopeModeChanged -> onAppScopeModeChanged(event.isIncludeMode)
             is UiEvent.OnConditionLogicChanged -> setState { copy(rule = rule.copy(conditionLogic = event.logic)) }
             is UiEvent.OnAddActionClicked -> showActionTypePicker()
+            UiEvent.OnAlsoDismissNotification -> ensureDismissAction()
             is UiEvent.OnActionTypeSelected -> onActionTypeSelected(event.type)
             is UiEvent.OnDismissActionTypePicker -> setState { copy(isActionTypePickerVisible = false) }
             is UiEvent.OnToggleActionClicked -> toggleAction(event.actionId, event.enabled)
@@ -559,10 +560,8 @@ class RuleEditorViewModel @Inject constructor(
         setState { copy(isActionTypePickerVisible = false) }
         when (type) {
             // Dismiss has no configuration, so there is no sheet - it is added directly.
-            ActionType.DISMISS_NOTIFICATION -> setState {
-                copy(rule = rule.copy(actions = (rule.actions + RuleAction(id = UUID.randomUUID().toString(), type = type)).toPersistentList()))
-            }
-            // Snooze / alarm / flash each open their own type-scoped configuration sheet.
+            ActionType.DISMISS_NOTIFICATION -> ensureDismissAction()
+            // Configurable actions open their own type-scoped sheet.
             else -> setState {
                 copy(
                     pendingActionType = type,
@@ -573,10 +572,22 @@ class RuleEditorViewModel @Inject constructor(
         }
     }
 
+    private fun ensureDismissAction() {
+        setState {
+            val actions = rule.actions.toPersistentList()
+            val index = actions.indexOfFirst { it.type == ActionType.DISMISS_NOTIFICATION }
+            val updated = when {
+                actions.any { it.type == ActionType.DISMISS_NOTIFICATION && it.isEnabled } -> actions
+                index >= 0 -> actions.replacingAt(index, actions[index].copy(isEnabled = true))
+                else -> actions.adding(RuleAction(id = UUID.randomUUID().toString(), type = ActionType.DISMISS_NOTIFICATION))
+            }
+            copy(rule = rule.copy(actions = updated))
+        }
+    }
+
     private fun openActionForEditing(actionId: String) {
         val action = uiState.value.rule.actions.find { it.id == actionId } ?: return
         when (action.type) {
-            // Dismiss has no configuration to edit.
             ActionType.DISMISS_NOTIFICATION -> Unit
             else -> setState {
                 copy(

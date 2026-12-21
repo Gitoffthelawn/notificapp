@@ -94,6 +94,16 @@ class RuleSummaryBuilderTest {
     }
 
     @Test
+    fun `given quick actions when summarising then button order and custom labels are preserved`() {
+        val buttons = listOf(QuickActionButton(QuickActionKind.CALENDAR), QuickActionButton(QuickActionKind.COPY, label = "Copy tracking code"))
+        val action = RuleAction.createQuickActions("quick-actions", buttons)
+
+        createTestRule(actions = listOf(action)).toSummary().actions shouldBe listOf(
+            Action(ActionType.QUICK_ACTIONS, quickActionButtons = buttons),
+        )
+    }
+
+    @Test
     fun `given no actions when summarising then the action list is empty either way`() {
         createTestRule().toSummary(includeDisabledActions = false).actions shouldBe emptyList()
         createTestRule().toSummary(includeDisabledActions = true).actions shouldBe emptyList()

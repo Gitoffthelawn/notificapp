@@ -158,8 +158,21 @@ private fun ActionSheetForType(
                 onSave = onSave,
                 onDismiss = onSheetDismiss,
             )
+        ActionType.QUICK_ACTIONS -> QuickActionsSheet(uiState = uiState, onEvent = onEvent)
         ActionType.DISMISS_NOTIFICATION, null -> Unit
     }
+}
+
+@Composable
+private fun QuickActionsSheet(uiState: UiState, onEvent: (UiEvent) -> Unit) {
+    QuickActionsBottomSheet(
+        initial = uiState.editingAction,
+        ruleFields = uiState.rule.fields,
+        hasEnabledDismiss = uiState.rule.actions.any { it.type == ActionType.DISMISS_NOTIFICATION && it.isEnabled },
+        onAlsoDismiss = { onEvent(UiEvent.OnAlsoDismissNotification) },
+        onSave = { onEvent(UiEvent.OnActionSaved(it)) },
+        onDismiss = { onEvent(UiEvent.OnDismissSheet) },
+    )
 }
 
 @Composable

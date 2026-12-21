@@ -152,6 +152,74 @@ class MainViewModelTest {
     }
 
     @Test
+    fun `a notification detail intent on cold launch waits for completed setup`() = runTest(testDispatcher) {
+        coEvery { repository.getAllApps() } returns savedApps()
+        viewModel.onNotificationDetailsRequested("notification-1")
+        viewModel.recheckFlowState(isListenerEnabled = true)
+
+        navigationHandler.navigationFlow.test {
+            awaitItem() shouldBe NavigationCommand.Navigate(Screen.NotificationDetails("notification-1"))
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun `a notification detail intent during onboarding is ignored`() = runTest(testDispatcher) {
+        coEvery { repository.getAllApps() } returns Result.success(emptyList())
+        viewModel.onNotificationDetailsRequested("notification-1")
+        viewModel.recheckFlowState(isListenerEnabled = false)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        navigationHandler.navigationFlow.test {
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun `only new notification detail intents can open after app selection completes`() = runTest(testDispatcher) {
+        coEvery { repository.getAllApps() } returns Result.success(emptyList())
+        viewModel.recheckFlowState(isListenerEnabled = true)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        navigationHandler.navigationFlow.test {
+            viewModel.onNotificationDetailsRequested("during-selection")
+            testDispatcher.scheduler.advanceUntilIdle()
+            expectNoEvents()
+
+            viewModel.onInitialAppSelectionComplete()
+            viewModel.onNotificationDetailsRequested("after-selection")
+            awaitItem() shouldBe NavigationCommand.Navigate(Screen.NotificationDetails("after-selection"))
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun `a blank notification detail intent is ignored even after setup`() = runTest(testDispatcher) {
+        coEvery { repository.getAllApps() } returns savedApps()
+        viewModel.recheckFlowState(isListenerEnabled = true)
+        viewModel.onNotificationDetailsRequested("  ")
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        navigationHandler.navigationFlow.test {
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun `a second notification detail intent sends another navigation command`() = runTest(testDispatcher) {
+        coEvery { repository.getAllApps() } returns savedApps()
+        viewModel.recheckFlowState(isListenerEnabled = true)
+
+        navigationHandler.navigationFlow.test {
+            viewModel.onNotificationDetailsRequested("notification-1")
+            awaitItem() shouldBe NavigationCommand.Navigate(Screen.NotificationDetails("notification-1"))
+
+            viewModel.onNotificationDetailsRequested("notification-2")
+            awaitItem() shouldBe NavigationCommand.Navigate(Screen.NotificationDetails("notification-2"))
+        }
+    }
+
+    @Test
     fun `an external rules file after setup navigates to Rules and reaches the import inbox`() = runTest(testDispatcher) {
         coEvery { repository.getAllApps() } returns savedApps()
         viewModel.onExternalRuleFile("content://doc/1")

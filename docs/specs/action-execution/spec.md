@@ -334,3 +334,68 @@ For an enabled `TAP_NOTIFICATION_ACTION` (BETA), the system SHALL look up the li
 #### Scenario: Dispatch fails
 - **WHEN** sending the pending intent throws
 - **THEN** the system records `FAILED`, with coroutine cancellation rethrown
+
+### Requirement: Quick actions companion notification
+
+An enabled `QUICK_ACTIONS` action SHALL post a companion for the matched source notification before any terminal action. The companion SHALL use the source app name and nonblank title, the original body or the resolved body template, and up to three configured buttons in order. Templates SHALL resolve with the same built-in and extracted-field tokens as Read aloud. The action SHALL omit buttons whose required values do not resolve or whose target has no available handler. It SHALL record `SKIPPED` when no button remains or there is no source notification key, and `FAILED` when posting is blocked by notification permissions or channel settings.
+
+The companion SHALL be a separate Notificapp notification on the Quick actions channel (default importance and silent by default). It SHALL replace any existing companion for the same source key and time out after 24 hours. An Original body tap SHALL use the source notification's available body tap target as of posting time. If the source later cancels that target, tapping it cannot open a destination. A Details body tap or button, or an Original tap with no source target at posting time, SHALL open Notification detail for the stored notification ID when initial setup is complete. A body tap or successful Copy SHALL cancel the companion. Direct activity buttons leave it visible after use.
+
+Notificapp SHALL keep at most 40 companions visible. When posting a companion for a new source key would exceed 40, it SHALL remove the oldest companions first to make room.
+
+Calendar SHALL open an event draft with the extracted date and optional time, using an all-day event when no usable time is available. Share SHALL open the system share sheet with resolved text, Copy SHALL put resolved text on the clipboard, Maps SHALL open a search for the resolved query, and Call SHALL prefill the dialer with the resolved digits. Open link SHALL open the resolved HTTP(S) URL. The scheme and authority SHALL be fixed in the template, and substituted token values SHALL be URL-encoded.
+
+The listener SHALL cancel the companion when Android reports that the user or source app removed the source notification, including a tap that auto-cancels it, or when the source is removed because its group summary was cancelled. Listener cancellations (including listener clear-all), snoozes, and unrecognized reasons SHALL leave the companion subject to its normal timeout. The listener SHALL ignore removals from Notificapp's own package.
+
+#### Scenario: Open Notification detail from the companion
+
+- **GIVEN** initial setup is complete
+- **WHEN** a companion tap targets Notification detail
+- **THEN** the app opens Notification detail for the stored notification
+- **AND** recreating the Activity does not repeat the navigation
+
+#### Scenario: A detail tap arrives during setup
+
+- **WHEN** a companion tap targets Notification detail during onboarding or initial app selection
+- **THEN** setup continues and the request is discarded
+
+#### Scenario: The user or source app removes the original
+
+- **GIVEN** a source notification with a posted companion
+- **WHEN** the user swipes it away, clears it with Clear all, or taps it and Android auto-cancels it, or the source app cancels it, or its group summary is cancelled and the source goes with it
+- **THEN** the companion is removed
+
+#### Scenario: A rule dismisses the original
+
+- **WHEN** a Dismiss action removes the source after Quick actions posts a companion
+- **THEN** the companion stays visible
+
+#### Scenario: The original is snoozed
+
+- **WHEN** the source notification is removed from the shade for a snooze
+- **THEN** the companion stays visible
+
+#### Scenario: The companion times out
+
+- **GIVEN** the companion is still visible 24 hours after posting
+- **THEN** Android removes it automatically
+
+#### Scenario: Too many companions
+
+- **GIVEN** 40 companions are visible
+- **WHEN** a new source notification matches a Quick actions rule that posts a companion
+- **THEN** the oldest companion is removed and the new one is posted
+
+#### Scenario: Usable buttons are posted in order
+
+- **GIVEN** a matching notification and a rule with Quick actions
+- **WHEN** a configured button has a blank required value or no target handler
+- **THEN** the companion contains the remaining buttons in their configured order
+- **AND** a missing custom label uses the button kind's localized label
+
+#### Scenario: No usable button or notifications blocked
+
+- **WHEN** the action has no usable buttons
+- **THEN** it records `SKIPPED` without attempting to post
+- **WHEN** the action has a usable button but notifications are blocked
+- **THEN** it records `FAILED`

@@ -297,6 +297,7 @@ class FrozenStoragePayloadTest {
             "SEND_REPLY",
             "COPY_TO_CLIPBOARD",
             "TAP_NOTIFICATION_ACTION",
+            "QUICK_ACTIONS",
         )
         ActionOutcome.entries.map { it.name } shouldContainExactly listOf("SUCCESS", "FAILED", "SKIPPED", "SUPPRESSED")
     }

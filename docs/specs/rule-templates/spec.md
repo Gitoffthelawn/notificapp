@@ -24,6 +24,11 @@ Tapping a card SHALL open the rule editor pre-populated and unsaved; "Create rul
 - WHEN the user taps a template card
 - THEN the editor opens with that template's content and nothing is persisted until Save
 
+#### Scenario: Delivery updates starter template
+- **WHEN** the user opens Delivery updates from the Deliveries category
+- **THEN** the editor opens with tracking-number extraction and a Quick actions action with Share followed by Copy
+- **AND** both buttons reference the extracted tracking number
+
 ### Requirement: Per-use template values
 A template MAY contain the template-only marker `{{template.random_id}}` in an action's config. Opening the template SHALL replace every occurrence with one fresh value (`notificapp-` followed by 32 hex characters from a secure random source), so two rules created from the same template never share it. Any other `{{template.…}}` marker SHALL make the template fail to open. Delivery tokens (`{{title}}`, `{{field.<id>}}`…) are left for delivery.
 
