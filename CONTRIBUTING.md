@@ -6,7 +6,7 @@ Thanks for your interest! There are two very different ways to contribute, and *
 
 Notificapp's value grows with every shared rule — a tested rule for a popular app ("Revolut transaction", "DHL tracking") helps every user of that app.
 
-**Status:** rule import/export has shipped (the JSON format is specified in [`docs/rule-format.md`](docs/rule-format.md)). The community gallery (a `rules/` directory in this repo) does not exist yet; it is tracked in the [roadmap](docs/roadmap.md) under Post-v1. In the meantime you can help:
+**Status:** rule import/export has shipped (the JSON format is specified in [`docs/rule-format.md`](docs/rule-format.md)). The community gallery (a `rules/` directory in this repo) does not exist yet; it is tracked in the [roadmap](docs/roadmap.md) under Next. In the meantime you can help:
 
 - Open a **Rule request** issue describing an app and the notification data worth extracting (use the issue template, and **redact anything personal** from sample notification text)
 - Export a rule you built and tested from the app, and attach the JSON file to a Rule request issue (redact anything personal first). Once the gallery exists, rules will be submitted as JSON files via PR to a `rules/` directory
@@ -29,7 +29,7 @@ cd Notificapp
 ### Before you start
 
 - **Small fixes** (bugs, typos, docs): just open a PR
-- **Features or behavior changes**: open an issue first so we can agree on direction before you invest time — the [roadmap](docs/roadmap.md) defines the v1 scope and post-v1 ideas, and features on the [out-of-scope list](docs/roadmap.md#out-of-scope-architectural-non-goals) won't be merged
+- **Features or behavior changes**: open an issue first so we can agree on direction before you invest time — the [roadmap](docs/roadmap.md) sets the direction and links the related issues, and features on the [out-of-scope list](docs/roadmap.md#out-of-scope-architectural-non-goals) won't be merged
 - Read the architecture ground rules: [`CLAUDE.md`](CLAUDE.md) (quick reference; per-area rules in [`.claude/rules/`](.claude/rules/)), [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) (full guide), and [`docs/adr/`](docs/adr/) (decision records). Key expectations:
   - MVI pattern with per-feature Contract objects (ADR 001/002)
   - Feature-first packaging: new screens live in `features/[name]/` with `contract/`, `ui/`, `viewmodel/`
