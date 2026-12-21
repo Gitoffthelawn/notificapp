@@ -16,6 +16,8 @@ Rules that act on your notifications automatically: dismiss the noise, snooze th
 |:---:|:---:|:---:|:---:|
 | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1_rule_details.jpg" width="200" alt="Rule details: which apps trigger the rule, its conditions and what it does"> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2_extracted_data.jpg" width="200" alt="Extracted data: amounts pulled from payment notifications, grouped by day"> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3_rule_templates.jpg" width="200" alt="Rule templates for finance, reminders and noise control"> | <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4_insights.jpg" width="200" alt="Insights: captured notifications per day and runs per rule"> |
 
+<p align="center"><img src="docs/media/demo.gif" width="280" alt="Demo: a bank alert becomes a row with amount, date and merchant, then a total and a CSV/JSON export"></p>
+
 ## What you can do
 
 - **Track spending from your bank's notifications**: every *"You paid €12.50 at…"* becomes a row (amount, merchant, date). No bank API, no third-party finance app.
