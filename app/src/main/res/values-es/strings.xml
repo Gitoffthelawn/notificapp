@@ -992,6 +992,8 @@
     <string name="webhook_get_notice">Este webhook usa GET: no se envía ninguna carga. Usa parámetros de consulta en el webhook para pasar datos.</string>
     <string name="webhook_section_title">Webhook</string>
     <string name="webhook_new">Nuevo webhook</string>
+    <string name="webhook_template_target">Webhook de la plantilla</string>
+    <string name="webhook_template_target_pending">Se crea al guardar la regla</string>
     <string name="webhook_mode_fields">Campos</string>
     <string name="webhook_mode_template">Plantilla</string>
     <string name="webhook_notification_fields">Campos de la notificación</string>
@@ -1095,6 +1097,8 @@
     <string name="template_flash_codes_description">Enciende el flash de la cámara cuando llega un código de verificación de un solo uso.</string>
     <string name="template_urgent_alerts_name">Despiértame con alertas urgentes</string>
     <string name="template_urgent_alerts_description">Hace sonar una alarma completa cuando una notificación se marca como urgente o de emergencia, incluso en silencio, salvo que diga que no es urgente.</string>
+    <string name="template_forward_to_another_device_name">Reenviar a otro dispositivo</string>
+    <string name="template_forward_to_another_device_description">Envía las notificaciones que coincidan con la regla a otro teléfono o computadora a través de ntfy.sh. Elige las apps en el siguiente paso. Luego, instala la app de ntfy en el otro dispositivo y suscríbete al tema que aparece en la acción Enviar webhook. Los mensajes pasan por el servidor de ntfy.sh. Si compartes esta regla, también compartes el tema.</string>
     <string name="template_category_finance">Finanzas</string>
     <string name="template_category_deliveries">Entregas</string>
     <string name="template_category_noise">Control de ruido</string>

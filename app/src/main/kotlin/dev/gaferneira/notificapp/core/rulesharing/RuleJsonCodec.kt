@@ -61,11 +61,13 @@ object RuleJsonCodec {
      *
      * Webhooks come back as redacted `needsSetup` requirements; mapping them onto local webhooks is
      * the job of `RuleImportResolver`.
-     *
-     * Pass `requireName = false` to restore an in-progress editor draft, which may legitimately
-     * still have a blank name.
      */
-    fun decode(source: String, requireName: Boolean = true): Result<RuleFileImport> = runCatching {
+    fun decode(source: String, requireName: Boolean = true): Result<RuleFileImport> = decode(source, requireName, allowUnresolvedWebhookRefs = false)
+
+    /** Local drafts can have a blank name and keep template webhook refs until Save. */
+    internal fun decodeDraft(source: String): Result<RuleFileImport> = decode(source, requireName = false, allowUnresolvedWebhookRefs = true)
+
+    private fun decode(source: String, requireName: Boolean, allowUnresolvedWebhookRefs: Boolean): Result<RuleFileImport> = runCatching {
         val root = try {
             json.parseToJsonElement(source).jsonObject
         } catch (e: SerializationException) {
@@ -81,7 +83,7 @@ object RuleJsonCodec {
         } catch (e: SerializationException) {
             throw RuleImportFailure.InvalidFile(e)
         }
-        export.toDomain(requireName)
+        export.toDomain(requireName, allowUnresolvedWebhookRefs)
     }
 
     /**

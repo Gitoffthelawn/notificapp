@@ -9,6 +9,7 @@ import dev.gaferneira.notificapp.core.di.DispatcherType
 import dev.gaferneira.notificapp.core.extraction.RuleEngine
 import dev.gaferneira.notificapp.core.rulesharing.RuleJsonCodec
 import dev.gaferneira.notificapp.core.rulesharing.RuleJsonCodec.withFreshIdentityForImport
+import dev.gaferneira.notificapp.core.rulesharing.TemplatePlaceholders
 import dev.gaferneira.notificapp.core.ui.StringResolver
 import dev.gaferneira.notificapp.core.ui.UiText
 import dev.gaferneira.notificapp.core.ui.messaging.AppMessenger
@@ -39,6 +40,7 @@ import dev.gaferneira.notificapp.features.ruleeditor.domain.BacktestMatch
 import dev.gaferneira.notificapp.features.ruleeditor.domain.EditorIssue
 import dev.gaferneira.notificapp.features.ruleeditor.domain.EditorStep
 import dev.gaferneira.notificapp.features.ruleeditor.domain.NotificationPrefill
+import dev.gaferneira.notificapp.features.ruleeditor.domain.ResolveTemplateWebhooks
 import dev.gaferneira.notificapp.features.ruleeditor.domain.RuleDraftCodec
 import dev.gaferneira.notificapp.features.ruleeditor.domain.RuleUiModel
 import dev.gaferneira.notificapp.features.ruleeditor.domain.notificationPrefillFrom
@@ -93,6 +95,7 @@ class RuleEditorViewModel @Inject constructor(
     private val selectedAppRepository: SelectedAppRepository,
     private val installedAppsRepository: InstalledAppsRepository,
     private val ruleTemplateRepository: RuleTemplateRepository,
+    private val resolveTemplateWebhooks: ResolveTemplateWebhooks,
     private val ruleEngine: RuleEngine,
     private val stringResolver: StringResolver,
     private val navigationHandler: NavigationHandler,
@@ -101,6 +104,7 @@ class RuleEditorViewModel @Inject constructor(
     @Dispatcher(DispatcherType.Default) private val defaultDispatcher: CoroutineDispatcher,
 ) : MviViewModel<UiState, UiEvent, UiEffect>(UiState()) {
 
+    private val templatePlaceholders = TemplatePlaceholders()
     private var initArgs: InitArgs? = null
     private var loadJob: Job? = null
     private var restoredFromSavedState = false
@@ -350,12 +354,13 @@ class RuleEditorViewModel @Inject constructor(
             Timber.w(e, "Rule template unavailable: $assetFileName")
             return Prefill.Failed(LoadError(UiText.StringResource(R.string.rule_editor_error_template_missing), canRetry = false))
         }
-        return RuleJsonCodec.decode(text).fold(
-            onSuccess = { file ->
-                val result = file.rules.first()
+        return RuleJsonCodec.decode(text).mapCatching { file ->
+            templatePlaceholders.resolve(file.rules.first().rule).getOrThrow()
+        }.fold(
+            onSuccess = { rule ->
                 // Bundled templates are trusted: keep their own dry-run flag, which the import
                 // pipeline would otherwise force on (that safety rule is for untrusted files).
-                val template = result.rule.withFreshIdentityForImport().copy(isDryRun = result.rule.isDryRun)
+                val template = rule.withFreshIdentityForImport().copy(isDryRun = rule.isDryRun)
                 val ui = RuleUiModel.fromDomain(template).copy(id = null)
                 Prefill.Ready(
                     if (localized == null) {
@@ -366,7 +371,7 @@ class RuleEditorViewModel @Inject constructor(
                 )
             },
             onFailure = { e ->
-                Timber.w(e, "Failed to decode rule template: $assetFileName")
+                Timber.w(e, "Invalid rule template: $assetFileName")
                 Prefill.Failed(LoadError(UiText.StringResource(R.string.rule_editor_error_template_invalid), canRetry = false))
             },
         )
@@ -755,15 +760,7 @@ class RuleEditorViewModel @Inject constructor(
         // Flag synchronously so a rapid second tap is ignored before the coroutine starts.
         setState { copy(isSaving = true, error = null) }
         viewModelScope.launch {
-            val rule = ruleUiModel.toEntity()
-
-            val result = if (ruleUiModel.id != null) {
-                ruleRepository.updateRule(rule)
-            } else {
-                ruleRepository.saveRule(rule)
-            }
-
-            result
+            persistRule(ruleUiModel, initArgs?.templateAssetFileName)
                 .onSuccess {
                     // Saved: the draft is now the baseline, so nothing is left to discard.
                     setState { copy(isSaving = false, initialRule = ruleUiModel) }
@@ -776,6 +773,13 @@ class RuleEditorViewModel @Inject constructor(
                 }
         }
     }
+
+    private suspend fun persistRule(ruleUiModel: RuleUiModel, templateAssetFileName: String?): Result<Unit> = resolveTemplateWebhooks(ruleUiModel.toEntity(), templateAssetFileName).fold(
+        onSuccess = { rule ->
+            if (ruleUiModel.id != null) ruleRepository.updateRule(rule) else ruleRepository.saveRule(rule)
+        },
+        onFailure = { Result.failure(it) },
+    )
 
     private fun dismissError() {
         setState { copy(error = null) }

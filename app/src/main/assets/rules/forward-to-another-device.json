@@ -1,0 +1,45 @@
+{
+  "format": "notificapp-rules",
+  "schemaVersion": 1,
+  "webhooks": [
+    {
+      "ref": "webhook-1",
+      "name": "ntfy.sh",
+      "url": "https://ntfy.sh",
+      "method": "POST",
+      "headers": {},
+      "queryParams": {},
+      "authType": "none",
+      "authHeaderName": null
+    }
+  ],
+  "rules": [
+    {
+      "id": "template-forward-to-another-device",
+      "name": "Forward to another device",
+      "description": "Sends matching notifications to another phone or computer through ntfy.sh. Pick the apps in the next step, then install the ntfy app on the other device and subscribe to the topic shown in the Send webhook action. Messages pass through the ntfy.sh server, and sharing this rule shares the topic.",
+      "category": "Alerts",
+      "isActive": true,
+      "isDryRun": false,
+      "targetApps": null,
+      "isIncludeMode": true,
+      "conditionLogic": "ALL",
+      "conditions": [],
+      "actions": [
+        {
+          "id": "action-1",
+          "type": "send_webhook",
+          "isEnabled": true,
+          "config": {
+            "webhook_ref": "webhook-1",
+            "webhook_payload_mode": "TEMPLATE",
+            "webhook_template": "{\"topic\": \"{{template.random_id}}\", \"title\": \"{{title}}\", \"message\": \"{{content}}\"}"
+          },
+          "fields": []
+        }
+      ],
+      "createdAt": 0,
+      "updatedAt": 0
+    }
+  ]
+}

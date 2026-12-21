@@ -71,6 +71,8 @@ Webhooks are exported **without secrets**: the auth value is never written, and 
 
 **Import.** Decoding fails with a typed error when an action's `webhook_ref` is not defined in `webhooks` (dangling ref), or when a webhook has a blank name, a non-http(s) URL or an unknown `method`/`authType`. Resolution against local data (`core/rulesharing/RuleImportResolver`) then maps each ref: an existing local webhook with the same **URL and method** is reused untouched; otherwise the webhook is created in the **needs setup** state (empty credentials, placeholder header/query values). A needs-setup webhook never delivers: `SendWebhookActionExecutor` skips the action (`SKIPPED`, logged) until the user opens the webhook, enters the credentials and saves it. The import result reports how many webhooks still need setup.
 
+**Bundled templates.** Rule templates under `app/src/main/assets/rules/` use the same format, with two additions: an action config value may contain the template-only marker `{{template.random_id}}`, replaced by a fresh random value (`notificapp-` + 32 hex characters) each time the template is opened, and the template's `webhooks` are resolved on Save as on import, except that a webhook with no credentials, headers or query parameters is created ready to deliver instead of "needs setup". The marker is never written to an exported file, and an imported file containing it is not resolved.
+
 Note: the URL itself is exported as-is (it is needed to find an existing webhook to reuse). A webhook whose URL embeds a secret (e.g. a token in the path) therefore shares that part.
 
 ## `conditions[]` — `RuleCondition`

@@ -228,6 +228,8 @@ Removing the "Extract data" action SHALL clear the rule's extraction fields, sin
 ### Requirement: Send-webhook configuration sheet
 The Rule Editor SHALL present `SEND_WEBHOOK` as a configurable action type in the type-picker dialog. Selecting it SHALL open a dedicated bottom sheet where the user picks an existing webhook or creates one inline, chooses a payload mode (raw field checklist or custom JSON template), and can preview the resulting payload. The sheet SHALL follow the same commit-on-confirm pattern as the other configurable action sheets (snooze, alarm, flash) — the action is written to the rule only when the sheet's Add/Update button is tapped.
 
+A pending template webhook SHALL appear selected in the picker and be created when the rule is saved unless the user selects or creates a different webhook.
+
 #### Scenario: Selecting Send Webhook opens its sheet
 - WHEN the user taps "Send Webhook" in the action type picker
 - THEN the picker dialog closes

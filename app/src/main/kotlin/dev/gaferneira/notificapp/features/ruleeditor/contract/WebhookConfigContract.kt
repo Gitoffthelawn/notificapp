@@ -5,6 +5,8 @@ import dev.gaferneira.notificapp.domain.model.HttpMethod
 import dev.gaferneira.notificapp.domain.model.RuleAction
 import dev.gaferneira.notificapp.domain.model.RuleField
 import dev.gaferneira.notificapp.domain.model.WEBHOOK_FIELD_ID_PREFIX
+import dev.gaferneira.notificapp.domain.model.WEBHOOK_ID_KEY
+import dev.gaferneira.notificapp.domain.model.WEBHOOK_REF_KEY
 import dev.gaferneira.notificapp.domain.model.Webhook
 import dev.gaferneira.notificapp.domain.model.WebhookPayloadConfig
 import dev.gaferneira.notificapp.domain.model.WebhookPayloadMode
@@ -40,7 +42,7 @@ object WebhookConfigContract {
         val previewJson: String? = null,
         val previewWarning: UiText? = null,
     ) {
-        /** The currently-selected webhook's HTTP method, or POST if none selected. */
+        /** The saved webhook's HTTP method, or POST for a pending template webhook or no selection. */
         val selectedWebhookMethod: HttpMethod
             get() = webhooks.find { it.id == config.webhookId }?.method ?: HttpMethod.POST
 
@@ -50,7 +52,7 @@ object WebhookConfigContract {
          * FIELDS mode, or a non-blank template in TEMPLATE mode.
          */
         val canConfirm: Boolean
-            get() = config.webhookId != null &&
+            get() = (config.webhookId != null || config.pendingWebhookRef != null) &&
                 (
                     selectedWebhookMethod == HttpMethod.GET ||
                         when (config.mode) {
@@ -92,7 +94,7 @@ object WebhookConfigContract {
 /** Builds the `SEND_WEBHOOK` [RuleAction] this UI model currently represents. */
 private fun WebhookConfigUiModel.toRuleAction(id: String, isEnabled: Boolean): RuleAction {
     val selectedKeys = selectedBuiltins + selectedFieldIds.map { "$WEBHOOK_FIELD_ID_PREFIX$it" }
-    return RuleAction.createSendWebhook(
+    val action = RuleAction.createSendWebhook(
         id = id,
         webhookId = webhookId.orEmpty(),
         payload = WebhookPayloadConfig(
@@ -102,17 +104,24 @@ private fun WebhookConfigUiModel.toRuleAction(id: String, isEnabled: Boolean): R
         ),
         isEnabled = isEnabled,
     )
+    return if (pendingWebhookRef != null) {
+        action.copy(config = action.config - WEBHOOK_ID_KEY + (WEBHOOK_REF_KEY to pendingWebhookRef))
+    } else {
+        action
+    }
 }
 
 /** Reconstructs the sheet's [WebhookConfigUiModel] from a persisted `SEND_WEBHOOK` [RuleAction]. */
 internal fun RuleAction.toWebhookConfigUiModel(): WebhookConfigUiModel {
     val selected = getWebhookSelectedFields()
     val (fieldKeys, builtinKeys) = selected.partition { it.startsWith(WEBHOOK_FIELD_ID_PREFIX) }
+    val webhookId = getWebhookId()
     return WebhookConfigUiModel(
-        webhookId = getWebhookId(),
+        webhookId = webhookId,
         mode = getWebhookPayloadMode(),
         selectedBuiltins = builtinKeys.toSet(),
         selectedFieldIds = fieldKeys.map { it.removePrefix(WEBHOOK_FIELD_ID_PREFIX) }.toSet(),
         template = getWebhookTemplate(),
+        pendingWebhookRef = if (webhookId == null) config[WEBHOOK_REF_KEY] else null,
     )
 }

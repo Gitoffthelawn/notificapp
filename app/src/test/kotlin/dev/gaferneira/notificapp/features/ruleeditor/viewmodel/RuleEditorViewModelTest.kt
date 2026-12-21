@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import dev.gaferneira.notificapp.R
 import dev.gaferneira.notificapp.core.extraction.RuleEngine
+import dev.gaferneira.notificapp.core.rulesharing.RuleImportResolver
 import dev.gaferneira.notificapp.core.ui.StringResolver
 import dev.gaferneira.notificapp.core.ui.UiText
 import dev.gaferneira.notificapp.core.ui.messaging.AppMessenger
@@ -17,7 +18,12 @@ import dev.gaferneira.notificapp.domain.model.RuleCondition
 import dev.gaferneira.notificapp.domain.model.RuleField.ExtractionMethod
 import dev.gaferneira.notificapp.domain.model.SelectedApp
 import dev.gaferneira.notificapp.domain.model.ValueDetector
+import dev.gaferneira.notificapp.domain.model.WEBHOOK_ID_KEY
+import dev.gaferneira.notificapp.domain.model.WEBHOOK_REF_KEY
+import dev.gaferneira.notificapp.domain.model.Webhook
+import dev.gaferneira.notificapp.domain.model.WebhookAuth
 import dev.gaferneira.notificapp.domain.model.getThrottleResetAt
+import dev.gaferneira.notificapp.domain.model.getWebhookTemplate
 import dev.gaferneira.notificapp.domain.repository.InstalledAppsRepository
 import dev.gaferneira.notificapp.domain.repository.NotificationRepository
 import dev.gaferneira.notificapp.domain.repository.RuleRepository
@@ -31,6 +37,7 @@ import dev.gaferneira.notificapp.features.ruleeditor.contract.RuleEditorContract
 import dev.gaferneira.notificapp.features.ruleeditor.domain.EditorIssue
 import dev.gaferneira.notificapp.features.ruleeditor.domain.EditorStep
 import dev.gaferneira.notificapp.features.ruleeditor.domain.EditorWarning
+import dev.gaferneira.notificapp.features.ruleeditor.domain.ResolveTemplateWebhooks
 import dev.gaferneira.notificapp.features.ruleeditor.domain.RuleUiModel
 import dev.gaferneira.notificapp.testutil.createTestAction
 import dev.gaferneira.notificapp.testutil.createTestCondition
@@ -38,6 +45,7 @@ import dev.gaferneira.notificapp.testutil.createTestField
 import dev.gaferneira.notificapp.testutil.createTestNotification
 import dev.gaferneira.notificapp.testutil.createTestRule
 import dev.gaferneira.notificapp.testutil.createTestTimeRangeCondition
+import dev.gaferneira.notificapp.testutil.fakes.FakeWebhookRepository
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -67,6 +75,7 @@ import java.time.ZoneId
 class RuleEditorViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
+    private val webhookRepository = FakeWebhookRepository()
 
     private lateinit var ruleRepository: RuleRepository
     private lateinit var notificationRepository: NotificationRepository
@@ -108,6 +117,7 @@ class RuleEditorViewModelTest {
         selectedAppRepository = selectedAppRepository,
         installedAppsRepository = installedAppsRepository,
         ruleTemplateRepository = ruleTemplateRepository,
+        resolveTemplateWebhooks = ResolveTemplateWebhooks(ruleTemplateRepository, RuleImportResolver(webhookRepository)),
         ruleEngine = RuleEngine(),
         stringResolver = StringResolver { id -> "string-$id" },
         navigationHandler = navigationHandler,
@@ -1525,6 +1535,167 @@ class RuleEditorViewModelTest {
 
             // Then: results are cleared
             viewModel.uiState.value.backtestResults shouldBe null
+        }
+    }
+
+    @Nested
+    inner class TemplateWebhookTests {
+
+        private val asset = "forward-to-another-device.json"
+
+        private fun forwardTemplate() = checkNotNull(javaClass.classLoader?.getResourceAsStream("rules/$asset"))
+            .bufferedReader().use { it.readText() }
+
+        private fun openTemplate(
+            editor: RuleEditorViewModel = viewModel,
+            text: String = forwardTemplate(),
+        ) {
+            coEvery { ruleTemplateRepository.getTemplateText(asset) } returns Result.success(text)
+            editor.initialize(templateAssetFileName = asset)
+            editor.onEvent(UiEvent.OnAppsSelected(persistentListOf(AppInfo("com.example", "Example"))))
+            testDispatcher.scheduler.advanceUntilIdle()
+        }
+
+        private fun save(editor: RuleEditorViewModel = viewModel) {
+            coEvery { ruleRepository.saveRule(any()) } returns Result.success(Unit)
+            editor.onEvent(UiEvent.OnSaveClicked)
+            testDispatcher.scheduler.advanceUntilIdle()
+        }
+
+        private fun verifySavedWebhook(id: String) {
+            coVerify(exactly = 1) {
+                ruleRepository.saveRule(
+                    match { rule ->
+                        val action = rule.actions.single()
+                        action.config[WEBHOOK_ID_KEY] == id && WEBHOOK_REF_KEY !in action.config
+                    },
+                )
+            }
+        }
+
+        @Test
+        fun `saving the forwarding template creates a ready webhook and resolves the action ref`() = runTest(testDispatcher) {
+            openTemplate()
+            webhookRepository.currentWebhooks() shouldBe emptyList()
+
+            save()
+
+            val webhook = webhookRepository.currentWebhooks().single()
+            webhook.url shouldBe "https://ntfy.sh"
+            webhook.needsSetup shouldBe false
+            verifySavedWebhook(webhook.id)
+        }
+
+        @Test
+        fun `saving reuses an existing ready webhook with the same URL and method`() = runTest(testDispatcher) {
+            val existing = Webhook(name = "My ntfy webhook", url = "https://ntfy.sh")
+            webhookRepository.setWebhooks(listOf(existing))
+            openTemplate()
+
+            save()
+
+            webhookRepository.currentWebhooks() shouldBe listOf(existing)
+            verifySavedWebhook(existing.id)
+        }
+
+        @Test
+        fun `saving does not reuse a needs-setup webhook that would never deliver`() = runTest(testDispatcher) {
+            val existing = Webhook(name = "My ntfy webhook", url = "https://ntfy.sh", needsSetup = true)
+            webhookRepository.setWebhooks(listOf(existing))
+            openTemplate()
+
+            save()
+
+            val created = webhookRepository.currentWebhooks().single { it.id != existing.id }
+            created.needsSetup shouldBe false
+            verifySavedWebhook(created.id)
+        }
+
+        @Test
+        fun `a template webhook that requires authentication stays in needs setup`() = runTest(testDispatcher) {
+            openTemplate(text = forwardTemplate().replace("\"authType\": \"none\"", "\"authType\": \"bearer\""))
+
+            save()
+
+            val webhook = webhookRepository.currentWebhooks().single()
+            webhook.auth shouldBe WebhookAuth.BearerToken("")
+            webhook.needsSetup shouldBe true
+            verifySavedWebhook(webhook.id)
+        }
+
+        @Test
+        fun `the forwarding topic and unresolved webhook survive restoring the draft`() = runTest(testDispatcher) {
+            val handle = SavedStateHandle()
+            val first = createViewModel(handle)
+            openTemplate(first)
+            val payload = first.uiState.value.rule.actions.single().getWebhookTemplate()
+
+            val restored = createViewModel(handle)
+            restored.initialize(templateAssetFileName = asset)
+            restored.uiState.value.rule.actions.single().getWebhookTemplate() shouldBe payload
+            save(restored)
+
+            coVerify(exactly = 2) { ruleTemplateRepository.getTemplateText(asset) }
+            verifySavedWebhook(webhookRepository.currentWebhooks().single().id)
+        }
+
+        @Test
+        fun `opening the forwarding template twice generates a fresh topic per draft`() = runTest(testDispatcher) {
+            openTemplate()
+            val anotherEditor = createViewModel()
+            openTemplate(anotherEditor)
+
+            viewModel.uiState.value.rule.actions.single().getWebhookTemplate() shouldNotBe
+                anotherEditor.uiState.value.rule.actions.single().getWebhookTemplate()
+        }
+
+        @Test
+        fun `an unknown placeholder shows the invalid template error`() = runTest(testDispatcher) {
+            openTemplate(text = forwardTemplate().replace("{{template.random_id}}", "{{template.unknown}}"))
+
+            viewModel.uiState.value.loadError?.message shouldBe UiText.StringResource(R.string.rule_editor_error_template_invalid)
+        }
+
+        @Test
+        fun `saving fails without persistence when a template webhook ref cannot be resolved`() = runTest(testDispatcher) {
+            openTemplate()
+            val updatedAsset = forwardTemplate().replace("webhook-1", "webhook-2")
+            coEvery { ruleTemplateRepository.getTemplateText(asset) } returns Result.success(updatedAsset)
+
+            save()
+
+            viewModel.uiState.value.error shouldBe UiText.StringResource(R.string.rule_editor_error_save)
+            webhookRepository.currentWebhooks() shouldBe emptyList()
+            coVerify(exactly = 0) { ruleRepository.saveRule(any()) }
+        }
+
+        @Test
+        fun `choosing a webhook for the template skips resolving its original ref`() = runTest(testDispatcher) {
+            openTemplate()
+            val action = viewModel.uiState.value.rule.actions.single()
+            viewModel.onEvent(UiEvent.OnEditActionClicked(action.id))
+            viewModel.onEvent(UiEvent.OnActionSaved(action.copy(config = action.config - WEBHOOK_REF_KEY + (WEBHOOK_ID_KEY to "chosen"))))
+
+            save()
+
+            coVerify(exactly = 1) { ruleTemplateRepository.getTemplateText(asset) }
+            webhookRepository.currentWebhooks() shouldBe emptyList()
+            verifySavedWebhook("chosen")
+        }
+
+        @Test
+        fun `saving a non-template rule preserves its selected webhook`() = runTest(testDispatcher) {
+            viewModel.initialize()
+            viewModel.onEvent(UiEvent.OnNameChange("My Rule"))
+            viewModel.onEvent(UiEvent.OnAppsSelected(persistentListOf(AppInfo("com.example", "Example"))))
+            val action = createTestAction(type = ActionType.SEND_WEBHOOK, config = mapOf(WEBHOOK_ID_KEY to "chosen"))
+            viewModel.onEvent(UiEvent.OnActionSaved(action))
+
+            save()
+
+            coVerify(exactly = 0) { ruleTemplateRepository.getTemplateText(any()) }
+            webhookRepository.currentWebhooks() shouldBe emptyList()
+            verifySavedWebhook("chosen")
         }
     }
 

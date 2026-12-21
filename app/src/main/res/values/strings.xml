@@ -1172,6 +1172,8 @@
     <string name="webhook_get_notice">This webhook uses GET — no payload is sent. Use query parameters on the webhook to pass data.</string>
     <string name="webhook_section_title">Webhook</string>
     <string name="webhook_new">New webhook</string>
+    <string name="webhook_template_target">Template webhook</string>
+    <string name="webhook_template_target_pending">Created when you save the rule</string>
     <string name="webhook_mode_fields">Fields</string>
     <string name="webhook_mode_template">Template</string>
     <string name="webhook_notification_fields">Notification fields</string>
@@ -1271,6 +1273,8 @@
     <string name="template_flash_codes_description">Flashes the camera torch when a one-time verification code arrives.</string>
     <string name="template_urgent_alerts_name">Wake me for urgent alerts</string>
     <string name="template_urgent_alerts_description">Rings a full alarm when a notification is marked urgent or an emergency, even on silent, unless it says it is not urgent.</string>
+    <string name="template_forward_to_another_device_name">Forward to another device</string>
+    <string name="template_forward_to_another_device_description">Sends matching notifications to another phone or computer through ntfy.sh. Pick the apps in the next step, then install the ntfy app on the other device and subscribe to the topic shown in the Send webhook action. Messages pass through the ntfy.sh server, and sharing this rule shares the topic.</string>
     <string name="template_category_finance">Finance</string>
     <string name="template_category_deliveries">Deliveries</string>
     <string name="template_category_noise">Noise control</string>

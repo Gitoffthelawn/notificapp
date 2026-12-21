@@ -20,8 +20,8 @@ data class ResolvedRuleImport(
 
 /**
  * Maps the file-local webhook refs of a decoded rules file onto local webhooks: an existing webhook
- * with the same URL and method is reused, otherwise the redacted one from the file is created in
- * the "needs setup" state. Kept out of the pure [RuleJsonCodec] because it reads and writes the
+ * with the same URL and method is reused (a needs-setup one only for a needs-setup webhook),
+ * otherwise the redacted one from the file is created in the "needs setup" state. Kept out of the pure [RuleJsonCodec] because it reads and writes the
  * [WebhookRepository].
  */
 class RuleImportResolver @Inject constructor(
@@ -41,7 +41,8 @@ class RuleImportResolver @Inject constructor(
         ResolvedRuleImport(rules = rules.map { it.withResolvedWebhooks(idByRef) }, webhooksNeedingSetup = needingSetup)
     }
 
-    private fun Webhook.sameTargetAs(other: Webhook): Boolean = url.trim() == other.url.trim() && method == other.method
+    /** A needs-setup webhook never delivers, so it must not stand in for one that is ready to deliver. */
+    private fun Webhook.sameTargetAs(other: Webhook): Boolean = url.trim() == other.url.trim() && method == other.method && (other.needsSetup || !needsSetup)
 
     private fun Rule.withResolvedWebhooks(idByRef: Map<String, String>): Rule = copy(
         actions = actions.map { action ->

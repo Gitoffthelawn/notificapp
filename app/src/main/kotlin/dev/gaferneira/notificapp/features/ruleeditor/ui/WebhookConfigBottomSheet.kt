@@ -157,9 +157,19 @@ private fun WebhookPickerSection(
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(tokens.spacing.xs)) {
         SectionLabel(text = stringResource(R.string.webhook_section_title))
 
+        if (uiState.config.pendingWebhookRef != null) {
+            WebhookPickerRow(
+                label = stringResource(R.string.webhook_template_target),
+                supportingText = stringResource(R.string.webhook_template_target_pending),
+                selected = true,
+                onClick = {},
+            )
+        }
+
         uiState.webhooks.forEach { webhook ->
             WebhookPickerRow(
-                webhook = webhook,
+                label = webhook.name,
+                supportingText = webhook.url,
                 selected = webhook.id == uiState.config.webhookId,
                 onClick = { onEvent(UiEvent.OnWebhookSelected(webhook.id)) },
             )
@@ -178,13 +188,15 @@ private fun WebhookPickerSection(
 
 @Composable
 private fun WebhookPickerRow(
-    webhook: Webhook,
+    modifier: Modifier = Modifier,
+    label: String,
+    supportingText: String,
     selected: Boolean,
     onClick: () -> Unit,
 ) {
     val tokens = NotificappTheme.tokens
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .heightIn(min = tokens.sizes.minTouchTarget)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
@@ -194,9 +206,9 @@ private fun WebhookPickerRow(
     ) {
         RadioButton(selected = selected, onClick = null)
         Column {
-            Text(text = webhook.name, style = MaterialTheme.typography.bodyLarge, color = tokens.colors.textPrimary)
+            Text(text = label, style = MaterialTheme.typography.bodyLarge, color = tokens.colors.textPrimary)
             Text(
-                text = webhook.url,
+                text = supportingText,
                 style = MaterialTheme.typography.bodySmall,
                 color = tokens.colors.textSecondary,
             )
@@ -429,16 +441,16 @@ private fun previewSheetUiState() = UiState(
 )
 
 @Composable
-private fun WebhookConfigBottomSheetPreviewContent() {
+private fun WebhookConfigBottomSheetPreviewContent(uiState: UiState = previewSheetUiState()) {
     NotificappTheme {
         SheetScaffold(
             title = stringResource(R.string.action_type_webhook_label),
             subtitle = stringResource(ActionType.SEND_WEBHOOK.ui().descriptionRes),
-            primaryAction = SheetAction(label = confirmLabelFor(isEdit = false), onClick = {}),
+            primaryAction = SheetAction(label = confirmLabelFor(isEdit = uiState.isEditing), onClick = {}),
             secondaryAction = SheetAction(label = stringResource(R.string.rule_editor_action_cancel), onClick = {}),
             modifier = Modifier.background(NotificappTheme.tokens.colorScheme.surfaceContainerLow),
         ) {
-            WebhookConfigSheetBody(uiState = previewSheetUiState(), onEvent = {})
+            WebhookConfigSheetBody(uiState = uiState, onEvent = {})
         }
     }
 }
@@ -450,3 +462,21 @@ private fun WebhookConfigBottomSheetPreview() = WebhookConfigBottomSheetPreviewC
 @Preview(showBackground = true, name = "Send webhook sheet - Dark", uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun WebhookConfigBottomSheetPreviewDark() = WebhookConfigBottomSheetPreviewContent()
+
+@Preview(showBackground = true, name = "Send webhook sheet - Pending template webhook")
+@Preview(
+    showBackground = true,
+    name = "Send webhook sheet - Pending template webhook - Dark",
+    uiMode = Configuration.UI_MODE_NIGHT_YES,
+)
+@Composable
+private fun WebhookConfigBottomSheetPendingPreview() = WebhookConfigBottomSheetPreviewContent(
+    uiState = previewSheetUiState().copy(
+        isEditing = true,
+        config = WebhookConfigUiModel(
+            pendingWebhookRef = "webhook-1",
+            mode = WebhookPayloadMode.TEMPLATE,
+            template = """{"message":"{{content}}"}""",
+        ),
+    ),
+)

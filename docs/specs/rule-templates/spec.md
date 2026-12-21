@@ -23,3 +23,19 @@ Tapping a card SHALL open the rule editor pre-populated and unsaved; "Create rul
 #### Scenario: Template selected
 - WHEN the user taps a template card
 - THEN the editor opens with that template's content and nothing is persisted until Save
+
+### Requirement: Per-use template values
+A template MAY contain the template-only marker `{{template.random_id}}` in an action's config. Opening the template SHALL replace every occurrence with one fresh value (`notificapp-` followed by 32 hex characters from a secure random source), so two rules created from the same template never share it. Any other `{{template.…}}` marker SHALL make the template fail to open. Delivery tokens (`{{title}}`, `{{field.<id>}}`…) are left for delivery.
+
+#### Scenario: Two rules from the forward template
+- GIVEN the "Forward to another device" template
+- WHEN the user opens it twice and saves both rules
+- THEN each rule's Send webhook payload carries a different ntfy topic
+
+### Requirement: Template webhooks
+A template MAY list webhooks its Send webhook actions use. They SHALL be created only on Save, for actions still pointing at the template's webhook (the user did not pick another one): a local webhook with the same URL and method is reused (a "needs setup" one is not reused for a template webhook that is ready to deliver, since it would never send), otherwise the template's webhook is created. A template webhook with no credentials, headers or query parameters SHALL be created ready to deliver; one with any of those SHALL be created as "needs setup". If this fails, nothing is saved and the save error is shown.
+
+#### Scenario: Saving the forward template twice
+- GIVEN no webhook for `https://ntfy.sh` exists
+- WHEN the user saves a rule from the "Forward to another device" template, then a second one
+- THEN one `ntfy.sh` webhook exists, ready to deliver, and both rules use it

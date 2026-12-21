@@ -167,18 +167,22 @@ private fun Rule.toDto(webhookRefs: Map<String, String>?): RuleDto = RuleDto(
  * rule does, so the whole import fails), if a webhook is malformed, or if an action references a
  * webhook the file doesn't define.
  */
-fun RuleExportDto.toDomain(requireName: Boolean = true): RuleFileImport {
+fun RuleExportDto.toDomain(requireName: Boolean = true): RuleFileImport = toDomain(requireName, allowUnresolvedWebhookRefs = false)
+
+internal fun RuleExportDto.toDomain(requireName: Boolean, allowUnresolvedWebhookRefs: Boolean): RuleFileImport {
     if (rules.isEmpty()) throw RuleImportFailure.InvalidFile()
     val requirements = webhooks.map { WebhookRequirement(ref = it.ref, webhook = it.toDomain()) }
-    val knownRefs = requirements.map { it.ref }.toSet()
+    val knownRefs = if (allowUnresolvedWebhookRefs) null else requirements.map { it.ref }.toSet()
     return RuleFileImport(rules = rules.map { it.toCheckedDomain(requireName, knownRefs) }, webhooks = requirements)
 }
 
-private fun RuleDto.toCheckedDomain(requireName: Boolean, knownWebhookRefs: Set<String>): RuleImportResult {
+private fun RuleDto.toCheckedDomain(requireName: Boolean, knownWebhookRefs: Set<String>?): RuleImportResult {
     if (requireName && name.isBlank()) throw RuleImportFailure.MissingName()
     val result = toDomain()
-    val dangling = result.rule.actions.mapNotNull { it.config[WEBHOOK_REF_KEY] }.firstOrNull { it !in knownWebhookRefs }
-    if (dangling != null) throw RuleImportFailure.DanglingWebhookRef(dangling)
+    if (knownWebhookRefs != null) {
+        val dangling = result.rule.actions.mapNotNull { it.config[WEBHOOK_REF_KEY] }.firstOrNull { it !in knownWebhookRefs }
+        if (dangling != null) throw RuleImportFailure.DanglingWebhookRef(dangling)
+    }
     return result
 }
 

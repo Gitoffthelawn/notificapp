@@ -6,9 +6,15 @@ import dev.gaferneira.notificapp.core.rulesharing.RuleJsonCodec.withFreshIdentit
 import dev.gaferneira.notificapp.domain.model.ActionType
 import dev.gaferneira.notificapp.domain.model.BETA_ACTION_TYPES
 import dev.gaferneira.notificapp.domain.model.COPY_TO_CLIPBOARD_TEMPLATE_KEY
+import dev.gaferneira.notificapp.domain.model.HttpMethod
 import dev.gaferneira.notificapp.domain.model.MatchingOperator
 import dev.gaferneira.notificapp.domain.model.RuleCondition
 import dev.gaferneira.notificapp.domain.model.RuleField
+import dev.gaferneira.notificapp.domain.model.WEBHOOK_REF_KEY
+import dev.gaferneira.notificapp.domain.model.WebhookAuth
+import dev.gaferneira.notificapp.domain.model.WebhookPayloadMode
+import dev.gaferneira.notificapp.domain.model.getWebhookPayloadMode
+import dev.gaferneira.notificapp.domain.model.getWebhookTemplate
 import dev.gaferneira.notificapp.domain.model.saveDataFields
 import dev.gaferneira.notificapp.testutil.createTestNotification
 import io.kotest.matchers.collections.shouldContain
@@ -155,6 +161,29 @@ class RuleTemplatesTest {
         val codeFieldId = rule.saveDataFields().first { it.name == "Code" }.id
         rule.actions[1].config[COPY_TO_CLIPBOARD_TEMPLATE_KEY] shouldBe "{{field.$codeFieldId}}"
         runTemplate("copy-otp-and-dismiss.json", "Your verification code is 482913")?.get("Code") shouldBe "482913"
+    }
+
+    @Test
+    fun `forwarding template resolves a topic and requires a credential-free ntfy webhook`() {
+        val template = checkNotNull(RuleTemplates.find("forward-to-another-device.json"))
+        val file = RuleJsonCodec.decode(readTemplateAsset(template.assetFileName)).getOrThrow()
+        val rule = TemplatePlaceholders { bytes -> bytes.fill(0xab.toByte()) }.resolve(file.single().rule).getOrThrow()
+
+        template.category shouldBe "Alerts"
+        val action = rule.actions.single()
+        action.type shouldBe ActionType.SEND_WEBHOOK
+        action.isEnabled shouldBe true
+        action.getWebhookPayloadMode() shouldBe WebhookPayloadMode.TEMPLATE
+        val topic = "notificapp-" + "ab".repeat(16)
+        action.getWebhookTemplate() shouldBe """{"topic": "$topic", "title": "{{title}}", "message": "{{content}}"}"""
+
+        val requirement = file.webhooks.single()
+        action.config[WEBHOOK_REF_KEY] shouldBe requirement.ref
+        requirement.webhook.url shouldBe "https://ntfy.sh"
+        requirement.webhook.method shouldBe HttpMethod.POST
+        requirement.webhook.auth shouldBe WebhookAuth.None
+        requirement.webhook.headers shouldBe emptyMap()
+        requirement.webhook.queryParams shouldBe emptyMap()
     }
 
     @Test

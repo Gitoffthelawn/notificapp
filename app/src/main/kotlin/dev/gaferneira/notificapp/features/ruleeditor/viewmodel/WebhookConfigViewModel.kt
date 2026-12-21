@@ -66,7 +66,7 @@ private val PREVIEW_SAMPLE_NOTIFICATION = System.currentTimeMillis().let { now -
  *
  * Observes [WebhookRepository.observeWebhooks] continuously so the picker refreshes live after an
  * inline "New webhook" round-trip through `WebhookEditorScreen`, auto-selecting the newest webhook
- * the first time a not-yet-seen id appears while nothing is selected yet.
+ * the first time a not-yet-seen id appears while no saved webhook is selected.
  */
 @HiltViewModel
 class WebhookConfigViewModel @Inject constructor(
@@ -96,7 +96,7 @@ class WebhookConfigViewModel @Inject constructor(
     override fun onEvent(event: UiEvent) {
         when (event) {
             is UiEvent.Initialize -> initialize(event)
-            is UiEvent.OnWebhookSelected -> setState { copy(config = config.copy(webhookId = event.webhookId)) }
+            is UiEvent.OnWebhookSelected -> selectWebhook(event.webhookId)
             is UiEvent.OnCreateWebhookClicked -> navigateToWebhookEditor()
             is UiEvent.OnModeChanged -> setState { copy(config = config.copy(mode = event.mode)) }
             is UiEvent.OnBuiltinToggled -> toggleBuiltin(event.token, event.checked)
@@ -148,6 +148,10 @@ class WebhookConfigViewModel @Inject constructor(
         viewModelScope.launch {
             navigationHandler.navigate(Routes.webhookEditor(webhookId = null))
         }
+    }
+
+    private fun selectWebhook(webhookId: String) {
+        setState { copy(config = config.copy(webhookId = webhookId, pendingWebhookRef = null)) }
     }
 
     private fun toggleBuiltin(token: String, checked: Boolean) {
@@ -204,7 +208,7 @@ class WebhookConfigViewModel @Inject constructor(
     /**
      * The first emission just seeds [knownWebhookIds] as the baseline (nothing to "auto-select"
      * yet - that would clobber an existing selection when editing). On every later emission, if a
-     * not-yet-seen id appears and nothing is currently selected, pick the newest of those new ids
+     * not-yet-seen id appears and no saved webhook is selected, pick the newest of those new ids
      * by `createdAt` - the "New webhook" round-trip through `WebhookEditorScreen` this satisfies.
      */
     private fun autoSelectNewestIfNeeded(currentIds: Set<String>, webhooks: List<Webhook>) {
@@ -216,7 +220,7 @@ class WebhookConfigViewModel @Inject constructor(
         val newest = if (canAutoSelect) webhooks.filter { it.id in newIds }.maxByOrNull { it.createdAt } else null
 
         if (newest != null) {
-            setState { copy(config = config.copy(webhookId = newest.id)) }
+            selectWebhook(newest.id)
         }
     }
 }

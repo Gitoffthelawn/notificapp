@@ -164,6 +164,17 @@ object RuleTemplates {
             descriptionRes = R.string.template_priority_person_description,
             categoryRes = R.string.template_category_alerts,
         ),
+        RuleTemplateInfo(
+            assetFileName = "forward-to-another-device.json",
+            name = "Forward to another device",
+            description = "Sends matching notifications to another phone or computer through ntfy.sh. " +
+                "Pick the apps in the next step, then install the ntfy app on the other device and subscribe to the topic shown in the Send webhook action. " +
+                "Messages pass through the ntfy.sh server, and sharing this rule shares the topic.",
+            category = "Alerts",
+            nameRes = R.string.template_forward_to_another_device_name,
+            descriptionRes = R.string.template_forward_to_another_device_description,
+            categoryRes = R.string.template_category_alerts,
+        ),
     )
 
     fun find(assetFileName: String): RuleTemplateInfo? = all.firstOrNull { it.assetFileName == assetFileName }
