@@ -1,0 +1,3 @@
+New: a rule can now tap a notification button (beta), such as "Mark as read" or "Archive".
+New: "Forward to another device" template sends matching notifications to your other phone or computer through ntfy.sh.
+Fixed: custom alarm sounds picked from a file manager keep working, and the screen stays on while an alarm rings. Grouped notifications are released correctly after a snooze. Edits to an action survive screen rotation. The Spanish translation is complete.
