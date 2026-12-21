@@ -118,7 +118,11 @@ private fun ActionLineRow(line: ActionLineUi) {
     Row(horizontalArrangement = Arrangement.spacedBy(tokens.spacing.sm), verticalAlignment = Alignment.CenterVertically) {
         Icon(imageVector = ui.icon, contentDescription = null, tint = tokens.colors.textSecondary, modifier = Modifier.size(tokens.sizes.iconSmall))
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = stringResource(ui.labelRes), style = MaterialTheme.typography.bodyMedium, color = tokens.colors.textPrimary)
+            Text(
+                text = line.tapActionText() ?: stringResource(ui.labelRes),
+                style = MaterialTheme.typography.bodyMedium,
+                color = tokens.colors.textPrimary,
+            )
             line.reason?.let { DetailText(it) }
         }
         Text(text = line.outcome.label(), style = MaterialTheme.typography.labelMedium, color = line.outcome.color())

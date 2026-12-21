@@ -16,20 +16,16 @@ class ReplyReceiver : BroadcastReceiver() {
         val text = RemoteInput.getResultsFromIntent(intent)?.getCharSequence(KEY_TEXT)?.toString() ?: return
         val marker = intent.getStringExtra(EXTRA_MARKER).orEmpty()
         Log.i(TAG, "Reply received for $marker: $text")
-        QaNotifier(context).showReplied(intent.getIntExtra(EXTRA_ID, 0), text)
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putString(KEY_LAST_REPLY, "$marker: $text")
-            .putBoolean(KEY_UNSEEN, true)
-            .apply()
+        val title = intent.getStringExtra(EXTRA_TITLE) ?: QaNotifier.REPLY_TITLE
+        QaNotifier(context).showReplied(intent.getIntExtra(EXTRA_ID, 0), text, title)
+        InteractionStatus.store(context, "Last reply: $marker: $text")
     }
 
     companion object {
         const val TAG = "QaFixture"
         const val EXTRA_ID = "notification_id"
         const val EXTRA_MARKER = "marker"
+        const val EXTRA_TITLE = "title"
         const val KEY_TEXT = "reply_text"
-        const val PREFS = "qa_fixture"
-        const val KEY_LAST_REPLY = "last_reply"
-        const val KEY_UNSEEN = "last_reply_unseen"
     }
 }

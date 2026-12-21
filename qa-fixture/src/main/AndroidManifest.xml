@@ -20,6 +20,9 @@
         <receiver
             android:name=".ReplyReceiver"
             android:exported="false" />
+        <receiver
+            android:name=".ButtonReceiver"
+            android:exported="false" />
     </application>
 
 </manifest>

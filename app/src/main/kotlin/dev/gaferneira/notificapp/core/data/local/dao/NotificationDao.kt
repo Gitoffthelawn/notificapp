@@ -207,10 +207,10 @@ internal interface NotificationDao {
     suspend fun markAsProcessed(ids: List<String>)
 
     /**
-     * Scrub a notification's free-text fields for privacy (`deleteRawContentAfterExtraction`),
+     * Scrub a notification's free-text fields and button labels for privacy (`deleteRawContentAfterExtraction`),
      * keeping the row itself - and therefore its rule executions and extracted field values - intact.
      */
-    @Query("UPDATE notifications SET raw_content = '', content = NULL, title = NULL WHERE id = :id")
+    @Query("UPDATE notifications SET raw_content = '', content = NULL, title = NULL, action_buttons = '[]' WHERE id = :id")
     suspend fun redactContent(id: String)
 
     /**

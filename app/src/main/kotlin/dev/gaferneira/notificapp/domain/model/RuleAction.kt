@@ -260,6 +260,18 @@ data class RuleAction(
             isEnabled = isEnabled,
             config = mapOf(SEND_REPLY_TEMPLATE_KEY to template),
         )
+
+        /** Create a `TAP_NOTIFICATION_ACTION` (BETA) action targeting a source notification button. */
+        fun createTapNotificationAction(
+            id: String,
+            target: TapActionTarget,
+            isEnabled: Boolean = true,
+        ): RuleAction = RuleAction(
+            id = id,
+            type = ActionType.TAP_NOTIFICATION_ACTION,
+            isEnabled = isEnabled,
+            config = tapActionTargetConfig(target),
+        )
     }
 }
 
@@ -309,6 +321,9 @@ enum class ActionType {
 
     @SerialName("copy_to_clipboard")
     COPY_TO_CLIPBOARD,
+
+    @SerialName("tap_notification_action")
+    TAP_NOTIFICATION_ACTION,
 }
 
 /**
@@ -318,7 +333,7 @@ enum class ActionType {
  * the starter-template curation exemption (`RuleTemplatesTest`) - a beta action type never forces
  * a curated starter template just to satisfy "every action type is covered somewhere".
  */
-val BETA_ACTION_TYPES: Set<ActionType> = setOf(ActionType.SEND_REPLY)
+val BETA_ACTION_TYPES: Set<ActionType> = setOf(ActionType.SEND_REPLY, ActionType.TAP_NOTIFICATION_ACTION)
 
 /** True if this action type is marked BETA - see [BETA_ACTION_TYPES]. */
 val ActionType.isBeta: Boolean

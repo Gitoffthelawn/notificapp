@@ -67,6 +67,12 @@ interface NotificationRepository {
     ): Result<List<Notification>>
 
     /**
+     * Distinct, non-blank button labels from recent notifications of [packageNames], newest first.
+     * Returns at most [limit] labels, or an empty list for no packages or a non-positive limit.
+     */
+    suspend fun recentButtonLabels(packageNames: List<String>, limit: Int): Result<List<String>>
+
+    /**
      * Count the notifications that [observeNotificationsPaged] / [searchNotificationsPaged] would
      * list for the same filters, as a Flow. Feeds the Inbox filter sheet's live "Show N" count.
      *
@@ -120,7 +126,7 @@ interface NotificationRepository {
     suspend fun markAsProcessed(id: String): Result<Unit>
 
     /**
-     * Scrub a notification's free-text fields (rawContent/content/title) for privacy, keeping the
+     * Scrub a notification's text and action buttons for privacy, keeping the
      * row, its rule executions, and any extracted field values intact. Used when a rule matches
      * with `deleteRawContentAfterExtraction` enabled and actually extracted data.
      */

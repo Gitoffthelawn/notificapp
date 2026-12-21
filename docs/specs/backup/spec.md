@@ -81,6 +81,11 @@ The user SHALL choose a file (system picker accepting any file, or a backup open
 - AND preferences are applied after the transaction commits, except the monitoring-paused flag, which keeps this device's value
 - AND the user lands on Home with a confirmation message
 
+#### Scenario: Older history entries without buttons
+- GIVEN a v1 backup with notification history that predates button capture
+- WHEN the user restores the history
+- THEN those notifications are restored with empty button lists
+
 #### Scenario: Atomic failure
 - GIVEN a backup that fails partway (a later chunk is damaged, an entry is malformed, rows violate the schema)
 - WHEN restore runs

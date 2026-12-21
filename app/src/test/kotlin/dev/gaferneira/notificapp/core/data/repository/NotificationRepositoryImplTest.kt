@@ -1,9 +1,12 @@
 package dev.gaferneira.notificapp.core.data.repository
 
 import app.cash.turbine.test
+import dev.gaferneira.notificapp.core.common.Failure
 import dev.gaferneira.notificapp.core.data.local.dao.AppWithLatestName
 import dev.gaferneira.notificapp.core.data.local.dao.NotificationDao
 import dev.gaferneira.notificapp.core.data.local.entity.NotificationEntity
+import dev.gaferneira.notificapp.domain.model.ButtonSemanticType
+import dev.gaferneira.notificapp.domain.model.NotificationButton
 import dev.gaferneira.notificapp.testutil.createTestNotification
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -55,6 +58,37 @@ class NotificationRepositoryImplTest {
             awaitItem().single().utcOffsetMinutes shouldBe 330
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    @Test
+    fun `saving a notification persists its button labels and stable semantic keys`() = runTest(testDispatcher) {
+        val notification = createTestNotification().copy(
+            actionButtons = listOf(NotificationButton("Archive", ButtonSemanticType.ARCHIVE)),
+        )
+        coEvery { dao.upsert(any()) } returns Unit
+
+        repository.saveNotification(notification).isSuccess shouldBe true
+
+        coVerify(exactly = 1) { dao.upsert(match { it.actionButtons == """[{"label":"Archive","type":"archive"}]""" }) }
+    }
+
+    @Test
+    fun `reading buttons tolerates extra fields and unknown semantic keys`() = runTest(testDispatcher) {
+        val payload = """[{"label":"Archive","type":"archive","extra":true},{"label":"Open","type":"future"},{"label":"View"}]"""
+        coEvery { dao.getById("n1") } returns entity("n1").copy(actionButtons = payload)
+
+        repository.getNotification("n1").getOrThrow()?.actionButtons shouldBe listOf(
+            NotificationButton("Archive", ButtonSemanticType.ARCHIVE),
+            NotificationButton("Open", null),
+            NotificationButton("View", null),
+        )
+    }
+
+    @Test
+    fun `reading malformed action buttons keeps the notification and uses an empty list`() = runTest(testDispatcher) {
+        coEvery { dao.getById("n1") } returns entity("n1").copy(actionButtons = "[{")
+
+        repository.getNotification("n1").getOrThrow()?.actionButtons shouldBe emptyList<NotificationButton>()
     }
 
     @Test
@@ -176,6 +210,53 @@ class NotificationRepositoryImplTest {
 
         result.getOrThrow().single().id shouldBe "n1"
         coVerify(exactly = 1) { dao.getRecentByPackageNames(listOf("com.bank"), 10) }
+    }
+
+    @Test
+    fun `recentButtonLabels returns distinct non-blank labels in first-seen order for the requested packages`() = runTest(testDispatcher) {
+        val packages = listOf("com.bank", "com.mail")
+        val newest = entity("new", packageName = "com.mail").copy(
+            actionButtons = """[{"label":"Reply"},{"label":" "},{"label":"Archive"}]""",
+        )
+        val oldest = entity("old", packageName = "com.bank").copy(
+            actionButtons = """[{"label":"Archive"},{"label":"Open"}]""",
+        )
+        coEvery { dao.getRecentByPackageNames(packages, RECENT_BUTTON_NOTIFICATION_LIMIT) } returns listOf(newest, oldest)
+
+        repository.recentButtonLabels(packages, limit = 10).getOrThrow() shouldBe listOf("Reply", "Archive", "Open")
+        coVerify(exactly = 1) { dao.getRecentByPackageNames(packages, RECENT_BUTTON_NOTIFICATION_LIMIT) }
+    }
+
+    @Test
+    fun `recentButtonLabels limits labels after removing duplicates`() = runTest(testDispatcher) {
+        val packages = listOf("com.bank")
+        val row = entity("n1").copy(actionButtons = """[{"label":"Open"},{"label":"Open"},{"label":"Archive"},{"label":"Dismiss"}]""")
+        coEvery { dao.getRecentByPackageNames(packages, RECENT_BUTTON_NOTIFICATION_LIMIT) } returns listOf(row)
+
+        repository.recentButtonLabels(packages, limit = 2).getOrThrow() shouldBe listOf("Open", "Archive")
+    }
+
+    @Test
+    fun `recentButtonLabels is empty when recent notifications have no buttons`() = runTest(testDispatcher) {
+        val packages = listOf("com.bank")
+        coEvery { dao.getRecentByPackageNames(packages, RECENT_BUTTON_NOTIFICATION_LIMIT) } returns listOf(entity("n1"))
+
+        repository.recentButtonLabels(packages, limit = 10).getOrThrow() shouldBe emptyList<String>()
+    }
+
+    @Test
+    fun `recentButtonLabels is empty for no packages or a non-positive limit`() = runTest(testDispatcher) {
+        repository.recentButtonLabels(emptyList(), limit = 10).getOrThrow() shouldBe emptyList<String>()
+        repository.recentButtonLabels(listOf("com.bank"), limit = 0).getOrThrow() shouldBe emptyList<String>()
+        coVerify(exactly = 0) { dao.getRecentByPackageNames(any(), any()) }
+    }
+
+    @Test
+    fun `recentButtonLabels maps query errors to Failure`() = runTest(testDispatcher) {
+        val packages = listOf("com.bank")
+        coEvery { dao.getRecentByPackageNames(packages, RECENT_BUTTON_NOTIFICATION_LIMIT) } throws SQLException("db locked")
+
+        repository.recentButtonLabels(packages, limit = 10).exceptionOrNull().shouldBeInstanceOf<Failure>()
     }
 
     @Test

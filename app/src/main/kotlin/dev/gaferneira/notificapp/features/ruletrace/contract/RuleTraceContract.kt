@@ -7,6 +7,7 @@ import dev.gaferneira.notificapp.domain.model.ConditionCombinator
 import dev.gaferneira.notificapp.domain.model.MatchingCondition
 import dev.gaferneira.notificapp.domain.model.RuleCondition
 import dev.gaferneira.notificapp.domain.model.RuleSummary
+import dev.gaferneira.notificapp.domain.model.TapActionTarget
 import dev.gaferneira.notificapp.features.ruletrace.domain.ActionsBasis
 import dev.gaferneira.notificapp.features.ruletrace.domain.StepOutcome
 import dev.gaferneira.notificapp.features.ruletrace.domain.TraceStepKind
@@ -157,7 +158,12 @@ object RuleTraceContract {
         val failureMessage: String?,
     )
 
-    data class ActionLineUi(val type: ActionType, val outcome: ActionOutcome?, val reason: String?)
+    data class ActionLineUi(
+        val type: ActionType,
+        val outcome: ActionOutcome?,
+        val reason: String?,
+        val tapTarget: TapActionTarget? = null,
+    )
 
     /** A row of the flattened condition tree. [outcome] is PASSED, FAILED, NOT_EVALUATED or INFO (content removed). */
     sealed interface ConditionNodeUi {

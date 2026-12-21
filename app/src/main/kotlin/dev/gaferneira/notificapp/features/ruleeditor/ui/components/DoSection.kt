@@ -38,12 +38,14 @@ import dev.gaferneira.notificapp.core.designsystem.component.IconBadge
 import dev.gaferneira.notificapp.core.designsystem.component.NotificappCard
 import dev.gaferneira.notificapp.core.designsystem.theme.NotificappTheme
 import dev.gaferneira.notificapp.core.ui.mapping.ui
+import dev.gaferneira.notificapp.core.ui.text.summaryText
 import dev.gaferneira.notificapp.domain.model.ActionType
 import dev.gaferneira.notificapp.domain.model.RuleAction
 import dev.gaferneira.notificapp.domain.model.SnoozeMode
 import dev.gaferneira.notificapp.domain.model.getSnoozeDurationMinutes
 import dev.gaferneira.notificapp.domain.model.getSnoozeMode
 import dev.gaferneira.notificapp.domain.model.getSnoozeSchedule
+import dev.gaferneira.notificapp.domain.model.getTapActionTarget
 import dev.gaferneira.notificapp.domain.model.getThrottleWindowMinutes
 import dev.gaferneira.notificapp.domain.model.isBeta
 import dev.gaferneira.notificapp.util.formatDurationMinutes
@@ -88,6 +90,7 @@ private fun RuleAction.cardSubtitle(extractDataFieldCount: Int): String? = when 
     } else {
         pluralStringResource(R.plurals.do_extract_field_count, extractDataFieldCount, extractDataFieldCount)
     }
+    ActionType.TAP_NOTIFICATION_ACTION -> getTapActionTarget()?.summaryText()
     else -> null
 }
 

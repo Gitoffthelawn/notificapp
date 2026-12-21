@@ -17,6 +17,7 @@ import dev.gaferneira.notificapp.domain.model.Rule
 import dev.gaferneira.notificapp.domain.model.RuleExecution
 import dev.gaferneira.notificapp.domain.model.RuleSummary
 import dev.gaferneira.notificapp.domain.model.appScope
+import dev.gaferneira.notificapp.domain.model.getTapActionTarget
 import dev.gaferneira.notificapp.domain.repository.NotificationRepository
 import dev.gaferneira.notificapp.domain.repository.RuleExecutionRepository
 import dev.gaferneira.notificapp.domain.repository.RuleRepository
@@ -221,7 +222,9 @@ class TraceRuleUseCase @Inject constructor(
             blockedBy,
         )
         else -> {
-            val planned = rule.actions.filter { it.isEnabled }.map { ActionLine(it.id, it.type, outcome = null) }
+            val planned = rule.actions.filter { it.isEnabled }.map {
+                ActionLine(it.id, it.type, outcome = null, tapTarget = it.getTapActionTarget())
+            }
             val outcome = when {
                 blockedBy != null -> StepOutcome.NOT_EVALUATED
                 planned.isEmpty() -> StepOutcome.INFO

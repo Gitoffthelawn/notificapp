@@ -60,6 +60,7 @@ Use synthetic notification text; record the Android outcome and what Notificapp 
 - [ ] **Alarm full-screen on Android 14+**: with the full-screen intent permission granted, the call-style screen shows over the lock screen; with it **revoked**, the app degrades (heads-up/ongoing notification with Dismiss/Snooze) and any in-app prompt to grant it works.
 - [ ] Alarm Dismiss and Snooze from both the full-screen UI and the notification; the foreground service stops afterwards.
 - [ ] Alarm audio and vibration behave with Do Not Disturb on (record the result).
+- [ ] **Tap a notification button (BETA)**: scope a live rule to the QA fixture and match `New message` in the notification text. Use **Post message with buttons** (`post_buttons`) to seed the editor and confirm that Buttons seen offers Mark as read and Archive. With a fresh marker for each post, try the Archive label, the Mark as read semantic type, and position 1 (Mark as read). Check that the shade shows `Tapped: <label>` and Notificapp records success. Target Reply by exact label and verify that the action is skipped and the notification stays as posted.
 
 ## Webhooks and WorkManager
 

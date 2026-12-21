@@ -245,6 +245,7 @@ class FrozenBackupRestoreTest {
     fun `notifications restore with their capture offset`() = runBlocking<Unit> {
         val notifications = database.backupDao().notificationsAfter("", 10).associateBy { it.id }
 
+        notifications.values.forEach { it.actionButtons shouldBe "[]" }
         notifications.size shouldBe 3
         notifications.getValue("n-1").let {
             it.packageName shouldBe "com.bank.app"

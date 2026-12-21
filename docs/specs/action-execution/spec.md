@@ -152,6 +152,20 @@ An executor MAY hand an action off to a longer-lived component (for example, a f
 - **THEN** remaining actions for that rule match are still executed
 - **AND** the failure is logged
 
+### Requirement: Capture and redact notification buttons
+
+The system SHALL store each eligible notification button's label and recognized Android semantic type in the order supplied by Android. Buttons with blank labels, contextual actions, and actions with any remote input SHALL be excluded. On Android 12 and later, actions whose pending intent opens an activity SHALL also be excluded.
+
+#### Scenario: Capture a notification with mixed actions
+- **GIVEN** a notification on Android 12 or later with Archive, a free-form Reply, a contextual suggestion, a choice-only input, an Open button that launches an activity, and Mark as read
+- **WHEN** the notification is captured
+- **THEN** the stored buttons contain only Archive and Mark as read in their original order
+
+#### Scenario: Delete raw content after extraction
+- **GIVEN** a captured notification with stored buttons and a matching rule that deletes raw content after successful extraction
+- **WHEN** Notificapp redacts the notification
+- **THEN** the notification's stored buttons are cleared along with its original text
+
 ### Requirement: Executors receive extracted fields with id, name and value
 The system SHALL pass each executor the match's extracted values as `ExtractedFields`: a list of entries each carrying the field's stable `id`, its user-facing `name` and its `value`. `{{field.<id>}}` template tokens (Send-webhook TEMPLATE mode, Read aloud, Send reply) and a webhook's FIELDS-mode selections SHALL resolve by field **id**, so renaming a field does not break them. A token whose built-in name is unknown, or whose field id has no extracted value for this match, SHALL resolve to an empty string rather than failing the action. A webhook FIELDS payload SHALL key each extracted value by the field's current **name**, under the `fields` object.
 
@@ -287,3 +301,36 @@ The system SHALL reply to the source notification through its Android direct-rep
 #### Scenario: Dispatch throws
 - **WHEN** the controller throws while replying
 - **THEN** the outcome is `FAILED`
+
+### Requirement: Tap a notification button
+
+For an enabled `TAP_NOTIFICATION_ACTION` (BETA), the system SHALL look up the live source notification by its `sbnKey` and use the same eligibility filter as [capture](#requirement-capture-and-redact-notification-buttons). Label and semantic type matching SHALL select the first eligible match in Android's order. Label matching SHALL use the same text matching semantics as rule conditions. Semantic type matching SHALL try the optional label fallback only when no eligible button has the requested type. Position SHALL count eligible buttons from 1 through 3. On Android 12 and later, the system SHALL check whether the matched button requires unlocking while the device is locked before sending its pending intent.
+
+#### Scenario: First matching button dispatched
+- **GIVEN** multiple eligible buttons that match the target
+- **WHEN** the rule runs against the live notification
+- **THEN** the system sends only the first matching button's pending intent and records `SUCCESS` once dispatch returns
+
+#### Scenario: Position counts eligible buttons
+- **GIVEN** a live notification with a text-input Reply, a contextual suggestion, then Mark as read and Archive
+- **WHEN** the action targets position 1
+- **THEN** the system dispatches Mark as read
+
+#### Scenario: Semantic type with label fallback
+- **GIVEN** an earlier eligible button matches the fallback label and a later one has the requested semantic type
+- **WHEN** the action runs
+- **THEN** the system dispatches the button with the requested type
+- **AND** if the type is absent, it dispatches the first eligible label match
+
+#### Scenario: Locked device and a button that requires unlocking
+- **GIVEN** an Android 12 or later device is locked and the first eligible match requires authentication
+- **WHEN** the action runs against the live notification
+- **THEN** the system records `SKIPPED` without sending the matched button's pending intent or tapping any other button
+
+#### Scenario: Tap skipped
+- **WHEN** the source has no `sbnKey`, the target configuration is missing or invalid, the listener is disconnected, the notification is no longer live, the first eligible match is missing or has no pending intent, or the live lookup returns `RequiresUnlock`
+- **THEN** the system sends nothing and records `SKIPPED`
+
+#### Scenario: Dispatch fails
+- **WHEN** sending the pending intent throws
+- **THEN** the system records `FAILED`, with coroutine cancellation rethrown

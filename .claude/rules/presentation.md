@@ -19,6 +19,7 @@ paths:
 - State via `collectAsStateWithLifecycle()`.
 - Domain-free shared visuals (cards, badges, pills, indicators, charts) live in `core/designsystem/component/`; domain-aware shared UI in `core/ui/{app,rule,mapping,text}` (`core/ui/components` no longer exists). See `docs/guides/common-patterns.md` — "Adding a Shared UI Component".
 - Style with the Compose Styles API (`core/designsystem/theme/Styles.kt` + `NotificappTokens`). Tokens (colors from the app icon, type, spacing, radius) live only in `core/designsystem/theme`; there is no dynamic color. No `.copy(alpha = …)` tonal colors, `Color(0x…)` or numeric `.dp`/`.sp` in screens; hardcoded shapes are a review convention. Material `Button`/`Card`/`TextField` don't support `Style` yet and keep their `MaterialTheme.colorScheme` params.
+- Rule-editor action sheets get a ViewModel scoped to the editor entry, and their `LaunchedEffect` re-sends `Initialize` after a rotation. `Initialize` must ignore a repeat with the same arguments and reset only after Confirm or Dismiss, or a rotation wipes the user's unsaved edits.
 
 ## Strings (ADR 014)
 - User-facing text comes from `stringResource` (messages built in ViewModels, including errors, as `UiText`); add every string to `values/strings.xml` and `values-es/strings.xml` — `docs/guides/common-patterns.md` — "Adding/Translating a User-Facing String".

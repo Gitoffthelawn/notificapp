@@ -485,6 +485,38 @@
     <string name="action_type_read_aloud_description">Dice un mensaje breve creado con los datos de la notificación</string>
     <string name="action_type_send_reply_label">Enviar respuesta</string>
     <string name="action_type_send_reply_description">Responde directamente a la notificación. Puede fallar: solo funciona en apps compatibles</string>
+    <string name="action_type_tap_notification_action_label">Pulsar un botón de la notificación</string>
+    <string name="action_type_tap_notification_action_description">Pulsa uno de los botones de la notificación, como \"Marcar como leído\"</string>
+
+    <!-- Tap notification button configuration -->
+    <string name="tap_action_limitations_note">Solo pulsa botones que funcionan en segundo plano. Se omiten los botones que requieren escribir o abren una pantalla, y los que requieren desbloquear se omiten mientras el teléfono está bloqueado. Revisa los resultados por acción de la notificación para ver si se ejecutó.</string>
+    <string name="tap_action_by_label">Por etiqueta</string>
+    <string name="tap_action_by_type">Por tipo</string>
+    <string name="tap_action_by_position">Por posición</string>
+    <string name="tap_action_position_value">%1$d</string>
+    <string name="tap_action_button_label">Etiqueta del botón</string>
+    <string name="tap_action_button_type">Tipo de botón</string>
+    <string name="tap_action_fallback_label">Etiqueta alternativa (opcional)</string>
+    <string name="tap_action_ignore_case">Ignorar mayúsculas y minúsculas</string>
+    <string name="tap_action_buttons_seen">Botones detectados</string>
+    <string name="tap_action_buttons_seen_empty">Aún no se han detectado botones en las notificaciones recientes de estas apps</string>
+    <string name="tap_action_preset_mark_as_read">Marcar como leído</string>
+    <string name="tap_action_preset_mark_read">Marcar leído</string>
+    <string name="tap_action_preset_read">Leído</string>
+    <string name="tap_action_type_mark_as_read">Marcar como leído</string>
+    <string name="tap_action_type_mark_as_unread">Marcar como no leído</string>
+    <string name="tap_action_type_delete">Eliminar</string>
+    <string name="tap_action_type_archive">Archivar</string>
+    <string name="tap_action_type_mute">Silenciar</string>
+    <string name="tap_action_type_unmute">Dejar de silenciar</string>
+    <string name="tap_action_type_thumbs_up">Pulgar arriba</string>
+    <string name="tap_action_type_thumbs_down">Pulgar abajo</string>
+    <string name="tap_action_type_call">Llamar</string>
+    <string name="tap_action_summary_label">Pulsa un botón cuya etiqueta coincide con %1$s</string>
+    <string name="tap_action_quoted_label">«%1$s»</string>
+    <string name="tap_action_summary_type">Pulsa el botón «%1$s»</string>
+    <string name="tap_action_summary_position">Pulsa el botón %1$d</string>
+
 
     <!-- Condition labels -->
     <string name="condition_field_text">Contenido</string>

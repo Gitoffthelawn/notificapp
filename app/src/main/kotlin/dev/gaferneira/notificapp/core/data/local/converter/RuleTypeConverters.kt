@@ -6,6 +6,11 @@ import dev.gaferneira.notificapp.domain.model.RuleField
 import kotlinx.serialization.json.Json
 import java.time.LocalDate
 
+internal val storageJson = Json {
+    ignoreUnknownKeys = true
+    encodeDefaults = true
+}
+
 /**
  * Room TypeConverters for complex rule-related types.
  *
@@ -15,24 +20,19 @@ import java.time.LocalDate
  */
 class RuleTypeConverters {
 
-    private val json = Json {
-        ignoreUnknownKeys = true
-        encodeDefaults = true
-    }
-
     // ========== String Map (for extracted data) ==========
     @TypeConverter
-    fun fromStringMap(map: Map<String, String>): String = json.encodeToString(map)
+    fun fromStringMap(map: Map<String, String>): String = storageJson.encodeToString(map)
 
     @TypeConverter
-    fun toStringMap(jsonString: String): Map<String, String> = json.decodeFromString(jsonString)
+    fun toStringMap(jsonString: String): Map<String, String> = storageJson.decodeFromString(jsonString)
 
     // ========== String List (for targetApps and other lists) ==========
     @TypeConverter
-    fun fromStringList(list: List<String>): String = json.encodeToString(list)
+    fun fromStringList(list: List<String>): String = storageJson.encodeToString(list)
 
     @TypeConverter
-    fun toStringList(jsonString: String): List<String> = json.decodeFromString(jsonString)
+    fun toStringList(jsonString: String): List<String> = storageJson.decodeFromString(jsonString)
 
     // ========== RuleField.FieldType (for the DataBrowserRow raw-query projection) ==========
     // Column storage format matches RuleFieldMapper, which persists `fieldType.name` (not the

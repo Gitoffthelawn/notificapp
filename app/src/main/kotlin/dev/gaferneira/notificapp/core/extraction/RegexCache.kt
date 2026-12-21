@@ -5,9 +5,8 @@ import java.util.Collections
 /**
  * Bounded, thread-safe cache of compiled [Regex] instances, keyed by pattern string.
  *
- * Shared by [FieldExtractor] and [RuleMatcher] so user-supplied patterns (rule regex conditions,
- * field regex extraction methods) are compiled once and reused across every notification/backtest
- * candidate, instead of paying `Pattern.compile` on every extraction/match call.
+ * Reuses compiled patterns across extraction and matching calls, including the literal
+ * whole-word patterns built by [TextMatcher].
  */
 internal object RegexCache {
 

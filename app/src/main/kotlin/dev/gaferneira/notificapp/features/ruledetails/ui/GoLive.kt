@@ -20,8 +20,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import dev.gaferneira.notificapp.R
 import dev.gaferneira.notificapp.core.designsystem.theme.NotificappTheme
 import dev.gaferneira.notificapp.core.ui.mapping.ui
+import dev.gaferneira.notificapp.core.ui.text.summaryText
 import dev.gaferneira.notificapp.domain.model.Rule
 import dev.gaferneira.notificapp.domain.model.RuleAction
+import dev.gaferneira.notificapp.domain.model.getTapActionTarget
 import kotlinx.collections.immutable.persistentListOf
 
 /** Confirmation dialog for going live; lists what will start running. */
@@ -78,7 +80,10 @@ internal fun GoLiveDialogContent(
                         tint = tokens.colorScheme.primary,
                         modifier = Modifier.size(tokens.sizes.icon),
                     )
-                    Text(text = stringResource(ui.labelRes), style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        text = action.getTapActionTarget()?.summaryText() ?: stringResource(ui.labelRes),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
                 }
             }
         }

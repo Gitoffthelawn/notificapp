@@ -219,7 +219,7 @@ class ProcessNotificationUseCase @Inject constructor(
     }
 
     /**
-     * Scrubs the notification's raw text via [NotificationRepository.redactContent]. Best-effort:
+     * Scrubs the notification's raw text and action buttons via [NotificationRepository.redactContent]. Best-effort:
      * the rule executions and extracted fields are already saved, so a failure here is logged but
      * must not fail the whole pipeline.
      */

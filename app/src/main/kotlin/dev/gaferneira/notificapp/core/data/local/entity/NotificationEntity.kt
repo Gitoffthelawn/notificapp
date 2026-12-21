@@ -69,4 +69,7 @@ internal data class NotificationEntity(
 
     @ColumnInfo(name = "utc_offset_minutes", defaultValue = "0")
     val utcOffsetMinutes: Int = 0,
+
+    @ColumnInfo(name = "action_buttons", defaultValue = "'[]'")
+    val actionButtons: String = "[]",
 )

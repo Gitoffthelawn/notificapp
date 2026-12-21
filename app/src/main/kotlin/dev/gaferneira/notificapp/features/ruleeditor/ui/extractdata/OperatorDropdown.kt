@@ -66,6 +66,7 @@ internal fun OperatorDropdown(
     selected: OperatorChoice,
     onSelect: (OperatorChoice) -> Unit,
     modifier: Modifier = Modifier,
+    allowNegation: Boolean = true,
 ) {
     var expanded by remember { mutableStateOf(false) }
 
@@ -80,7 +81,8 @@ internal fun OperatorDropdown(
         )
 
         ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            OperatorGroup.entries.forEachIndexed { index, group ->
+            val groups = OperatorGroup.entries.filter { allowNegation || it != OperatorGroup.EXCLUDE }
+            groups.forEachIndexed { index, group ->
                 if (index > 0) HorizontalDivider()
                 Text(
                     text = stringResource(group.titleRes),
@@ -90,7 +92,7 @@ internal fun OperatorDropdown(
                         .padding(horizontal = NotificappTheme.tokens.spacing.lg, vertical = NotificappTheme.tokens.spacing.sm)
                         .semantics { heading() },
                 )
-                group.choices.forEach { choice ->
+                group.choices.filter { allowNegation || !it.negate }.forEach { choice ->
                     DropdownMenuItem(
                         text = { Text(choice.operator.displayName(choice.negate)) },
                         onClick = {

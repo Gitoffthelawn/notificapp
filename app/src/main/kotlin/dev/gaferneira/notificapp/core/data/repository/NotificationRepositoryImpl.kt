@@ -11,6 +11,7 @@ import dev.gaferneira.notificapp.core.data.local.dao.FtsQuerySanitizer
 import dev.gaferneira.notificapp.core.data.local.dao.NotificationDao
 import dev.gaferneira.notificapp.core.data.local.dao.NotificationWithOutcomeRow
 import dev.gaferneira.notificapp.core.data.local.entity.NotificationEntity
+import dev.gaferneira.notificapp.core.data.local.mapper.NotificationButtonMapper
 import dev.gaferneira.notificapp.core.di.Dispatcher
 import dev.gaferneira.notificapp.core.di.DispatcherType
 import dev.gaferneira.notificapp.domain.model.AppInfo
@@ -120,6 +121,23 @@ internal class NotificationRepositoryImpl @Inject constructor(
         } catch (e: Exception) {
             Timber.e(e, "Failed to get notifications for backtest")
             e.toFailureResult()
+        }
+    }
+
+    override suspend fun recentButtonLabels(packageNames: List<String>, limit: Int): Result<List<String>> = withContext(ioDispatcher) {
+        dbCatching("Failed to get recent notification button labels") {
+            if (packageNames.isEmpty() || limit <= 0) {
+                emptyList()
+            } else {
+                dao.getRecentByPackageNames(packageNames, RECENT_BUTTON_NOTIFICATION_LIMIT)
+                    .asSequence()
+                    .flatMap { NotificationButtonMapper.decode(it.actionButtons) }
+                    .map { it.label }
+                    .filter { it.isNotBlank() }
+                    .distinct()
+                    .take(limit)
+                    .toList()
+            }
         }
     }
 
@@ -335,6 +353,7 @@ private fun NotificationEntity.toModel(): Notification = Notification(
     appliedRulesCount = this.appliedRulesCount,
     sbnKey = this.sbnKey,
     utcOffsetMinutes = this.utcOffsetMinutes,
+    actionButtons = NotificationButtonMapper.decode(actionButtons),
 )
 
 /**
@@ -364,11 +383,14 @@ private fun Notification.toEntity(): NotificationEntity = NotificationEntity(
     sbnKey = this.sbnKey,
     utcOffsetMinutes = this.utcOffsetMinutes,
     contentHash = ContentHasher.hash(this.packageName, this.title, this.content),
+    actionButtons = NotificationButtonMapper.encode(actionButtons),
 )
 
 /**
  * Paging configuration constants.
  */
+internal const val RECENT_BUTTON_NOTIFICATION_LIMIT = 100
+
 private const val PAGE_SIZE = 50
 private const val PREFETCH_DISTANCE = 100
 private const val INITIAL_LOAD_SIZE = 100

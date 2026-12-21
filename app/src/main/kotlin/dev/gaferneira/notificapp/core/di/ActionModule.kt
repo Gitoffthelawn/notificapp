@@ -20,6 +20,7 @@ import dev.gaferneira.notificapp.core.notification.action.SaveDataActionExecutor
 import dev.gaferneira.notificapp.core.notification.action.SendWebhookActionExecutor
 import dev.gaferneira.notificapp.core.notification.action.SnoozeActionExecutor
 import dev.gaferneira.notificapp.core.notification.action.SystemCurrentTimeProvider
+import dev.gaferneira.notificapp.core.notification.action.TapNotificationActionExecutor
 import dev.gaferneira.notificapp.core.notification.action.TorchController
 import dev.gaferneira.notificapp.core.notification.action.TtsController
 import dev.gaferneira.notificapp.core.notification.action.WebhookRetryTrigger
@@ -171,6 +172,14 @@ internal abstract class ActionModule {
     @IntoMap
     @ActionTypeKey(ActionType.SEND_REPLY)
     abstract fun bindSendReply(impl: NotificationReplyActionExecutor): ActionExecutor
+
+    /**
+     * Binds the executor for [ActionType.TAP_NOTIFICATION_ACTION] (BETA).
+     */
+    @Binds
+    @IntoMap
+    @ActionTypeKey(ActionType.TAP_NOTIFICATION_ACTION)
+    abstract fun bindTapNotificationAction(impl: TapNotificationActionExecutor): ActionExecutor
 
     /**
      * Binds the [WebhookRetryScheduler] port (used by the webhook list's "Retry" action) to the

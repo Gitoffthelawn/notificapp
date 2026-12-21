@@ -95,7 +95,7 @@ internal object RuleTraceUiMapper {
         is TraceStep.AppScope -> TraceStepUi.AppScope(scope, appName, included)
         is TraceStep.Extraction -> TraceStepUi.Extraction(fields?.map { it.toUi() }, contentRedacted, outcome, blockedBy)
         is TraceStep.Conditions -> TraceStepUi.Conditions(trace.toNodes(unavailableConditionIds, fieldNames), outcome, blockedBy)
-        is TraceStep.Actions -> TraceStepUi.Actions(basis, actions.map { ActionLineUi(it.type, it.outcome, it.reason) }, outcome, blockedBy)
+        is TraceStep.Actions -> TraceStepUi.Actions(basis, actions.map { ActionLineUi(it.type, it.outcome, it.reason, it.tapTarget) }, outcome, blockedBy)
     }
 
     private fun FieldTrace.toUi(): ExtractedFieldUi = when (val r = result) {

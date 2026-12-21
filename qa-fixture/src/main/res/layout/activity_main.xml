@@ -113,6 +113,13 @@
             android:layout_height="wrap_content"
             android:backgroundTint="@color/qa_quick"
             android:text="@string/post_reply_message" />
+
+        <Button
+            android:id="@+id/post_buttons_message"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:backgroundTint="@color/qa_quick"
+            android:text="@string/post_buttons_message" />
     </LinearLayout>
 
     <!-- Rule template samples -->

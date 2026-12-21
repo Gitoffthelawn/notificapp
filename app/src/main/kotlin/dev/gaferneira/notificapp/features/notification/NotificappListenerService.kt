@@ -1,11 +1,14 @@
 package dev.gaferneira.notificapp.features.notification
 
+import android.app.KeyguardManager
+import android.app.Notification
 import android.app.RemoteInput
 import android.content.Context
 import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
+import android.os.Build
 import android.os.Bundle
 import android.service.notification.NotificationListenerService
 import android.service.notification.NotificationListenerService.RankingMap
@@ -14,6 +17,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import dev.gaferneira.notificapp.core.common.isBlockedPackage
 import dev.gaferneira.notificapp.core.di.Dispatcher
 import dev.gaferneira.notificapp.core.di.DispatcherType
+import dev.gaferneira.notificapp.core.extraction.NotificationButtonMatcher
 import dev.gaferneira.notificapp.core.notification.NotificationCaptureFilter
 import dev.gaferneira.notificapp.core.notification.NotificationNormalizer
 import dev.gaferneira.notificapp.core.notification.ProcessNotificationUseCase
@@ -22,7 +26,9 @@ import dev.gaferneira.notificapp.core.notification.action.NetworkRetryDebouncer
 import dev.gaferneira.notificapp.core.notification.action.SnoozeReleaseTracker
 import dev.gaferneira.notificapp.core.notification.action.SystemNotificationController
 import dev.gaferneira.notificapp.core.notification.action.SystemNotificationControllerHolder
+import dev.gaferneira.notificapp.core.notification.action.TapResult
 import dev.gaferneira.notificapp.core.notification.action.alarm.AlarmController
+import dev.gaferneira.notificapp.domain.model.TapActionTarget
 import dev.gaferneira.notificapp.domain.repository.SelectedAppRepository
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -157,7 +163,7 @@ class NotificappListenerService :
     override fun snooze(sbnKey: String, durationMs: Long) = snoozeNotification(sbnKey, durationMs)
 
     override fun isDismissable(sbnKey: String): Boolean {
-        val sbn = activeNotifications?.firstOrNull { it.key == sbnKey }
+        val sbn = findActiveNotification(sbnKey)
         if (sbn == null) {
             Timber.d("Cannot dismiss notification $sbnKey: no longer live")
             return false
@@ -191,8 +197,8 @@ class NotificappListenerService :
      * with a non-empty `RemoteInput` - the pair [reply] needs to build and send the reply intent.
      * Returns null (logged) if the notification is no longer live or has no such action.
      */
-    private fun findReplyAction(sbnKey: String): Pair<android.app.Notification.Action, RemoteInput>? {
-        val sbn = activeNotifications?.firstOrNull { it.key == sbnKey }
+    private fun findReplyAction(sbnKey: String): Pair<Notification.Action, RemoteInput>? {
+        val sbn = findActiveNotification(sbnKey)
         if (sbn == null) {
             Timber.d("Cannot reply to notification $sbnKey: no longer live")
             return null
@@ -205,6 +211,35 @@ class NotificappListenerService :
         }
         return replyAction
     }
+
+    override fun tapAction(sbnKey: String, target: TapActionTarget): TapResult {
+        if (systemNotificationControllerHolder.get() !== this) return TapResult.ListenerDisconnected
+
+        return findActiveNotification(sbnKey)?.let { tapMatchingButton(it.notification, target) }
+            ?: TapResult.NotificationGone
+    }
+
+    private fun tapMatchingButton(notification: Notification, target: TapActionTarget): TapResult {
+        val buttons = notification.tappableButtons()
+        val index = NotificationButtonMatcher.match(buttons.map { it.second }, target)
+        val action = index?.let { buttons[it].first } ?: return TapResult.NoMatch
+        val intent = action.actionIntent
+
+        return when {
+            requiresUnlock(action) -> TapResult.RequiresUnlock
+            intent == null -> TapResult.NoMatch
+            else -> {
+                intent.send()
+                TapResult.Tapped
+            }
+        }
+    }
+
+    private fun requiresUnlock(action: Notification.Action): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+        action.isAuthenticationRequired &&
+        getSystemService(KeyguardManager::class.java)?.isDeviceLocked == true
+
+    private fun findActiveNotification(sbnKey: String): StatusBarNotification? = activeNotifications?.firstOrNull { it.key == sbnKey }
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
         if (sbn == null) return

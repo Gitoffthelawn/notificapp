@@ -4,6 +4,7 @@ import dev.gaferneira.notificapp.core.rulesharing.RuleJsonCodec.withFreshIdentit
 import dev.gaferneira.notificapp.core.rulesharing.dto.RULE_EXPORT_SCHEMA_VERSION
 import dev.gaferneira.notificapp.domain.model.ActionType
 import dev.gaferneira.notificapp.domain.model.AppInfo
+import dev.gaferneira.notificapp.domain.model.ButtonSemanticType
 import dev.gaferneira.notificapp.domain.model.ConditionCombinator
 import dev.gaferneira.notificapp.domain.model.ExtractionSource
 import dev.gaferneira.notificapp.domain.model.MatchingCondition
@@ -13,8 +14,10 @@ import dev.gaferneira.notificapp.domain.model.RuleAction
 import dev.gaferneira.notificapp.domain.model.RuleCondition
 import dev.gaferneira.notificapp.domain.model.RuleField
 import dev.gaferneira.notificapp.domain.model.RuleField.ExtractionMethod
+import dev.gaferneira.notificapp.domain.model.TapActionTarget
 import dev.gaferneira.notificapp.domain.model.WEBHOOK_SELECTED_FIELDS_KEY
 import dev.gaferneira.notificapp.domain.model.WEBHOOK_TEMPLATE_KEY
+import dev.gaferneira.notificapp.domain.model.getTapActionTarget
 import dev.gaferneira.notificapp.domain.model.saveDataFields
 import dev.gaferneira.notificapp.testutil.createTestAction
 import dev.gaferneira.notificapp.testutil.createTestCondition
@@ -434,6 +437,30 @@ class RuleJsonCodecTest {
         val decodedRule = decoded.getOrThrow().single().rule
         decodedRule.actions shouldBe sendReplyRule.actions
         encoded shouldContain "\"send_reply\""
+    }
+
+    @Test
+    fun `export re-import preserves tap action targets in every mode`() {
+        val label = TapActionTarget.Label(listOf("Archive", "File away"), MatchingOperator.CONTAINS, ignoreCase = false)
+        val targets = listOf(
+            label,
+            TapActionTarget.Type(ButtonSemanticType.MARK_AS_READ, fallback = null),
+            TapActionTarget.Type(ButtonSemanticType.ARCHIVE, fallback = label),
+            TapActionTarget.Position(3),
+        )
+        val tapRule = rule.copy(
+            actions = persistentListOf<RuleAction>().addAll(
+                targets.mapIndexed { index, target -> RuleAction.createTapNotificationAction("tap-$index", target) },
+            ),
+        )
+
+        val encoded = RuleJsonCodec.encode(tapRule)
+        val decoded = RuleJsonCodec.decode(encoded).getOrThrow().single()
+
+        encoded shouldContain "\"tap_notification_action\""
+        decoded.rule.actions shouldBe tapRule.actions
+        decoded.rule.actions.map { it.getTapActionTarget() } shouldBe targets
+        decoded.skippedActions shouldBe emptyList()
     }
 
     @Test

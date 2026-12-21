@@ -8,6 +8,11 @@ Build a small, separately installable Android app for QA with its own package an
 
 Select the fixture from Notificapp's app picker and grant Notificapp notification access on the test device. This exercises the real path from a separate posting app through Android's [notification listener](https://developer.android.com/reference/android/service/notification/NotificationListenerService) to Notificapp's rules and storage. `adb shell cmd notification post` is useful for a quick platform probe, but [AOSP attributes the post to the shell caller's package](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/android14-release/services/core/java/com/android/server/notification/NotificationShellCmd.java). Notificapp's picker only lists launchable apps, so that command isn't the fixture for the normal app-selection flow.
 
+For tap-action checks, run `scripts/qa-fixture.sh emulator-5554 post_buttons marker QA-TAP` with your emulator serial.
+The `QA Inbox` notification has Reply (text input), Mark as read and Archive in that order. Position 1 should dispatch
+Mark as read. Assert `Button tapped for QA-TAP: Mark as read` under the `QaFixture` logcat tag and `Tapped: Mark as read`
+in the shade.
+
 ## Use the smallest test layer that proves the behavior
 
 | Layer | What it should prove |
@@ -70,8 +75,9 @@ Fixtures must be deterministic: no `System.currentTimeMillis()` or other wall-cl
 3. **Duration snooze.** Follow the matching notification key through a one-minute Android snooze and release. Verify that it stays active, the control remains visible, and the Inbox shows one recorded execution.
 4. **Grouped snooze.** Track the fixture's distinct child and summary keys. Verify that both reappear and stay active and that the Inbox captures only the child.
 5. **Alarm start and stop.** Verify that the alarm foreground service and the alarm audio start. Tap the alarm notification to open its controls, dismiss it, and verify that the service and audio stop.
-6. **Send reply.** Check the fixture receipt and Android notification update for the exact reply. Verify the recorded outcomes for a notification with direct reply, a matching notification without it, and the updated reply text.
-7. **Send webhook.** Receive a marker-bearing POST at an emulator-local HTTP listener and verify that the notification details say **Accepted for delivery**. The test removes its own webhook and uses an ephemeral port.
+6. **Send reply.** Use `post_reply` and check the fixture receipt and Android notification update for the exact reply. Verify the recorded outcomes for a notification with direct reply, a matching notification without it, and the updated reply text.
+7. **Tap a notification button.** Use `post_buttons` and check the fixture receipt and shade update for a matching target. Check that targeting Reply by label produces a skipped outcome and that the editor lists Mark as read and Archive among the buttons seen.
+8. **Send webhook.** Receive a marker-bearing POST at an emulator-local HTTP listener and verify that the notification details say **Accepted for delivery**. The test removes its own webhook and uses an ephemeral port.
 
 Settings navigation (hub, Data & storage, About, licenses, theme sheet) is no longer an end-to-end check: it needs no second app or system UI, so it is covered by the Compose UI tests (`SettingsScreenContentTest` and siblings) and the Settings hub screenshot test (`ShotSettingsHubFitsPixel7`, proving the About row fits without scrolling). The rule check is folded into check 2 because both share the same setup.
 

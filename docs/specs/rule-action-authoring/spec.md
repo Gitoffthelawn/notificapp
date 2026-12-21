@@ -22,14 +22,14 @@ The Rule Editor SHALL let the user add an action by first choosing its type from
 - **AND** the action is added to the rule with no bottom sheet shown
 
 ### Requirement: Each action type owns its configuration surface
-Each action type SHALL own its own configuration surface so per-type logic is isolated, rather than sharing one bottom sheet that branches by type. Types with no configuration (dismiss) SHALL NOT present a bottom sheet. Snooze, alarm, flash, read aloud, copy to clipboard, and send reply SHALL each present their own type-scoped sheet. Editing an action SHALL open (or, for no-config types, not open) the same surface used when adding it.
+Each action type SHALL own its own configuration surface so per-type logic is isolated, rather than sharing one bottom sheet that branches by type. Types with no configuration (dismiss) SHALL NOT present a bottom sheet. Snooze, alarm, flash, read aloud, copy to clipboard, send reply, and tap a notification button SHALL each present their own type-scoped sheet. Editing an action SHALL open (or, for no-config types, not open) the same surface used when adding it.
 
 #### Scenario: Dismiss has no configuration sheet
 - **WHEN** the user adds or taps a dismiss action
 - **THEN** no configuration bottom sheet is shown
 
 #### Scenario: Configurable types present their own sheet
-- **WHEN** the user adds a snooze, alarm, flash, read aloud, copy to clipboard, or send reply action
+- **WHEN** the user adds a snooze, alarm, flash, read aloud, copy to clipboard, send reply, or tap a notification button action
 - **THEN** a bottom sheet dedicated to that type is shown
 
 ### Requirement: Action sheets keep in-progress edits across recreation
@@ -355,8 +355,42 @@ The Send reply sheet SHALL present a Beta badge, a notice that the action is bes
 - **GIVEN** the Send reply sheet with an empty text field
 - **THEN** the confirm button is disabled
 
+### Requirement: Tap a notification button configuration sheet
+
+The sheet SHALL show a Beta badge with a limitations note underneath and offer By label, By type, and By position. By label SHALL support multiple label values, the condition text operators with negated operators omitted, and an Ignore case switch. By type SHALL offer Android semantic types and an optional label fallback. A fallback entered in the sheet SHALL use case-insensitive Contains matching. By position SHALL offer 1, 2, and 3, counting only eligible buttons. Add or Update SHALL require a valid target for the selected mode. Label mode requires at least one added non-blank value, and a blank fallback is omitted in type mode.
+
+#### Scenario: Confirm a label target
+- **GIVEN** By label is selected with no added values
+- **THEN** confirmation is disabled
+- **WHEN** the user adds a non-blank label that is valid for the selected operator
+- **THEN** confirmation is enabled and saves the values, operator and case setting
+
+#### Scenario: Validate label regexes
+- **GIVEN** By label uses the Regex operator
+- **WHEN** the user tries to add an invalid or unsupported pattern from the field, a preset, or a seen label
+- **THEN** the sheet shows a validation error, preserves the field text, and keeps the existing values
+- **WHEN** the user switches to Regex with an invalid or unsupported pattern already added
+- **THEN** the sheet shows a validation error and disables confirmation until all added values are valid for the operator
+
+#### Scenario: Pick from buttons seen
+- **GIVEN** the rule includes the selected apps and their recent notifications include eligible buttons
+- **WHEN** the user opens By label
+- **THEN** Buttons seen shows distinct stored labels from those apps
+- **AND** choosing a valid label adds it as a value and selects Equals for the first value unless Regex is selected
+
+#### Scenario: No buttons seen
+- **WHEN** the rule includes selected apps with no recent button labels
+- **THEN** the section shows an empty state and manual entry is available
+- **AND** the section is hidden when no apps are selected or the rule excludes the selected apps
+
+#### Scenario: Resume or reopen the sheet
+- **WHEN** the device rotates with the sheet open
+- **THEN** the sheet preserves in-progress edits
+- **WHEN** the user closes the sheet by saving or dismissing it and opens it to add a new action
+- **THEN** the sheet starts with default settings
+
 ### Requirement: Action sheets share one layout and single-choice settings are chip selectors
-Every action configuration sheet (snooze, alarm, flash, extract data, webhook, read aloud, copy to clipboard, send reply) SHALL use the same layout: a heading, an optional one-line description, a scrolling body and a pinned Cancel / Add (Update when editing) button row that stays reachable above the keyboard. Single-choice duration settings SHALL be a labelled chip row announced as one radio group: the snooze duration (5 min, 10 min, 15 min, 30 min, 1 h), the throttle window (5 min, 10 min, 30 min, 1 h) and the alarm cooldown ("Cooldown window"), each with a trailing "Custom" chip that reveals a slider when the current value is not a preset. Selecting a chip SHALL change the committed value exactly as before; this is a presentation requirement and does not alter what is stored.
+Every action configuration sheet (snooze, alarm, flash, extract data, webhook, read aloud, copy to clipboard, send reply, tap a notification button) SHALL use the same layout: a heading, an optional one-line description, a scrolling body and a pinned Cancel / Add (Update when editing) button row that stays reachable above the keyboard. Single-choice duration settings SHALL be a labelled chip row announced as one radio group: the snooze duration (5 min, 10 min, 15 min, 30 min, 1 h), the throttle window (5 min, 10 min, 30 min, 1 h) and the alarm cooldown ("Cooldown window"), each with a trailing "Custom" chip that reveals a slider when the current value is not a preset. Selecting a chip SHALL change the committed value exactly as before; this is a presentation requirement and does not alter what is stored.
 
 #### Scenario: Snooze duration presets
 - **WHEN** the user opens the snooze sheet in Duration mode

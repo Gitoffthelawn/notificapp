@@ -1,5 +1,7 @@
 package dev.gaferneira.notificapp.core.notification
 
+import dev.gaferneira.notificapp.domain.model.ButtonSemanticType
+import dev.gaferneira.notificapp.domain.model.NotificationButton
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
 import java.time.ZoneId
@@ -33,6 +35,16 @@ class NotificationNormalizerTest {
         subText = subText,
         tickerText = tickerText,
     )
+
+    @Test
+    fun `action buttons retain their capture order and semantic types`() {
+        val buttons = listOf(NotificationButton("Archive", ButtonSemanticType.ARCHIVE), NotificationButton("Open", null))
+        val raw = rawData().copy(actionButtons = buttons)
+
+        val notification = normalizer.normalize(raw, appName = "App", zone = utc)
+
+        notification.actionButtons shouldBe buttons
+    }
 
     @Test
     fun `title is passed through unchanged`() {

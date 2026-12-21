@@ -18,7 +18,11 @@ data class RuleSummary(
     val fieldNames: Map<String, String> = emptyMap(),
 ) {
     /** An action in the summary; [isEnabled] false means it is configured but currently switched off. */
-    data class Action(val type: ActionType, val isEnabled: Boolean = true)
+    data class Action(
+        val type: ActionType,
+        val isEnabled: Boolean = true,
+        val tapTarget: TapActionTarget? = null,
+    )
 
     sealed interface AppScope {
         /** Apps the scope refers to; empty for [AllApps]. */
@@ -83,7 +87,13 @@ fun Rule.toSummary(includeDisabledActions: Boolean = false): RuleSummary {
         scope = scope,
         conditionMatch = match,
         conditions = conditions,
-        actions = described.map { RuleSummary.Action(type = it.type, isEnabled = it.isEnabled) },
+        actions = described.map {
+            RuleSummary.Action(
+                type = it.type,
+                isEnabled = it.isEnabled,
+                tapTarget = if (it.type == ActionType.TAP_NOTIFICATION_ACTION) it.getTapActionTarget() else null,
+            )
+        },
         actionRun = actionRun,
         fieldNames = actions.filter { it.type == ActionType.SAVE_DATA }.flatMap { it.fields }.associate { it.id to it.name },
     )

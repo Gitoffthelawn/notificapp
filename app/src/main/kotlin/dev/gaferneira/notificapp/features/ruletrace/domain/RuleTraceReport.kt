@@ -6,6 +6,7 @@ import dev.gaferneira.notificapp.core.extraction.FieldTrace
 import dev.gaferneira.notificapp.domain.model.ActionOutcome
 import dev.gaferneira.notificapp.domain.model.ActionType
 import dev.gaferneira.notificapp.domain.model.RuleSummary
+import dev.gaferneira.notificapp.domain.model.TapActionTarget
 
 /** The question "why didn't this rule run on this notification?", answered step by step. */
 data class RuleTraceReport(
@@ -128,7 +129,13 @@ enum class ActionsBasis {
 }
 
 /** [outcome] is null for planned actions and for a recorded outcome this build does not know. */
-data class ActionLine(val actionId: String, val type: ActionType, val outcome: ActionOutcome?, val reason: String? = null)
+data class ActionLine(
+    val actionId: String,
+    val type: ActionType,
+    val outcome: ActionOutcome?,
+    val reason: String? = null,
+    val tapTarget: TapActionTarget? = null,
+)
 
 /** Why a trace could not be built (ADR 006). */
 sealed class RuleTraceFailure : Failure.FeatureFailure(null) {

@@ -131,7 +131,7 @@ A `group` condition nests its own `children` array (any mix of `content_match`, 
 { "id": "...", "type": "save_data", "isEnabled": true, "config": {}, "fields": [] }
 ```
 
-`type` is one of: `save_data`, `dismiss_notification`, `snooze_notification`, `create_alarm`, `flash_alert`, `send_webhook`, `read_aloud`, `send_reply`. Unlike `conditions[].condition`/`.operator` and `fields[].method.type`, an unrecognized `type` here does not fail the import — that one action (and any `fields` it nests) is dropped and reported to the user, and the rest of the rule still imports. This lets a rule exported from a newer app version (with an action type this version doesn't have yet) still import in a degraded but usable form.
+`type` is one of: `save_data`, `dismiss_notification`, `snooze_notification`, `create_alarm`, `flash_alert`, `send_webhook`, `read_aloud`, `send_reply`, `tap_notification_action`. Unlike `conditions[].condition`/`.operator` and `fields[].method.type`, an unrecognized `type` here does not fail the import — that one action (and any `fields` it nests) is dropped and reported to the user, and the rest of the rule still imports. This lets a rule exported from a newer app version (with an action type this version doesn't have yet) still import in a degraded but usable form.
 
 `config` is a free-form `Map<String, String>` whose keys depend on `type` (e.g. `snooze_duration_minutes` for `snooze_notification`, `flash_count`/`flash_duration_ms` for `flash_alert`, `read_aloud_template` for `read_aloud`, `send_reply_template` for `send_reply`) — see the constants in `domain/model/RuleAction.kt`.
 
@@ -142,6 +142,19 @@ For `create_alarm`, `alarm_silence_after_seconds` is the maximum duration of an 
 `read_aloud`'s `read_aloud_template` config value is a plain-text string spoken via on-device text-to-speech, using the same `{{token}}` placeholder syntax as `send_webhook`'s TEMPLATE-mode `webhook_template` (built-in notification tokens, e.g. `{{title}}`/`{{app_name}}`, plus `{{field.<fieldId>}}` for an extracted field) — see `WEBHOOK_TOKEN_REGEX`/`WEBHOOK_FIELD_ID_PREFIX` in `domain/model/WebhookActionConfig.kt`. Unlike the webhook template, the resolved value is spoken as-is, with no JSON escaping.
 
 `send_reply` is **BETA**: it replies to the source notification via its Android direct-reply (`RemoteInput`) action, with `send_reply_template` resolved through the same `{{token}}` placeholder syntax as `read_aloud`. It only works on apps that expose a RemoteInput reply action on their notification — on any other app it silently does nothing (an `ActionOutcome.SKIPPED`, visible in the notification detail's per-action outcomes, never a crash). Beta action types are excluded from the "every action type has a curated starter template" guarantee (see `domain/model/BETA_ACTION_TYPES`).
+
+`tap_notification_action` is **BETA** and targets one button on the live source notification. Its config is written by `domain/model/TapNotificationActionConfig.kt`. All config values are strings.
+
+| Key | Value |
+| --- | --- |
+| `tap_action_mode` | `label`, `type`, or `position` |
+| `tap_action_label_values` | A JSON-encoded non-empty array of strings, e.g. `["Mark as read","Mark read"]` stored as a single string |
+| `tap_action_label_operator` | The enum name, e.g. `EQUALS` or `CONTAINS` |
+| `tap_action_label_ignore_case` | `"true"` or `"false"` |
+| `tap_action_semantic_type` | `mark_as_read`, `mark_as_unread`, `delete`, `archive`, `mute`, `unmute`, `thumbs_up`, `thumbs_down`, or `call` |
+| `tap_action_position` | `"1"`, `"2"`, or `"3"`, counting eligible buttons |
+
+Label mode writes all three `tap_action_label_*` keys. Type mode writes `tap_action_semantic_type` and includes all three label keys only when a label fallback is configured. Position mode writes `tap_action_position` alongside the mode.
 
 `fields` is only ever non-empty on the `save_data` action - it carries that action's extraction fields (see below). Every other action type has an empty `fields` array.
 

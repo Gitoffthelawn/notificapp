@@ -22,6 +22,7 @@ Project-specific pitfalls for the **last** step of a review (`/review-pr`, the v
 ### Data Layer
 
 - Repository methods return `Result<T>`; catch blocks must map the exception to the `Failure` hierarchy (ADR 006) — a raw `Result.failure(e)` or `e.message` string reaching the UI is a defect, not a style nit. Inside `core/data` the `raw-exception-leak` rule blocks it; outside (`core/notification`, workers, enqueuers) only review catches it
+- Code that reads a rule's `targetApps` must respect `isIncludeMode`: in exclude mode they are the apps the rule never acts on
 - New DAO queries touching notification/rule content: check whether a leading-wildcard `LIKE '%...%'` is being introduced on a column that will grow unbounded — flag as non-scaling if so
 
 ### Jetpack Compose & UI
@@ -33,6 +34,7 @@ Project-specific pitfalls for the **last** step of a review (`/review-pr`, the v
 - `@Preview` for both light and dark themes on all screen-level Composables, wrapped in `NotificappTheme(darkTheme = …)` — not a bare `MaterialTheme {}` (bare `MaterialTheme` ignores `uiMode` and always renders light)
 - No hardcoded colors, sizes, or typography — use design system tokens only
 - Content descriptions and semantic properties for accessibility
+- Any UI that offers `MatchingOperator.REGEX_MATCH` validates values with `UserRegex.validate` before saving, as the condition editor does; an invalid pattern saved silently never matches
 - New navigation destinations constructed via the `Routes` factory (ADR 007), never `Screen.X(...)` inline in a Composable
 
 ### Android Lifecycle & Background Work
@@ -44,6 +46,7 @@ Project-specific pitfalls for the **last** step of a review (`/review-pr`, the v
 - **Bounded media and timers**: looping or repeated sounds (`MediaPlayer`, `Ringtone`, `ANDROID_LOOP`) need an explicit upper bound tied to the feature's timeout; a timer clamped with `coerceIn` must not go negative after a restore
 - **Notifications that lead somewhere**: a posted notification needs a `contentIntent` (and usually `setAutoCancel(true)`) unless it is purely informational by design
 - **The OS is late, not punctual**: does any expiry, margin or timeout around an event the OS delivers (alarms, snooze releases, jobs, reposts) still hold when Doze or alarm batching delays it by tens of minutes? A window sized for the requested time turns the late event into a new one (e.g. a late snooze release re-snoozed in a loop)
+- **Fail closed across devices**: can an action executor report SUCCESS when the platform silently blocked the effect (background activity launch, lock screen, OEM restrictions)? Users run every Android version and OEM; detect the case and report SKIPPED instead of a device-dependent SUCCESS
 - **Settings restored from a backup** overwrite the device's values — confirm that is intended for any new preference
 
 ### Testing & Documentation

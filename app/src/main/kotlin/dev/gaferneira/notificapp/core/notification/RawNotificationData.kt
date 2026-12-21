@@ -1,5 +1,7 @@
 package dev.gaferneira.notificapp.core.notification
 
+import dev.gaferneira.notificapp.domain.model.NotificationButton
+
 /**
  * Plain data holder capturing everything [NotificationNormalizer] reads from an Android
  * notification, with no Android imports.
@@ -32,4 +34,5 @@ data class RawNotificationData(
     val subText: String?,
     val tickerText: String?,
     val isGroupSummary: Boolean = false,
+    val actionButtons: List<NotificationButton> = emptyList(),
 )

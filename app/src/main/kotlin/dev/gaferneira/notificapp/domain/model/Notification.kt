@@ -17,6 +17,7 @@ package dev.gaferneira.notificapp.domain.model
  * @property utcOffsetMinutes Device zone offset from UTC, in minutes, at [timestamp] (capture time). Lets
  *   local-time logic (time-of-day/day-of-week conditions, insights) use the wall clock the user
  *   actually experienced, even after the device zone changes. Rows captured before it was stored restore as `0`.
+ * @property actionButtons Captured button labels and semantic types in notification action order
  */
 data class Notification(
     val id: String,
@@ -31,13 +32,14 @@ data class Notification(
     val sbnKey: String? = null,
     val utcOffsetMinutes: Int,
     val outcome: NotificationOutcome = NotificationOutcome.None,
+    val actionButtons: List<NotificationButton> = emptyList(),
 ) {
     val app = AppInfo(packageName, appName)
 
     /**
      * Whether the free-text fields were scrubbed by a rule's delete-raw-content-after-extraction
-     * option (see `NotificationDao.redactContent`): raw content empty, content and title null.
+     * option (see `NotificationDao.redactContent`): raw content and buttons empty, content and title null.
      */
     val isContentRedacted: Boolean
-        get() = rawContent.isEmpty() && content == null && title == null
+        get() = rawContent.isEmpty() && content == null && title == null && actionButtons.isEmpty()
 }

@@ -744,6 +744,38 @@
     <string name="action_type_copy_to_clipboard_description">Copy text built from the notification\'s data, such as a verification code</string>
     <string name="action_type_send_reply_label">Send reply</string>
     <string name="action_type_send_reply_description">Reply to the notification directly. Best effort: only works on apps that support it</string>
+    <string name="action_type_tap_notification_action_label">Tap a notification button</string>
+    <string name="action_type_tap_notification_action_description">Press one of the notification\'s buttons, such as \"Mark as read\"</string>
+
+    <!-- Tap notification button configuration -->
+    <string name="tap_action_limitations_note">Only taps buttons that work in the background. Buttons that need typing or open a screen are skipped, and buttons that require unlocking are skipped while the phone is locked. Check the notification\'s per-action outcomes to see whether it fired.</string>
+    <string name="tap_action_by_label">By label</string>
+    <string name="tap_action_by_type">By type</string>
+    <string name="tap_action_by_position">By position</string>
+    <string name="tap_action_position_value">%1$d</string>
+    <string name="tap_action_button_label">Button label</string>
+    <string name="tap_action_button_type">Button type</string>
+    <string name="tap_action_fallback_label">Fallback label (optional)</string>
+    <string name="tap_action_ignore_case">Ignore case</string>
+    <string name="tap_action_buttons_seen">Buttons seen</string>
+    <string name="tap_action_buttons_seen_empty">No buttons seen yet on recent notifications from these apps</string>
+    <string name="tap_action_preset_mark_as_read">Mark as read</string>
+    <string name="tap_action_preset_mark_read">Mark read</string>
+    <string name="tap_action_preset_read">Read</string>
+    <string name="tap_action_type_mark_as_read">Mark as read</string>
+    <string name="tap_action_type_mark_as_unread">Mark as unread</string>
+    <string name="tap_action_type_delete">Delete</string>
+    <string name="tap_action_type_archive">Archive</string>
+    <string name="tap_action_type_mute">Mute</string>
+    <string name="tap_action_type_unmute">Unmute</string>
+    <string name="tap_action_type_thumbs_up">Thumbs up</string>
+    <string name="tap_action_type_thumbs_down">Thumbs down</string>
+    <string name="tap_action_type_call">Call</string>
+    <string name="tap_action_summary_label">Taps a button matching %1$s</string>
+    <string name="tap_action_quoted_label">\"%1$s\"</string>
+    <string name="tap_action_summary_type">Taps the \"%1$s\" button</string>
+    <string name="tap_action_summary_position">Taps button %1$d</string>
+
 
     <!-- Condition labels -->
     <string name="condition_field_text">Content</string>

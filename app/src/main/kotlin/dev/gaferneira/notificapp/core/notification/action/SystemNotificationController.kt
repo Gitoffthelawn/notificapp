@@ -1,5 +1,7 @@
 package dev.gaferneira.notificapp.core.notification.action
 
+import dev.gaferneira.notificapp.domain.model.TapActionTarget
+
 /**
  * Narrow interface over the Android system notification operations that action executors need.
  *
@@ -36,4 +38,17 @@ interface SystemNotificationController {
      * reply action, is no longer live, or dispatch failed for any reason.
      */
     fun reply(sbnKey: String, text: String): Boolean
+
+    /** Dispatches the first live button matching [target]. Dispatch exceptions propagate to the executor. */
+    fun tapAction(sbnKey: String, target: TapActionTarget): TapResult
+}
+
+enum class TapResult {
+    Tapped,
+    ListenerDisconnected,
+    NotificationGone,
+    NoMatch,
+
+    /** The matched button requires authentication and the device is locked. */
+    RequiresUnlock,
 }

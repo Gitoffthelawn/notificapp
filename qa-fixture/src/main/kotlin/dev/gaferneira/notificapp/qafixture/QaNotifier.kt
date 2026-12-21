@@ -30,6 +30,8 @@ import java.util.concurrent.atomic.AtomicInteger
  * - Chat alerts:   five notifications, title `QA Chat`, text `Message <n> of 5 <marker><stamp>` (n = 1..5).
  * - Reply:        title `QA Messenger`, text `Can you reply? <marker><stamp>`, a `Reply` action with a RemoteInput; status
  *   `Posted reply-able message: <text>`. [ReplyReceiver] handles the reply (see there).
+ * - Buttons:      title `QA Inbox`, text `New message <marker><stamp>`, with Reply, Mark as read, and Archive;
+ *   status `Posted message with buttons: <text>`. [ButtonReceiver] handles Mark as read and Archive.
  * - Template:     title and text from [QaTemplates] (one per bundled rule template; a `{code}` placeholder becomes a
  *   fresh random 6-digit code per post) followed by `<stamp>`, sub text `<marker>`;
  *   status `Posted template <key> (<marker>)<stamp>`.
@@ -95,17 +97,34 @@ class QaNotifier(
     /** Posts a message with a `Reply` RemoteInput action (what Notificapp's Send reply action needs), handled by [ReplyReceiver]. */
     fun postReply(marker: String): String {
         val text = "Can you reply? $marker${stamp()}"
-        if (!post(REPLY_TITLE, text, replyMarker = marker)) return NOT_POSTED
+        if (!post(REPLY_TITLE, text, actions = { id -> addAction(replyAction(id, marker)) })) return NOT_POSTED
         return "Posted reply-able message: $text"
     }
 
+    /** Posts a message with an ineligible Reply button followed by two tappable semantic actions. */
+    fun postButtons(marker: String): String {
+        val text = "New message $marker${stamp()}"
+        val posted = post(BUTTONS_TITLE, text) { id ->
+            addAction(replyAction(id, marker, title = BUTTONS_TITLE))
+            addAction(buttonAction(id, marker, MARK_AS_READ_LABEL, NotificationCompat.Action.SEMANTIC_ACTION_MARK_AS_READ, id * 2))
+            addAction(buttonAction(id, marker, ARCHIVE_LABEL, NotificationCompat.Action.SEMANTIC_ACTION_ARCHIVE, id * 2 + 1))
+        }
+        if (!posted) return NOT_POSTED
+        return "Posted message with buttons: $text"
+    }
+
     /** Updates notification [id] to `Replied: <text>`, like real messaging apps, which also stops the RemoteInput spinner. */
+    fun showReplied(id: Int, text: String, title: String = REPLY_TITLE) = updateNotification(id, title, "Replied: $text")
+
+    /** Updates notification [id] with the label of the tapped button. */
+    fun showTapped(id: Int, label: String) = updateNotification(id, BUTTONS_TITLE, "Tapped: $label")
+
     @SuppressLint("MissingPermission") // The notification being updated was posted with the permission.
-    fun showReplied(id: Int, text: String) {
+    private fun updateNotification(id: Int, title: String, text: String) {
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle(REPLY_TITLE)
-            .setContentText("Replied: $text")
+            .setContentTitle(title)
+            .setContentText(text)
             .setOnlyAlertOnce(true)
             .setAutoCancel(true)
             .build()
@@ -114,6 +133,9 @@ class QaNotifier(
 
     /** What [postReply] will post, for the button label. */
     fun replyPreview(): String = "$REPLY_TITLE: Can you reply? <marker>$PREVIEW_STAMP (with a Reply action)"
+
+    /** What [postButtons] will post, for the button label. */
+    fun buttonsPreview(): String = "$BUTTONS_TITLE: New message <marker>$PREVIEW_STAMP (Reply, $MARK_AS_READ_LABEL, $ARCHIVE_LABEL)"
 
     fun postTemplate(
         key: String,
@@ -167,8 +189,8 @@ class QaNotifier(
         subText: String? = null,
         group: String? = null,
         groupSummary: Boolean = false,
-        replyMarker: String? = null,
         notificationId: Int? = null,
+        actions: NotificationCompat.Builder.(Int) -> Unit = {},
     ): Boolean {
         ensureChannel()
         if (!hasPermission()) return false
@@ -182,17 +204,18 @@ class QaNotifier(
                 .apply { subText?.let { setSubText(it) } }
                 .apply { group?.let { setGroup(it) } }
                 .setGroupSummary(groupSummary)
-                .apply { replyMarker?.let { addAction(replyAction(id, it)) } }
+                .apply { actions(id) }
                 .build()
         manager.notify(id, notification)
         return true
     }
 
     /** `Reply` action: a RemoteInput delivered to [ReplyReceiver] through a mutable PendingIntent (the system fills in the text). */
-    private fun replyAction(id: Int, marker: String): NotificationCompat.Action {
+    private fun replyAction(id: Int, marker: String, title: String = REPLY_TITLE): NotificationCompat.Action {
         val intent = Intent(context, ReplyReceiver::class.java)
             .putExtra(ReplyReceiver.EXTRA_ID, id)
             .putExtra(ReplyReceiver.EXTRA_MARKER, marker)
+            .putExtra(ReplyReceiver.EXTRA_TITLE, title)
         val pending = PendingIntent.getBroadcast(
             context,
             id,
@@ -202,6 +225,28 @@ class QaNotifier(
         val input = RemoteInput.Builder(ReplyReceiver.KEY_TEXT).setLabel("Reply").build()
         return NotificationCompat.Action.Builder(android.R.drawable.ic_menu_send, "Reply", pending)
             .addRemoteInput(input)
+            .build()
+    }
+
+    private fun buttonAction(
+        id: Int,
+        marker: String,
+        label: String,
+        semanticAction: Int,
+        requestCode: Int,
+    ): NotificationCompat.Action {
+        val intent = Intent(context, ButtonReceiver::class.java)
+            .putExtra(ButtonReceiver.EXTRA_ID, id)
+            .putExtra(ButtonReceiver.EXTRA_MARKER, marker)
+            .putExtra(ButtonReceiver.EXTRA_LABEL, label)
+        val pending = PendingIntent.getBroadcast(
+            context,
+            requestCode,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        return NotificationCompat.Action.Builder(android.R.drawable.ic_menu_manage, label, pending)
+            .setSemanticAction(semanticAction)
             .build()
     }
 
@@ -220,6 +265,9 @@ class QaNotifier(
         const val DEFAULT_CURRENCY = "USD"
         const val DEFAULT_MERCHANT = "Corner Cafe"
 
+        private const val BUTTONS_TITLE = "QA Inbox"
+        private const val MARK_AS_READ_LABEL = "Mark as read"
+        private const val ARCHIVE_LABEL = "Archive"
         private const val PREVIEW_STAMP = " · posted <time>"
         private val STAMP_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss")
 

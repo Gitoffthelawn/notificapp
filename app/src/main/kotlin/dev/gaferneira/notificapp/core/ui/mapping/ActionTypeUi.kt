@@ -11,6 +11,7 @@ import androidx.compose.material.icons.filled.NotificationsPaused
 import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.ui.graphics.vector.ImageVector
 import dev.gaferneira.notificapp.R
 import dev.gaferneira.notificapp.domain.model.ActionType
@@ -29,64 +30,24 @@ data class ActionTypeUi(
 )
 
 fun ActionType.ui(): ActionTypeUi = when (this) {
-    ActionType.SAVE_DATA -> ActionTypeUi(
-        type = this,
-        labelRes = R.string.action_type_save_data_label,
-        descriptionRes = R.string.action_type_save_data_description,
-        icon = Icons.Default.Save,
-    )
-    ActionType.CREATE_ALARM -> ActionTypeUi(
-        type = this,
-        labelRes = R.string.action_type_create_alarm_label,
-        descriptionRes = R.string.action_type_create_alarm_description,
-        icon = Icons.Default.Alarm,
-    )
-    ActionType.DISMISS_NOTIFICATION -> ActionTypeUi(
-        type = this,
-        labelRes = R.string.action_type_dismiss_label,
-        descriptionRes = R.string.action_type_dismiss_description,
-        icon = Icons.Default.Delete,
-    )
-    ActionType.SNOOZE_NOTIFICATION -> ActionTypeUi(
-        type = this,
-        labelRes = R.string.action_type_snooze_label,
-        descriptionRes = R.string.action_type_snooze_description,
-        icon = Icons.Default.NotificationsPaused,
-    )
-    ActionType.FLASH_ALERT -> ActionTypeUi(
-        type = this,
-        labelRes = R.string.action_type_flash_label,
-        descriptionRes = R.string.action_type_flash_description,
-        icon = Icons.Default.FlashOn,
-    )
-    ActionType.SEND_WEBHOOK -> ActionTypeUi(
-        type = this,
-        labelRes = R.string.action_type_webhook_label,
-        descriptionRes = R.string.action_type_webhook_description,
-        icon = Icons.Default.Send,
-    )
-    ActionType.READ_ALOUD -> ActionTypeUi(
-        type = this,
-        labelRes = R.string.action_type_read_aloud_label,
-        descriptionRes = R.string.action_type_read_aloud_description,
-        icon = Icons.Default.RecordVoiceOver,
-    )
-    ActionType.SEND_REPLY -> ActionTypeUi(
-        type = this,
-        labelRes = R.string.action_type_send_reply_label,
-        descriptionRes = R.string.action_type_send_reply_description,
-        icon = Icons.AutoMirrored.Filled.Reply,
-    )
-    ActionType.COPY_TO_CLIPBOARD -> ActionTypeUi(
-        type = this,
-        labelRes = R.string.action_type_copy_to_clipboard_label,
-        descriptionRes = R.string.action_type_copy_to_clipboard_description,
-        icon = Icons.Default.ContentCopy,
-    )
+    ActionType.SAVE_DATA -> actionTypeUi(R.string.action_type_save_data_label, R.string.action_type_save_data_description, Icons.Default.Save)
+    ActionType.CREATE_ALARM -> actionTypeUi(R.string.action_type_create_alarm_label, R.string.action_type_create_alarm_description, Icons.Default.Alarm)
+    ActionType.DISMISS_NOTIFICATION -> actionTypeUi(R.string.action_type_dismiss_label, R.string.action_type_dismiss_description, Icons.Default.Delete)
+    ActionType.SNOOZE_NOTIFICATION -> actionTypeUi(R.string.action_type_snooze_label, R.string.action_type_snooze_description, Icons.Default.NotificationsPaused)
+    ActionType.FLASH_ALERT -> actionTypeUi(R.string.action_type_flash_label, R.string.action_type_flash_description, Icons.Default.FlashOn)
+    ActionType.SEND_WEBHOOK -> actionTypeUi(R.string.action_type_webhook_label, R.string.action_type_webhook_description, Icons.Default.Send)
+    ActionType.READ_ALOUD -> actionTypeUi(R.string.action_type_read_aloud_label, R.string.action_type_read_aloud_description, Icons.Default.RecordVoiceOver)
+    ActionType.SEND_REPLY -> actionTypeUi(R.string.action_type_send_reply_label, R.string.action_type_send_reply_description, Icons.AutoMirrored.Filled.Reply)
+    ActionType.TAP_NOTIFICATION_ACTION -> actionTypeUi(R.string.action_type_tap_notification_action_label, R.string.action_type_tap_notification_action_description, Icons.Default.TouchApp)
+    ActionType.COPY_TO_CLIPBOARD -> actionTypeUi(R.string.action_type_copy_to_clipboard_label, R.string.action_type_copy_to_clipboard_description, Icons.Default.ContentCopy)
 }
+
+private fun ActionType.actionTypeUi(@StringRes labelRes: Int, @StringRes descriptionRes: Int, icon: ImageVector) = ActionTypeUi(type = this, labelRes = labelRes, descriptionRes = descriptionRes, icon = icon)
 
 /**
  * Action types not yet configured on the rule — i.e. what the type-picker dialog should offer,
  * enforcing at most one action per type.
  */
-fun availableActionTypes(configured: List<ActionType>): List<ActionType> = ActionType.entries.filter { it !in configured }
+fun availableActionTypes(configured: List<ActionType>): List<ActionType> = ActionType.entries.filter {
+    it !in configured
+}

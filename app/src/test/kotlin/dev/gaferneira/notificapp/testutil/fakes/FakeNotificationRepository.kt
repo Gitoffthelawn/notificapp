@@ -2,6 +2,7 @@ package dev.gaferneira.notificapp.testutil.fakes
 
 import androidx.paging.PagingData
 import dev.gaferneira.notificapp.core.common.ContentHasher
+import dev.gaferneira.notificapp.core.data.repository.RECENT_BUTTON_NOTIFICATION_LIMIT
 import dev.gaferneira.notificapp.domain.model.AppInfo
 import dev.gaferneira.notificapp.domain.model.Notification
 import dev.gaferneira.notificapp.domain.repository.NotificationRepository
@@ -105,6 +106,19 @@ class FakeNotificationRepository(initial: List<Notification> = emptyList()) : No
         return Result.success(filtered.take(limit))
     }
 
+    override suspend fun recentButtonLabels(packageNames: List<String>, limit: Int): Result<List<String>> = Result.success(
+        notifications.value.asSequence()
+            .filter { it.packageName in packageNames }
+            .sortedByDescending { it.timestamp }
+            .take(RECENT_BUTTON_NOTIFICATION_LIMIT)
+            .flatMap { it.actionButtons }
+            .map { it.label }
+            .filter { it.isNotBlank() }
+            .distinct()
+            .take(limit.coerceAtLeast(0))
+            .toList(),
+    )
+
     /** Opt-in failure injection: when set, [observeNotification] fails with this error. */
     var observeError: Throwable? = null
 
@@ -147,7 +161,7 @@ class FakeNotificationRepository(initial: List<Notification> = emptyList()) : No
         redactContentCallCount++
         redactedNotificationIds += notificationId
         notifications.update { list ->
-            list.map { if (it.id == notificationId) it.copy(rawContent = "", content = null, title = null) else it }
+            list.map { if (it.id == notificationId) it.copy(rawContent = "", content = null, title = null, actionButtons = emptyList()) else it }
         }
         return Result.success(Unit)
     }

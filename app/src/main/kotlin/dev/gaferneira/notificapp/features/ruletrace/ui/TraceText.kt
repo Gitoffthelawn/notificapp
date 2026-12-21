@@ -5,9 +5,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import dev.gaferneira.notificapp.R
+import dev.gaferneira.notificapp.core.ui.mapping.ui
 import dev.gaferneira.notificapp.core.ui.text.displayText
+import dev.gaferneira.notificapp.core.ui.text.summaryText
 import dev.gaferneira.notificapp.domain.model.ActionOutcome
+import dev.gaferneira.notificapp.domain.model.ActionType
 import dev.gaferneira.notificapp.domain.model.RuleSummary
+import dev.gaferneira.notificapp.features.ruletrace.contract.RuleTraceContract.ActionLineUi
 import dev.gaferneira.notificapp.features.ruletrace.contract.RuleTraceContract.ConditionNodeUi
 import dev.gaferneira.notificapp.features.ruletrace.contract.RuleTraceContract.SeenValue
 import dev.gaferneira.notificapp.features.ruletrace.contract.RuleTraceContract.TraceStepUi
@@ -44,6 +48,16 @@ internal fun UiState.conditionTexts(): Map<String, String> = steps
     .flatMap { it.nodes }
     .filterIsInstance<ConditionNodeUi.Leaf>()
     .associate { it.condition.id to it.condition.displayText(fieldNames) }
+
+@Composable
+internal fun UiState.tapActionTexts(): Map<ActionLineUi, String> = steps
+    .filterIsInstance<TraceStepUi.Actions>()
+    .flatMap { it.actions }
+    .filter { it.type == ActionType.TAP_NOTIFICATION_ACTION }
+    .associateWith { it.tapActionText() ?: stringResource(it.type.ui().labelRes) }
+
+@Composable
+internal fun ActionLineUi.tapActionText(): String? = tapTarget?.summaryText()
 
 @StringRes
 internal fun TraceStepKind.titleRes(): Int = when (this) {

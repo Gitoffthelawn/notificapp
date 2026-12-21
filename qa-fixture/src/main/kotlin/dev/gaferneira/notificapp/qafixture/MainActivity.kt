@@ -27,7 +27,7 @@ import java.util.Random
 
 /**
  * QA fixture screen. Intent extras (all optional Strings) let tests drive it without typing:
- * `marker` (overrides the field), `action` (`post_bank` | `post_chat` | `post_grouped` | `post_reply` | `post_template` | `post_custom` | `clear`),
+ * `marker` (overrides the field), `action` (`post_bank` | `post_chat` | `post_grouped` | `post_reply` | `post_buttons` | `post_template` | `post_custom` | `clear`),
  * for `post_custom`: `title` and `text` (posted as given, plus the post-time stamp),
  * for `post_template`: `template` (an asset file name without `.json`, e.g. `bank-payment-tracker`; see [QaTemplates],
  * the list screen has one button per template),
@@ -74,6 +74,10 @@ class MainActivity : Activity() {
             describe(getString(R.string.post_reply_message), notifier.replyPreview())
             setOnClickListener { show(notifier.postReply(marker())) }
         }
+        findViewById<Button>(R.id.post_buttons_message).apply {
+            describe(getString(R.string.post_buttons_message), notifier.buttonsPreview())
+            setOnClickListener { show(notifier.postButtons(marker())) }
+        }
         val templateList = findViewById<LinearLayout>(R.id.template_list)
         QaTemplates.all.forEach { sample ->
             templateList.addView(
@@ -99,14 +103,10 @@ class MainActivity : Activity() {
         if (savedInstanceState == null) handle(intent)
     }
 
-    /** Shows a reply captured by [ReplyReceiver] since the last time the screen was shown. */
+    /** Shows the latest reply or button tap received since the last time the screen was shown. */
     override fun onResume() {
         super.onResume()
-        val prefs = getSharedPreferences(ReplyReceiver.PREFS, MODE_PRIVATE)
-        if (prefs.getBoolean(ReplyReceiver.KEY_UNSEEN, false)) {
-            show("Last reply: ${prefs.getString(ReplyReceiver.KEY_LAST_REPLY, "")}")
-            prefs.edit().putBoolean(ReplyReceiver.KEY_UNSEEN, false).apply()
-        }
+        InteractionStatus.consume(this)?.let(::show)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -139,6 +139,7 @@ class MainActivity : Activity() {
                 intent.getStringExtra(EXTRA_TEXT)?.takeIf { it.isNotBlank() } ?: "Grouped message",
             )
             ACTION_POST_REPLY -> notifier.postReply(runMarker)
+            ACTION_POST_BUTTONS -> notifier.postButtons(runMarker)
             ACTION_POST_TEMPLATE -> postTemplate(intent.getStringExtra(EXTRA_TEMPLATE).orEmpty(), runMarker, source = "intent")
             ACTION_POST_CUSTOM ->
                 notifier.postCustom(
@@ -212,6 +213,7 @@ class MainActivity : Activity() {
             findViewById(R.id.send_chat_alerts),
             findViewById(R.id.post_grouped_message),
             findViewById(R.id.post_reply_message),
+            findViewById(R.id.post_buttons_message),
         )
         val noMatch = findViewById<View>(R.id.no_match_text)
         findViewById<EditText>(R.id.search_input).addTextChangedListener(
@@ -280,6 +282,7 @@ class MainActivity : Activity() {
         const val ACTION_POST_CHAT = "post_chat"
         const val ACTION_POST_GROUPED = "post_grouped"
         const val ACTION_POST_REPLY = "post_reply"
+        const val ACTION_POST_BUTTONS = "post_buttons"
         const val ACTION_POST_TEMPLATE = "post_template"
         const val ACTION_POST_CUSTOM = "post_custom"
         const val ACTION_CLEAR = "clear"

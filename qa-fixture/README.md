@@ -20,8 +20,9 @@ adb shell pm grant dev.gaferneira.notificapp.qafixture android.permission.POST_N
 - **+ Custom** (amber, top right, `open_custom`): opens a dialog with title and text fields (`custom_title_input`,
   `custom_text_input`) and **Post** / **Cancel**. Post stays open while both fields are blank; the fields keep the
   last values typed.
-- **Quick alerts**: **Post bank alert** (`post_bank_alert`), **Send five chat alerts** (`send_chat_alerts`) and
-  **Post grouped message** (`post_grouped_message`) and **Post reply-able message** (`post_reply_message`).
+- **Quick alerts**: **Post bank alert** (`post_bank_alert`), **Send five chat alerts** (`send_chat_alerts`),
+  **Post grouped message** (`post_grouped_message`), **Post reply-able message** (`post_reply_message`), and
+  **Post message with buttons** (`post_buttons_message`).
 - **Rule template samples**: one button per template (tag `template_<key>`), coloured by what the template mainly does
   (green tracks data, blue quiets, orange alerts, purple acts).
 - **Clear test alerts** (`clear_test_alerts`, red) and the status line (`status_text`, also shown as a short toast).
@@ -35,7 +36,7 @@ All String extras on the launcher activity (handled in `onCreate` and `onNewInte
 | Extra | Meaning |
 | --- | --- |
 | `marker` | Overrides the run marker |
-| `action` | `post_bank`, `post_chat`, `post_grouped`, `post_reply`, `post_template`, `post_custom`, or `clear` |
+| `action` | `post_bank`, `post_chat`, `post_grouped`, `post_reply`, `post_buttons`, `post_template`, `post_custom`, or `clear` |
 | `title`, `text` | With `post_custom`: the notification title and text (at least one non-blank). With `post_grouped`: optional overrides for both children and summary to isolate a test rule. |
 | `template` | With `post_template`: a bundled template asset name without `.json` (`bank-payment-tracker`, `package-delivery-tracker`, ...; all 15 listed in `QaTemplates.kt`) |
 | `amount`, `currency`, `merchant` | Bank alert fields (defaults `42.50`, `USD`, `Corner Cafe`) |
@@ -70,6 +71,10 @@ Two taps within the same second still produce identical text.
   `Reply received for <marker>: <text>` (tag `QaFixture`), updates the same notification to `Replied: <text>` and shows
   `Last reply: <marker>: <text>` in the status line when the screen next resumes. Verify with
   `adb logcat -s QaFixture` or `adb shell dumpsys notification --noredact | grep Replied`.
+- Buttons (`post_buttons`): title `QA Inbox`, text `New message <marker><stamp>`, with `Reply` (RemoteInput),
+  `Mark as read` and `Archive` in that order. The latter two have matching Android semantic types and immutable
+  PendingIntents to a non-exported receiver. The receiver logs `Button tapped for <marker>: <label>` (tag `QaFixture`),
+  updates the same notification to `Tapped: <label>` and shows `Last button tap: <marker>: <label>` when the screen next resumes.
 - Custom (`post_custom`): title and text as given, text followed by `<stamp>`, run marker in the sub text.
 - `clear` cancels all of the fixture's notifications and reports `Cleared all test alerts (<marker>)` (pass a fresh `marker` nonce to wait on).
 - If POST_NOTIFICATIONS is not granted, post actions report `Not posted: POST_NOTIFICATIONS not granted` (no marker in the status).

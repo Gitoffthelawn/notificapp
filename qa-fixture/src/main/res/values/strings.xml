@@ -17,6 +17,7 @@
     <string name="post_bank_alert">Post bank alert</string>
     <string name="post_grouped_message">Post grouped message</string>
     <string name="post_reply_message">Post reply-able message</string>
+    <string name="post_buttons_message">Post message with buttons</string>
     <string name="send_chat_alerts">Send five chat alerts</string>
     <string name="clear_test_alerts">Clear test alerts</string>
     <string name="clear_test_alerts_detail">Cancels every notification this app has posted</string>
