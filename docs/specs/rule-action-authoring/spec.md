@@ -32,6 +32,17 @@ Each action type SHALL own its own configuration surface so per-type logic is is
 - **WHEN** the user adds a snooze, alarm, flash, read aloud, copy to clipboard, or send reply action
 - **THEN** a bottom sheet dedicated to that type is shown
 
+### Requirement: Action sheets keep in-progress edits across recreation
+An action configuration sheet (including the Extract-data sheet and its nested Add field and Matching logic sheets) SHALL keep the user's unsaved values when the device rotates or the activity is otherwise recreated (dark mode, language, window resize). After the user saves or dismisses a sheet, opening a sheet again SHALL start from the action's saved values, or from defaults when adding.
+
+#### Scenario: Rotating with a sheet open
+- **WHEN** the device rotates or the app is recreated while an action sheet is open with unsaved edits
+- **THEN** the sheet keeps the in-progress values
+
+#### Scenario: Reopening after save or dismiss
+- **WHEN** the user saves or dismisses a sheet and opens a sheet again
+- **THEN** it starts from the action's saved values, or from defaults when adding a new action
+
 ### Requirement: Alarm requests notification permission on commit
 The alarm action's sheet SHALL request notification permission when the user commits the action (taps its confirm/"Add" button), not when the sheet is opened or the type is selected.
 

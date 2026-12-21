@@ -8,7 +8,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -57,13 +59,17 @@ fun SnoozeBottomSheet(
     onSave: (RuleAction) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var outcome by remember { mutableStateOf(initial.toInitialOutcome()) }
-    var minutes by remember {
+    var outcome by rememberSaveable { mutableStateOf(initial.toInitialOutcome()) }
+    var minutes by rememberSaveable {
         mutableIntStateOf(initial?.getSnoozeDurationMinutes() ?: DEFAULT_SNOOZE_DURATION_MINUTES)
     }
-    var batchAtTimeConfig by remember { mutableStateOf(initial.toInitialBatchAtTimeConfig()) }
-    var digestConfig by remember { mutableStateOf(initial.toInitialDigestConfig()) }
-    var throttleWindowMinutes by remember {
+    var batchAtTimeConfig by rememberSaveable(stateSaver = BatchAtTimeConfigSaver) {
+        mutableStateOf(initial.toInitialBatchAtTimeConfig())
+    }
+    var digestConfig by rememberSaveable(stateSaver = DigestScheduleConfigSaver) {
+        mutableStateOf(initial.toInitialDigestConfig())
+    }
+    var throttleWindowMinutes by rememberSaveable {
         mutableIntStateOf(initial?.getThrottleWindowMinutes() ?: DEFAULT_SNOOZE_THROTTLE_WINDOW_MINUTES)
     }
 
@@ -135,6 +141,57 @@ private fun SnoozeOutcomeConfig(
         )
     }
 }
+
+/** Saves a [BatchAtTimeConfig] as primitives so it survives activity recreation (domain stays free of Parcelable). */
+internal val BatchAtTimeConfigSaver: Saver<BatchAtTimeConfig, Any> = listSaver(
+    save = { config ->
+        listOf(
+            config.times.flatMap { (hour, minute) -> listOf(hour, minute) },
+            config.weekdays.map { it.value },
+            config.weekdayMode.name,
+        )
+    },
+    restore = { saved ->
+        @Suppress("UNCHECKED_CAST")
+        val flatTimes = saved[0] as List<Int>
+
+        @Suppress("UNCHECKED_CAST")
+        val weekdays = saved[1] as List<Int>
+        BatchAtTimeConfig(
+            times = flatTimes.chunked(2).map { it[0] to it[1] },
+            weekdays = weekdays.map { java.time.DayOfWeek.of(it) }.toSet(),
+            weekdayMode = WeekdayMode.valueOf(saved[2] as String),
+        )
+    },
+)
+
+/** Saves a [DigestScheduleConfig] as primitives so it survives activity recreation. */
+internal val DigestScheduleConfigSaver: Saver<DigestScheduleConfig, Any> = listSaver(
+    save = { config ->
+        listOf(
+            config.startHour,
+            config.startMinute,
+            config.intervalMinutes,
+            config.windowEndHour,
+            config.windowEndMinute,
+            config.weekdays.map { it.value },
+            config.weekdayMode.name,
+        )
+    },
+    restore = { saved ->
+        @Suppress("UNCHECKED_CAST")
+        val weekdays = saved[5] as List<Int>
+        DigestScheduleConfig(
+            startHour = saved[0] as Int,
+            startMinute = saved[1] as Int,
+            intervalMinutes = saved[2] as Int,
+            windowEndHour = saved[3] as Int,
+            windowEndMinute = saved[4] as Int,
+            weekdays = weekdays.map { java.time.DayOfWeek.of(it) }.toSet(),
+            weekdayMode = WeekdayMode.valueOf(saved[6] as String),
+        )
+    },
+)
 
 /** Determines which [SnoozeOutcome] card an existing action (or a fresh one) starts on. */
 private fun RuleAction?.toInitialOutcome(): SnoozeOutcome = when {

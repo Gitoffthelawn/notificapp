@@ -1093,4 +1093,56 @@ class MatchingLogicViewModelTest {
             viewModel.uiState.value.detectedSample shouldBe null
         }
     }
+
+    @Nested
+    inner class RecreationTests {
+
+        private val condition = RuleCondition.ContentMatchCondition(
+            id = "cond-1",
+            condition = MatchingCondition.TITLE,
+            operator = MatchingOperator.EQUALS,
+            values = listOf("Payment received"),
+        )
+
+        @Test
+        fun `repeating init for edit with the same condition keeps the edits`() {
+            viewModel.onEvent(UiEvent.InitForEdit(condition))
+            viewModel.onEvent(UiEvent.OnMatchingOperatorChange(MatchingOperator.CONTAINS))
+
+            viewModel.onEvent(UiEvent.InitForEdit(condition))
+
+            viewModel.uiState.value.matchingOperator shouldBe MatchingOperator.CONTAINS
+        }
+
+        @Test
+        fun `init for edit after dismiss restores the condition values`() {
+            viewModel.onEvent(UiEvent.InitForEdit(condition))
+            viewModel.onEvent(UiEvent.OnMatchingOperatorChange(MatchingOperator.CONTAINS))
+            viewModel.onEvent(UiEvent.OnDismiss)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            viewModel.onEvent(UiEvent.InitForEdit(condition))
+
+            viewModel.uiState.value.matchingOperator shouldBe MatchingOperator.EQUALS
+        }
+
+        @Test
+        fun `init for edit after confirm restores the condition values`() {
+            viewModel.onEvent(UiEvent.InitForEdit(condition))
+            viewModel.onEvent(UiEvent.OnMatchingOperatorChange(MatchingOperator.CONTAINS))
+            viewModel.onEvent(UiEvent.OnConfirm)
+
+            viewModel.onEvent(UiEvent.InitForEdit(condition))
+
+            viewModel.uiState.value.matchingOperator shouldBe MatchingOperator.EQUALS
+        }
+
+        @Test
+        fun `a new add after confirming an edit starts from add defaults`() {
+            viewModel.onEvent(UiEvent.InitForEdit(condition))
+            viewModel.onEvent(UiEvent.OnConfirm)
+
+            viewModel.uiState.value shouldBe UiState()
+        }
+    }
 }

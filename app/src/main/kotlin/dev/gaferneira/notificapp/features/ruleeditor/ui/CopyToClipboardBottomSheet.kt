@@ -14,7 +14,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,10 +62,10 @@ fun CopyToClipboardBottomSheet(
     onSave: (RuleAction) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var source by remember {
+    var source by rememberSaveable(stateSaver = ClipboardSourceSaver) {
         mutableStateOf(ClipboardSource.fromTemplate(initial?.getCopyToClipboardTemplate().orEmpty(), ruleFields))
     }
-    var customValue by remember {
+    var customValue by rememberSaveable(stateSaver = TextFieldValue.Saver) {
         val text = (source as? ClipboardSource.Custom)?.template.orEmpty()
         mutableStateOf(TextFieldValue(text = text, selection = TextRange(text.length)))
     }
@@ -153,6 +155,24 @@ private fun SourceOptionRow(label: String, selected: Boolean, onClick: () -> Uni
         Text(text = label, style = MaterialTheme.typography.bodyLarge, color = tokens.colors.textPrimary)
     }
 }
+
+/** Saves a [ClipboardSource] as a (kind, value) pair so it survives activity recreation. */
+internal val ClipboardSourceSaver: Saver<ClipboardSource, Any> = listSaver(
+    save = { source ->
+        when (source) {
+            is ClipboardSource.Field -> listOf("field", source.fieldId)
+            is ClipboardSource.Builtin -> listOf("builtin", source.name)
+            is ClipboardSource.Custom -> listOf("custom", source.template)
+        }
+    },
+    restore = { saved ->
+        when (saved[0]) {
+            "field" -> ClipboardSource.Field(saved[1])
+            "builtin" -> ClipboardSource.Builtin(saved[1])
+            else -> ClipboardSource.Custom(saved[1])
+        }
+    },
+)
 
 private val previewFields = persistentListOf(
     RuleField(id = "1", name = "Code", method = ExtractionMethod.RegexPattern("\\d{6}")),

@@ -45,6 +45,9 @@ class MatchingLogicViewModel @Inject constructor(
     /** Tracks the editing condition ID when in EDIT mode */
     private var editingConditionId: String? = null
 
+    /** Last applied [MatchingLogicContract.UiEvent.InitForEdit]; a repeat (e.g. after rotation) must not reset edits. */
+    private var lastInitialization: MatchingLogicContract.UiEvent.InitForEdit? = null
+
     override fun onEvent(event: MatchingLogicContract.UiEvent) {
         handle(event)
         refreshMatchPreview()
@@ -199,6 +202,8 @@ class MatchingLogicViewModel @Inject constructor(
     }
 
     private fun initForEdit(event: MatchingLogicContract.UiEvent.InitForEdit) {
+        if (lastInitialization == event) return
+        lastInitialization = event
         val condition = event.condition
         editingConditionId = condition.id
         setState {
@@ -364,7 +369,15 @@ class MatchingLogicViewModel @Inject constructor(
             sendEffect(MatchingLogicContract.UiEffect.ConditionCreated(condition))
         }
 
+        resetForNextOpen()
         sendEffect(MatchingLogicContract.UiEffect.Dismiss)
+    }
+
+    /** Clears the draft and the remembered init so the next open (add or edit) starts from scratch. */
+    private fun resetForNextOpen() {
+        editingConditionId = null
+        lastInitialization = null
+        setState { MatchingLogicContract.UiState() }
     }
 
     private fun validationErrorFor(state: MatchingLogicContract.UiState): UiText? = when (state.conditionType) {
@@ -465,9 +478,7 @@ class MatchingLogicViewModel @Inject constructor(
 
     private fun dismiss() {
         viewModelScope.launch {
-            // Reset state for next time
-            editingConditionId = null
-            setState { MatchingLogicContract.UiState() }
+            resetForNextOpen()
             sendEffect(MatchingLogicContract.UiEffect.Dismiss)
         }
     }

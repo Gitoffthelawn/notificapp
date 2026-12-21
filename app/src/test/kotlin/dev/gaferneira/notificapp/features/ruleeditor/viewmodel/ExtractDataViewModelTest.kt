@@ -770,4 +770,44 @@ class ExtractDataViewModelTest {
             (viewModel.uiState.value.previewResults["c"] is PreviewResult.Failure) shouldBe true
         }
     }
+
+    @Nested
+    inner class RecreationTests {
+
+        private val field = createTestField(id = "f1", method = ExtractionMethod.SmartAmountDetection())
+        private val init = UiEvent.Init(initialFields = persistentListOf(field), isEditingAction = false, sampleText = null)
+
+        @Test
+        fun `repeating init with the same arguments keeps the draft`() {
+            viewModel.onEvent(init)
+            viewModel.onEvent(UiEvent.OnRemoveFieldClicked("f1"))
+
+            viewModel.onEvent(init)
+
+            viewModel.uiState.value.fields shouldBe persistentListOf()
+        }
+
+        @Test
+        fun `init after dismiss restores the initial fields`() {
+            viewModel.onEvent(init)
+            viewModel.onEvent(UiEvent.OnRemoveFieldClicked("f1"))
+            viewModel.onEvent(UiEvent.OnDismiss)
+
+            viewModel.onEvent(init)
+
+            viewModel.uiState.value.fields shouldBe persistentListOf(field)
+        }
+
+        @Test
+        fun `init after confirm restores the initial fields`() {
+            viewModel.onEvent(init)
+            viewModel.onEvent(UiEvent.OnAutoGenerate)
+            viewModel.onEvent(UiEvent.OnConfirm)
+            viewModel.onEvent(UiEvent.OnRemoveFieldClicked("f1"))
+
+            viewModel.onEvent(init)
+
+            viewModel.uiState.value.fields shouldBe persistentListOf(field)
+        }
+    }
 }

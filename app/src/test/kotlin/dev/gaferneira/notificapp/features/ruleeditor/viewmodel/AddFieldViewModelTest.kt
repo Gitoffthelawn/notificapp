@@ -1118,4 +1118,55 @@ class AddFieldViewModelTest {
             viewModel.uiState.value.extractionField.source shouldBe ExtractionSource.TITLE_AND_CONTENT
         }
     }
+
+    @Nested
+    inner class RecreationTests {
+
+        private val init = UiEvent.Initialize(field = null, notification = null)
+
+        @Test
+        fun `repeating initialize with the same arguments keeps the edits`() {
+            viewModel.onEvent(init)
+            viewModel.onEvent(UiEvent.OnFieldNameChange("Amount"))
+
+            viewModel.onEvent(init)
+
+            viewModel.uiState.value.fieldName shouldBe "Amount"
+        }
+
+        @Test
+        fun `initialize after dismiss starts from defaults again`() {
+            viewModel.onEvent(init)
+            viewModel.onEvent(UiEvent.OnFieldNameChange("Amount"))
+            viewModel.onEvent(UiEvent.OnSheetDismissed)
+
+            viewModel.onEvent(init)
+
+            viewModel.uiState.value.fieldName shouldBe ""
+        }
+
+        @Test
+        fun `initialize after cancel starts from defaults again`() {
+            viewModel.onEvent(init)
+            viewModel.onEvent(UiEvent.OnFieldNameChange("Amount"))
+            viewModel.onEvent(UiEvent.OnCancelClicked)
+
+            viewModel.onEvent(init)
+
+            viewModel.uiState.value.fieldName shouldBe ""
+        }
+
+        @Test
+        fun `initialize after a successful save starts from defaults again`() {
+            viewModel.onEvent(init)
+            viewModel.onEvent(UiEvent.OnFieldNameChange("Amount"))
+            viewModel.onEvent(UiEvent.OnMethodTypeChange(MethodType.CONTAINS_TEXT))
+            viewModel.onEvent(UiEvent.OnContainsTermsChange("paid"))
+            viewModel.onEvent(UiEvent.OnSaveClicked)
+
+            viewModel.onEvent(init)
+
+            viewModel.uiState.value.fieldName shouldBe ""
+        }
+    }
 }

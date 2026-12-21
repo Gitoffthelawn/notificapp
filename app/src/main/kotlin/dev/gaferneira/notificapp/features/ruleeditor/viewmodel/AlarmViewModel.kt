@@ -48,8 +48,13 @@ class AlarmViewModel @Inject constructor(
     private val alarmSoundRepository: AlarmSoundRepository,
 ) : MviViewModel<UiState, UiEvent, UiEffect>(UiState()) {
 
+    private data class AppliedInit(val initial: RuleAction?)
+
     private var soundImport: Job? = null
     private var soundLabelLookup: Job? = null
+
+    /** Last applied [UiEvent.Initialize] input; a repeat (e.g. after rotation) must not reset edits. */
+    private var lastInitialization: AppliedInit? = null
 
     override fun onEvent(event: UiEvent) {
         when (event) {
@@ -132,6 +137,9 @@ class AlarmViewModel @Inject constructor(
     }
 
     private fun initialize(initial: RuleAction?) {
+        val initialization = AppliedInit(initial)
+        if (lastInitialization == initialization) return
+        lastInitialization = initialization
         cancelSoundImport()
         val state = initial?.toUiState() ?: UiState()
         setState { state }
@@ -200,6 +208,7 @@ class AlarmViewModel @Inject constructor(
         val uriChanged = oldUri != null && oldUri != state.backgroundImageUri
         val typeLeftImage = state.initialBackgroundType == AlarmBackgroundType.IMAGE && state.backgroundType != AlarmBackgroundType.IMAGE
         val oldUriToCheck = oldUri.takeIf { uriChanged || typeLeftImage }
+        lastInitialization = null
         sendEffect(UiEffect.ConfirmSave(state.toRuleAction(), oldUriToCheck))
     }
 
@@ -208,6 +217,7 @@ class AlarmViewModel @Inject constructor(
      * forever. Only releases if it differs from the already-persisted uri (if any).
      */
     private fun onSheetDismissed() {
+        lastInitialization = null
         cancelSoundImport()
         setState { copy(isCopyingSound = false) }
         val state = uiState.value

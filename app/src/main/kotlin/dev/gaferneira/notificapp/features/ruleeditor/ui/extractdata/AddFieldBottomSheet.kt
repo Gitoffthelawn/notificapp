@@ -100,6 +100,11 @@ fun AddFieldBottomSheet(
         skipPartiallyExpanded = true,
     )
 
+    val dismiss = {
+        viewModel.onEvent(UiEvent.OnSheetDismissed)
+        onDismiss()
+    }
+
     // Initialize with sample text when shown
     LaunchedEffect(fieldToEdit, notification) {
         viewModel.onEvent(UiEvent.Initialize(fieldToEdit, notification))
@@ -112,7 +117,7 @@ fun AddFieldBottomSheet(
                 onFieldSaved(effect.field)
             }
             is AddFieldContract.UiEffect.CancelAndReturn -> {
-                onDismiss()
+                dismiss()
             }
             is AddFieldContract.UiEffect.ShowError -> {
                 // Error is already shown via validation in the bottom sheet
@@ -121,7 +126,7 @@ fun AddFieldBottomSheet(
     }
 
     ModalBottomSheet(
-        onDismissRequest = onDismiss,
+        onDismissRequest = dismiss,
         sheetState = sheetState,
     ) {
         AddFieldBottomSheetContent(

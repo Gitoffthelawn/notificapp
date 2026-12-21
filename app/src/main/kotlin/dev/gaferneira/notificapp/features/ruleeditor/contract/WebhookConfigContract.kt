@@ -79,6 +79,9 @@ object WebhookConfigContract {
 
         /** The sheet's confirm ("Add"/"Update") action was tapped. */
         data object OnConfirmClicked : UiEvent()
+
+        /** The sheet was dismissed without saving; the next [Initialize] starts from scratch. */
+        data object OnSheetDismissed : UiEvent()
     }
 
     sealed class UiEffect {

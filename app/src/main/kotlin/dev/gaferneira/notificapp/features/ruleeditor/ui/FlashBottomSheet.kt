@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import dev.gaferneira.notificapp.R
@@ -34,11 +34,11 @@ fun FlashBottomSheet(
     onSave: (RuleAction) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var flashCount by remember { mutableIntStateOf(initial?.getFlashCount() ?: DEFAULT_FLASH_COUNT) }
-    var flashDurationMs by remember {
+    var flashCount by rememberSaveable { mutableIntStateOf(initial?.getFlashCount() ?: DEFAULT_FLASH_COUNT) }
+    var flashDurationMs by rememberSaveable {
         mutableLongStateOf(initial?.getFlashDurationMs() ?: DEFAULT_FLASH_DURATION_MS)
     }
-    var cooldownSeconds by remember {
+    var cooldownSeconds by rememberSaveable {
         mutableIntStateOf(initial?.getFlashCooldownSeconds() ?: DEFAULT_FLASH_COOLDOWN_SECONDS)
     }
 

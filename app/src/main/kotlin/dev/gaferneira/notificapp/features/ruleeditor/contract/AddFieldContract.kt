@@ -341,6 +341,9 @@ object AddFieldContract {
         /** Cancel and return */
         data object OnCancelClicked : UiEvent()
 
+        /** The sheet was dismissed without saving (swipe, back or cancel); the next [Initialize] starts from scratch. */
+        data object OnSheetDismissed : UiEvent()
+
         /** Dismiss error */
         data object OnDismissError : UiEvent()
     }

@@ -529,4 +529,40 @@ class AlarmViewModelTest {
         const val EXTERNAL_URI = "content://media/external/audio/media/42"
         const val STORED_URI = "file:///data/files/alarm_sounds/abc123-Bell.ogg"
     }
+
+    @Nested
+    inner class RecreationTests {
+
+        @Test
+        fun `repeating initialize with the same action keeps the edits`() {
+            viewModel.onEvent(AlarmContract.UiEvent.Initialize(null))
+            viewModel.onEvent(AlarmContract.UiEvent.OnSoundToggle(enabled = false))
+
+            viewModel.onEvent(AlarmContract.UiEvent.Initialize(null))
+
+            viewModel.uiState.value.soundEnabled shouldBe false
+        }
+
+        @Test
+        fun `initialize after dismiss starts from defaults again`() {
+            viewModel.onEvent(AlarmContract.UiEvent.Initialize(null))
+            viewModel.onEvent(AlarmContract.UiEvent.OnSoundToggle(enabled = false))
+            viewModel.onEvent(AlarmContract.UiEvent.OnSheetDismissed)
+
+            viewModel.onEvent(AlarmContract.UiEvent.Initialize(null))
+
+            viewModel.uiState.value.soundEnabled shouldBe true
+        }
+
+        @Test
+        fun `initialize after confirm starts from defaults again`() {
+            viewModel.onEvent(AlarmContract.UiEvent.Initialize(null))
+            viewModel.onEvent(AlarmContract.UiEvent.OnSoundToggle(enabled = false))
+            viewModel.onEvent(AlarmContract.UiEvent.OnConfirmClicked)
+
+            viewModel.onEvent(AlarmContract.UiEvent.Initialize(null))
+
+            viewModel.uiState.value.soundEnabled shouldBe true
+        }
+    }
 }

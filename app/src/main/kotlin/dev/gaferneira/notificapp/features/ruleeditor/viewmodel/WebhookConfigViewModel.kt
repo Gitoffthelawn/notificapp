@@ -13,8 +13,6 @@ import dev.gaferneira.notificapp.core.ui.navigation.Routes
 import dev.gaferneira.notificapp.domain.model.ExtractedField
 import dev.gaferneira.notificapp.domain.model.ExtractedFields
 import dev.gaferneira.notificapp.domain.model.Notification
-import dev.gaferneira.notificapp.domain.model.RuleAction
-import dev.gaferneira.notificapp.domain.model.RuleField
 import dev.gaferneira.notificapp.domain.model.WEBHOOK_ALL_BUILTINS
 import dev.gaferneira.notificapp.domain.model.WEBHOOK_BUILTIN_APP_NAME
 import dev.gaferneira.notificapp.domain.model.WEBHOOK_BUILTIN_CONTENT
@@ -30,7 +28,6 @@ import dev.gaferneira.notificapp.features.ruleeditor.contract.WebhookConfigContr
 import dev.gaferneira.notificapp.features.ruleeditor.contract.WebhookConfigContract.UiState
 import dev.gaferneira.notificapp.features.ruleeditor.contract.toWebhookConfigUiModel
 import dev.gaferneira.notificapp.features.ruleeditor.domain.WebhookConfigUiModel
-import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.catch
@@ -89,13 +86,16 @@ class WebhookConfigViewModel @Inject constructor(
      */
     private var resumingFromWebhookCreation = false
 
+    /** Last applied [UiEvent.Initialize]; a repeat (e.g. after rotation) must not reset edits. */
+    private var lastInitialization: UiEvent.Initialize? = null
+
     init {
         observeWebhooks()
     }
 
     override fun onEvent(event: UiEvent) {
         when (event) {
-            is UiEvent.Initialize -> initialize(event.initial, event.ruleFields)
+            is UiEvent.Initialize -> initialize(event)
             is UiEvent.OnWebhookSelected -> setState { copy(config = config.copy(webhookId = event.webhookId)) }
             is UiEvent.OnCreateWebhookClicked -> navigateToWebhookEditor()
             is UiEvent.OnModeChanged -> setState { copy(config = config.copy(mode = event.mode)) }
@@ -104,15 +104,23 @@ class WebhookConfigViewModel @Inject constructor(
             is UiEvent.OnTemplateChanged -> setState { copy(config = config.copy(template = event.template)) }
             is UiEvent.OnPreviewClicked -> updatePreview()
             is UiEvent.OnDismissPreview -> setState { copy(previewJson = null, previewWarning = null) }
-            is UiEvent.OnConfirmClicked -> sendEffect(UiEffect.ConfirmSave(uiState.value.toRuleAction()))
+            is UiEvent.OnConfirmClicked -> {
+                lastInitialization = null
+                sendEffect(UiEffect.ConfirmSave(uiState.value.toRuleAction()))
+            }
+            is UiEvent.OnSheetDismissed -> lastInitialization = null
         }
     }
 
-    private fun initialize(initial: RuleAction?, ruleFields: ImmutableList<RuleField>) {
+    private fun initialize(event: UiEvent.Initialize) {
         if (resumingFromWebhookCreation) {
             resumingFromWebhookCreation = false
             return
         }
+        if (lastInitialization == event) return
+        lastInitialization = event
+        val initial = event.initial
+        val ruleFields = event.ruleFields
         setState {
             if (initial != null) {
                 copy(

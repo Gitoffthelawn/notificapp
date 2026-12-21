@@ -149,4 +149,39 @@ class WebhookConfigViewModelTest {
 
         viewModel.uiState.value.webhooks.map { it.id } shouldBe listOf("wh-1")
     }
+
+    @Test
+    fun `repeating initialize with the same arguments keeps the edits`() {
+        val init = UiEvent.Initialize(initial = null, ruleFields = emptyList<RuleField>().toImmutableList())
+        viewModel.onEvent(init)
+        viewModel.onEvent(UiEvent.OnTemplateChanged("edited"))
+
+        viewModel.onEvent(init)
+
+        viewModel.uiState.value.config.template shouldBe "edited"
+    }
+
+    @Test
+    fun `initialize after dismiss starts from defaults again`() {
+        val init = UiEvent.Initialize(initial = null, ruleFields = emptyList<RuleField>().toImmutableList())
+        viewModel.onEvent(init)
+        viewModel.onEvent(UiEvent.OnTemplateChanged("edited"))
+        viewModel.onEvent(UiEvent.OnSheetDismissed)
+
+        viewModel.onEvent(init)
+
+        viewModel.uiState.value.config.template shouldBe ""
+    }
+
+    @Test
+    fun `initialize after confirm starts from defaults again`() {
+        val init = UiEvent.Initialize(initial = null, ruleFields = emptyList<RuleField>().toImmutableList())
+        viewModel.onEvent(init)
+        viewModel.onEvent(UiEvent.OnTemplateChanged("edited"))
+        viewModel.onEvent(UiEvent.OnConfirmClicked)
+
+        viewModel.onEvent(init)
+
+        viewModel.uiState.value.config.template shouldBe ""
+    }
 }

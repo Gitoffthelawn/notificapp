@@ -105,7 +105,10 @@ fun WebhookConfigBottomSheet(
         } else {
             null
         },
-        onDismiss = onDismiss,
+        onDismiss = {
+            viewModel.onEvent(UiEvent.OnSheetDismissed)
+            onDismiss()
+        },
     ) {
         WebhookConfigSheetBody(uiState = uiState, onEvent = viewModel::onEvent)
     }

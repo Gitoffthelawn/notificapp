@@ -56,6 +56,9 @@ class ExtractDataViewModel @Inject constructor(
 
     private var previewJob: Job? = null
 
+    /** Last applied [UiEvent.Init]; a repeat (e.g. after rotation) must not reset the draft. */
+    private var lastInitialization: UiEvent.Init? = null
+
     override fun onEvent(event: UiEvent) {
         when (event) {
             is UiEvent.Init -> init(event)
@@ -76,6 +79,8 @@ class ExtractDataViewModel @Inject constructor(
     }
 
     private fun init(event: UiEvent.Init) {
+        if (lastInitialization == event) return
+        lastInitialization = event
         entrySample = event.sampleText?.let { event.sampleTitle to it } ?: event.sampleTitle?.let { it to null }
         setState {
             UiState(
@@ -198,6 +203,7 @@ class ExtractDataViewModel @Inject constructor(
         val current = uiState.value
         // Guard: a SAVE_DATA action must never be committed without at least one field.
         if (current.fields.isEmpty()) return
+        lastInitialization = null
         sendEffect(UiEffect.Committed(current.fields))
         sendEffect(UiEffect.Dismiss)
     }
@@ -205,6 +211,7 @@ class ExtractDataViewModel @Inject constructor(
     private fun dismiss() {
         // Reset for next open and discard the draft.
         entrySample = null
+        lastInitialization = null
         setState { UiState() }
         sendEffect(UiEffect.Dismiss)
     }

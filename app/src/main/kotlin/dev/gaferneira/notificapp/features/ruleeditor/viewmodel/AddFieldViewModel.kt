@@ -37,6 +37,9 @@ class AddFieldViewModel @Inject constructor(
     @Dispatcher(DispatcherType.Default) private val defaultDispatcher: CoroutineDispatcher,
 ) : MviViewModel<UiState, UiEvent, UiEffect>(UiState()) {
 
+    /** Last applied [UiEvent.Initialize]; a repeat (e.g. after rotation) must not reset edits. */
+    private var lastInitialization: UiEvent.Initialize? = null
+
     override fun onEvent(event: UiEvent) {
         when (event) {
             is UiEvent.Initialize -> initialize(event.field, event.notification)
@@ -75,8 +78,10 @@ class AddFieldViewModel @Inject constructor(
             is UiEvent.OnPreviewClicked -> previewExtraction()
             is UiEvent.OnSaveClicked -> saveField()
             is UiEvent.OnCancelClicked -> {
+                lastInitialization = null
                 sendEffect(UiEffect.CancelAndReturn)
             }
+            is UiEvent.OnSheetDismissed -> lastInitialization = null
             is UiEvent.OnDismissError -> dismissError()
         }
         refreshCandidateCount()
@@ -94,6 +99,9 @@ class AddFieldViewModel @Inject constructor(
     }
 
     private fun initialize(field: RuleField?, notification: Notification?) {
+        val key = UiEvent.Initialize(field, notification)
+        if (lastInitialization == key) return
+        lastInitialization = key
         val source = field?.source ?: ExtractionSource.CONTENT
         val sampleTitle = notification?.title
         val sampleContent = notification?.content
@@ -483,6 +491,7 @@ class AddFieldViewModel @Inject constructor(
 
         // Send effect to return with the created field
         val field = currentState.extractionField
+        lastInitialization = null
         sendEffect(UiEffect.ReturnWithField(field))
 
         // Check if extraction actually works - allow saving even if it fails (the user might be
