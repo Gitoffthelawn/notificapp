@@ -12,7 +12,7 @@ Findings at the time of writing, from the repo. F-Droid inclusion rules change; 
 - [x] **Screenshots**: `fastlane/metadata/android/en-US/images/phoneScreenshots/` (4 screens) and `icon.png`. `featureGraphic.png` is optional and still missing.
 - [x] **Short and full descriptions**: both exist in `en-US`.
 - [x] **Spanish metadata** (`es-ES`): `short_description.txt` and `full_description.txt`; images and changelogs fall back to `en-US`.
-- [ ] **F-Droid metadata (fdroiddata merge request)**: not in this repo. Needs a build recipe (verify format in F-Droid docs), tag `v1.0.0`, and that the tag name matches `versionName`. Because the version lives in `version.properties`, the recipe needs `UpdateCheckData: version.properties|versionCode=(\d+)|.|versionName=(.+)` so F-Droid's update checker can read it.
+- [x] **F-Droid metadata (fdroiddata merge request)**: merged; `metadata/dev.gaferneira.notificapp.yml` in fdroiddata lists v1.1.0 (versionCode 4), with `UpdateCheckMode: Tags` and the `UpdateCheckData` line for `version.properties`. New tags are picked up automatically, and store text and screenshots come from `fastlane/metadata/` at the tagged commit.
 - [x] **Tag**: `v1.0.0`.
 
 ## Dependency scan (`gradle/libs.versions.toml`)
