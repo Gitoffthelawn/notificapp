@@ -262,10 +262,10 @@ internal class NotificappRobot(
     fun pickAction(@StringRes labelRes: Int) {
         ui.clickUntil(
             target = { ui.scrollTo(ui.text(R.string.rule_editor_add_action), "Add action") },
-            expected = ui.text(labelRes),
-            description = "the action picker",
+            expected = ui.text(R.string.rule_editor_action_group_handle_notification),
+            description = "the action picker sheet",
         )
-        ui.click(ui.text(labelRes), "action '${ui.str(labelRes)}' in the picker")
+        ui.scrollTo(ui.text(labelRes), "action '${ui.str(labelRes)}' in the picker").click()
     }
 
     /** Configures a duration snooze at the slider's one-minute minimum. */

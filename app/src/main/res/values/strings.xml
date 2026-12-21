@@ -915,6 +915,10 @@
     <string name="rule_editor_section_do_help">Choose what happens when a notification matches.</string>
     <string name="rule_editor_add_condition">Add condition</string>
     <string name="rule_editor_add_action">Add action</string>
+    <string name="rule_editor_action_group_handle_notification">Handle the notification</string>
+    <string name="rule_editor_action_group_get_attention">Get my attention</string>
+    <string name="rule_editor_action_group_capture_and_share">Capture &amp; share</string>
+    <string name="rule_editor_action_added">Added</string>
     <string name="rule_editor_test_history">Test against history</string>
     <string name="rule_editor_test_history_running">Testing…</string>
     <string name="rule_editor_test_history_disabled_hint">Add a condition or app to test against history</string>

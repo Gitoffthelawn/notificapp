@@ -2,23 +2,23 @@
 
 ## Purpose
 
-Defines the Rule Editor's action-authoring workflow: type-picker dialog for adding actions, per-type configuration sheets (snooze, alarm, flash, dismiss, extract-data), one-action-per-type constraint, and special handling for extract-data as a hosted field-extraction module with draft management and field-persistence gating.
+Defines the Rule Editor's action-authoring workflow: type-picker bottom sheet for adding actions, per-type configuration sheets (snooze, alarm, flash, dismiss, extract-data), one-action-per-type constraint, and special handling for extract-data as a hosted field-extraction module with draft management and field-persistence gating.
 ## Requirements
-### Requirement: Add action via type-picker dialog
-The Rule Editor SHALL let the user add an action by first choosing its type from a dialog. The "Add action" affordance SHALL open a dialog that lists action types. Selecting a type SHALL dismiss the dialog and then either open a type-scoped configuration sheet (for types with configuration) or add the action directly (for types with no configuration).
+### Requirement: Add action via type-picker bottom sheet
+The Rule Editor SHALL let the user add an action by first choosing its type from a bottom sheet. The "Add action" affordance SHALL open an "Add action" bottom sheet with action types grouped into "Handle the notification", "Get my attention", and "Capture & share", in that order. Selecting an available type SHALL dismiss the picker and then either open a type-scoped configuration sheet (for types with configuration) or add the action directly (for types with no configuration).
 
 #### Scenario: Opening the type picker
 - **WHEN** the user taps "Add action"
-- **THEN** a dialog listing selectable action types is shown
+- **THEN** the bottom sheet shows the three action sections
 
 #### Scenario: Selecting a configurable type opens its configuration sheet
-- **WHEN** the user taps a configurable action type (snooze, alarm, flash, or extract data) in the picker dialog
-- **THEN** the dialog closes
+- **WHEN** the user taps a configurable action type (snooze, alarm, flash, or extract data) in the type-picker bottom sheet
+- **THEN** the picker closes
 - **AND** that type's own bottom sheet opens for configuration
 
 #### Scenario: Selecting a no-config type adds it directly
-- **WHEN** the user taps a type with no configuration (dismiss) in the picker dialog
-- **THEN** the dialog closes
+- **WHEN** the user taps a type with no configuration (dismiss) in the type-picker bottom sheet
+- **THEN** the picker closes
 - **AND** the action is added to the rule with no bottom sheet shown
 
 ### Requirement: Each action type owns its configuration surface
@@ -53,11 +53,11 @@ The alarm action's sheet SHALL request notification permission when the user com
 - **THEN** the notification permission request is triggered
 
 ### Requirement: One action per type
-A rule SHALL contain at most one action of each `ActionType`. The type-picker dialog SHALL list only types that are not already configured on the rule. When every type is already configured, the "Add action" affordance SHALL be disabled or hidden. The ViewModel SHALL reject adding a second action of an already-configured type.
+A rule SHALL contain at most one action of each `ActionType`. The type-picker bottom sheet SHALL list every action type. Types already configured on the rule SHALL be disabled and marked with an "Added" indicator. When every type is already configured, the "Add action" affordance SHALL be disabled or hidden. The ViewModel SHALL reject adding a second action of an already-configured type.
 
-#### Scenario: Configured types are excluded from the picker
+#### Scenario: Configured types are disabled in the picker
 - **WHEN** the rule already has a `CREATE_ALARM` action and the user opens the picker
-- **THEN** `CREATE_ALARM` is not listed among the selectable types
+- **THEN** `CREATE_ALARM` is listed under "Get my attention", disabled and marked "Added"
 
 #### Scenario: Add affordance unavailable when all types configured
 - **WHEN** the rule has one action of every available type
@@ -226,13 +226,13 @@ Removing the "Extract data" action SHALL clear the rule's extraction fields, sin
 - **THEN** the action is removed without a confirmation prompt
 
 ### Requirement: Send-webhook configuration sheet
-The Rule Editor SHALL present `SEND_WEBHOOK` as a configurable action type in the type-picker dialog. Selecting it SHALL open a dedicated bottom sheet where the user picks an existing webhook or creates one inline, chooses a payload mode (raw field checklist or custom JSON template), and can preview the resulting payload. The sheet SHALL follow the same commit-on-confirm pattern as the other configurable action sheets (snooze, alarm, flash) — the action is written to the rule only when the sheet's Add/Update button is tapped.
+The Rule Editor SHALL present `SEND_WEBHOOK` as a configurable action type in the type-picker bottom sheet. Selecting it SHALL open a dedicated bottom sheet where the user picks an existing webhook or creates one inline, chooses a payload mode (raw field checklist or custom JSON template), and can preview the resulting payload. The sheet SHALL follow the same commit-on-confirm pattern as the other configurable action sheets (snooze, alarm, flash) — the action is written to the rule only when the sheet's Add/Update button is tapped.
 
 A pending template webhook SHALL appear selected in the picker and be created when the rule is saved unless the user selects or creates a different webhook.
 
 #### Scenario: Selecting Send Webhook opens its sheet
 - WHEN the user taps "Send Webhook" in the action type picker
-- THEN the picker dialog closes
+- THEN the type-picker bottom sheet closes
 - AND the Send Webhook configuration sheet opens
 
 #### Scenario: Webhook picker lists existing webhooks

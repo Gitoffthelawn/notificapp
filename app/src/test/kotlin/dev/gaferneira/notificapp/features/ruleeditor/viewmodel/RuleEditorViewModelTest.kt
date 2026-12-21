@@ -1112,7 +1112,7 @@ class RuleEditorViewModelTest {
             // When: clicking add action
             viewModel.onEvent(UiEvent.OnAddActionClicked)
 
-            // Then: the type-picker dialog becomes visible
+            // Then: the type-picker sheet becomes visible
             viewModel.uiState.value.isActionTypePickerVisible shouldBe true
         }
 

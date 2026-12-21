@@ -652,6 +652,10 @@
     <string name="rule_editor_section_do_help">Elige qué ocurre cuando una notificación coincide.</string>
     <string name="rule_editor_add_condition">Añadir condición</string>
     <string name="rule_editor_add_action">Añadir acción</string>
+    <string name="rule_editor_action_group_handle_notification">Manejar la notificación</string>
+    <string name="rule_editor_action_group_get_attention">Llamar mi atención</string>
+    <string name="rule_editor_action_group_capture_and_share">Guardar y compartir</string>
+    <string name="rule_editor_action_added">Añadida</string>
     <string name="rule_editor_test_history">Probar con el historial</string>
     <string name="rule_editor_test_history_running">Probando…</string>
     <string name="rule_editor_test_history_disabled_hint">Añade una condición o una app para probar con el historial</string>

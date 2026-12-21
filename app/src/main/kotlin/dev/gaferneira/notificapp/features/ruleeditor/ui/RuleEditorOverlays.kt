@@ -7,12 +7,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import dev.gaferneira.notificapp.R
 import dev.gaferneira.notificapp.core.designsystem.theme.NotificappTheme
-import dev.gaferneira.notificapp.core.ui.mapping.availableActionTypes
 import dev.gaferneira.notificapp.domain.model.ActionType
 import dev.gaferneira.notificapp.domain.model.RuleAction
 import dev.gaferneira.notificapp.features.ruleeditor.contract.RuleEditorContract.UiEvent
 import dev.gaferneira.notificapp.features.ruleeditor.contract.RuleEditorContract.UiState
-import dev.gaferneira.notificapp.features.ruleeditor.ui.components.ActionTypePickerDialog
+import dev.gaferneira.notificapp.features.ruleeditor.ui.components.ActionTypePickerSheet
 import dev.gaferneira.notificapp.features.ruleeditor.ui.components.AppSelectionPicker
 import dev.gaferneira.notificapp.features.ruleeditor.ui.extractdata.ExtractDataBottomSheet
 import dev.gaferneira.notificapp.features.ruleeditor.ui.extractdata.MatchingLogicBottomSheet
@@ -73,8 +72,8 @@ internal fun RuleEditorBottomSheets(
     ConditionAndAppSheets(uiState = uiState, onEvent = onEvent)
 
     if (uiState.isActionTypePickerVisible) {
-        ActionTypePickerDialog(
-            availableTypes = availableActionTypes(uiState.rule.actions.map { it.type }),
+        ActionTypePickerSheet(
+            configuredTypes = uiState.rule.actions.map { it.type },
             onTypeSelected = { type -> onEvent(UiEvent.OnActionTypeSelected(type)) },
             onDismiss = { onEvent(UiEvent.OnDismissActionTypePicker) },
         )

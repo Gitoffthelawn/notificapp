@@ -80,7 +80,7 @@ object RuleEditorContract {
         val isMatchingLogicSheetVisible: Boolean = false,
         /** Whether app selection bottom sheet is visible */
         val isAppSheetVisible: Boolean = false,
-        /** Whether the action type-picker dialog is visible */
+        /** Whether the action type-picker sheet is visible */
         val isActionTypePickerVisible: Boolean = false,
         /** Pre-selected type for a NEW config action, seeding the action sheet (null when editing) */
         val pendingActionType: ActionType? = null,
@@ -303,14 +303,14 @@ object RuleEditorContract {
         /** Toggle whether conditions must ALL match or ANY match */
         data class OnConditionLogicChanged(val logic: ConditionCombinator) : UiEvent()
 
-        /** Show the action type-picker dialog */
+        /** Show the action type-picker sheet */
         data object OnAddActionClicked : UiEvent()
         data object OnAlsoDismissNotification : UiEvent()
 
-        /** An action type was chosen in the picker dialog */
+        /** An action type was chosen in the picker sheet */
         data class OnActionTypeSelected(val type: ActionType) : UiEvent()
 
-        /** Dismiss the action type-picker dialog */
+        /** Dismiss the action type-picker sheet */
         data object OnDismissActionTypePicker : UiEvent()
 
         /** Toggle an action's enabled state */

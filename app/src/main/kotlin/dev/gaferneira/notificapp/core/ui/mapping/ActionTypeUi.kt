@@ -21,7 +21,7 @@ import dev.gaferneira.notificapp.domain.model.QuickActionKind
 /**
  * UI metadata for an [ActionType]: label and one-line description (as string resources, resolved with
  * `stringResource` at the point they're rendered), and icon. Single source of truth
- * shared by the action type-picker dialog and the Do-section action cards, so the wording and
+ * shared by the action type-picker sheet and the Do-section action cards, so the wording and
  * iconography stay consistent. `SAVE_DATA` is presented to users as "Extract data".
  */
 data class ActionTypeUi(
@@ -48,10 +48,48 @@ fun ActionType.ui(): ActionTypeUi = when (this) {
 private fun ActionType.actionTypeUi(@StringRes labelRes: Int, @StringRes descriptionRes: Int, icon: ImageVector) = ActionTypeUi(type = this, labelRes = labelRes, descriptionRes = descriptionRes, icon = icon)
 
 /**
- * Action types not yet configured on the rule — i.e. what the type-picker dialog should offer,
- * enforcing at most one action per type.
+ * Action types that can still be added to the rule, enforcing at most one action per type.
  */
 fun availableActionTypes(configured: List<ActionType>): List<ActionType> = ActionType.entries.filter { it !in configured }
+
+enum class ActionTypeGroup(@StringRes val titleRes: Int) {
+    HANDLE_NOTIFICATION(R.string.rule_editor_action_group_handle_notification),
+    GET_ATTENTION(R.string.rule_editor_action_group_get_attention),
+    CAPTURE_AND_SHARE(R.string.rule_editor_action_group_capture_and_share),
+}
+
+fun ActionType.group(): ActionTypeGroup = when (this) {
+    ActionType.DISMISS_NOTIFICATION,
+    ActionType.SNOOZE_NOTIFICATION,
+    ActionType.TAP_NOTIFICATION_ACTION,
+    ActionType.SEND_REPLY,
+    -> ActionTypeGroup.HANDLE_NOTIFICATION
+
+    ActionType.CREATE_ALARM,
+    ActionType.FLASH_ALERT,
+    ActionType.READ_ALOUD,
+    ActionType.QUICK_ACTIONS,
+    -> ActionTypeGroup.GET_ATTENTION
+
+    ActionType.SAVE_DATA,
+    ActionType.COPY_TO_CLIPBOARD,
+    ActionType.SEND_WEBHOOK,
+    -> ActionTypeGroup.CAPTURE_AND_SHARE
+}
+
+fun actionTypeSections(): List<Pair<ActionTypeGroup, List<ActionType>>> = listOf(
+    ActionType.DISMISS_NOTIFICATION,
+    ActionType.SNOOZE_NOTIFICATION,
+    ActionType.TAP_NOTIFICATION_ACTION,
+    ActionType.SEND_REPLY,
+    ActionType.CREATE_ALARM,
+    ActionType.FLASH_ALERT,
+    ActionType.READ_ALOUD,
+    ActionType.QUICK_ACTIONS,
+    ActionType.SAVE_DATA,
+    ActionType.COPY_TO_CLIPBOARD,
+    ActionType.SEND_WEBHOOK,
+).groupBy(ActionType::group).toList()
 
 @StringRes
 internal fun QuickActionKind.defaultLabelRes(): Int = when (this) {
