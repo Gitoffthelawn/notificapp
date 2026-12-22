@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Notificapp acts on your notifications — automating them and extracting data from them — **entirely on your device**. This document explains exactly what the app can see, what it stores, and what leaves your phone (spoiler: nothing).
+Notificapp acts on your notifications — automating them and extracting data from them — **entirely on your device**. This document explains exactly what the app can see, what it stores, and what leaves your phone (spoiler: nothing, unless you set it up).
 
 Because Notificapp is open source, you don't have to take any of this on faith — every claim below can be verified in the code.
 
@@ -26,10 +26,22 @@ Notificapp does not use it to draw over other apps, read your screen, or collect
 
 ## What we never do
 
-- No data transmission off your device, except to webhook URLs you explicitly configure (deliveries are sent when a rule with a webhook action fires, or when you tap "Send test payload")
+- No sharing of your data unless you set it up: through a webhook, or through the actions described in [Actions that share data](#actions-that-share-data)
 - No analytics, telemetry, automatic crash reporting, or tracking of any kind (the local crash report below is never sent by the app)
 - No advertising, no third-party SDKs that phone home
 - No accounts, no login, no cloud AI
+
+## Actions that share data
+
+No rule shares anything until you add one of these actions and turn the rule on:
+
+- **Send webhook** sends data to the URL you configure. See [Network access](#network-access).
+- **Send to another app** passes the values you choose, which can include the notification's text, to other apps on your phone. You can limit it to one app. Otherwise, any app listening for that broadcast can read them. What the receiving app does with the data, including sending it over the internet, is up to that app and its own privacy policy.
+- **Send reply** (beta) answers a notification through the app that posted it, using the text you wrote. That text can include details from the notification. The app then sends it like any reply you type yourself, so it reaches the people in that conversation.
+
+**Copy to clipboard** and the buttons in **Quick actions** (such as Share, Copy or Open link) can also hand text to other apps. Copy to clipboard runs when the rule matches; Quick actions buttons do nothing until you tap them.
+
+If your phone has a screen lock, Notificapp asks for it before you turn on a rule that uses Send webhook or Send to another app. While one is on, it shows a "Forwarding active" notification.
 
 ## Network access
 
