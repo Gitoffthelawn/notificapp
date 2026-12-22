@@ -784,17 +784,17 @@
     <string name="open_app_ask_automatic">The screen turns on and asks you to unlock, then the app opens.</string>
     <string name="action_type_broadcast_label">Send to another app</string>
     <string name="action_type_broadcast_summary">Send to another app (%1$s)</string>
-    <string name="action_type_broadcast_description">Pass the notification to Tasker, Home Assistant, ntfy or another app on this phone.</string>
+    <string name="action_type_broadcast_description">Pass it to Tasker, Home Assistant, ntfy or another app</string>
     <string name="action_type_read_aloud_label">Read aloud</string>
     <string name="action_type_read_aloud_description">Speak a short message built from the notification\'s data</string>
     <string name="action_type_copy_to_clipboard_label">Copy to clipboard</string>
-    <string name="action_type_copy_to_clipboard_description">Copy text built from the notification\'s data, such as a verification code</string>
+    <string name="action_type_copy_to_clipboard_description">Copy text from the notification, such as a code</string>
     <string name="action_type_send_reply_label">Send reply</string>
     <string name="action_type_send_reply_description">Reply directly, in apps that support it</string>
     <string name="action_type_quick_actions_label">Quick actions</string>
     <string name="action_type_quick_actions_description">Show a notification with up to 3 action buttons</string>
     <string name="action_type_tap_notification_action_label">Tap a notification button</string>
-    <string name="action_type_tap_notification_action_description">Press one of the notification\'s buttons, such as \"Mark as read\"</string>
+    <string name="action_type_tap_notification_action_description">Press one of its buttons, such as \"Mark as read\"</string>
 
     <!-- Tap notification button configuration -->
     <string name="tap_action_help_buttons">Only buttons that work in the background can be tapped. Buttons that need typing or open a screen are skipped.</string>
@@ -966,6 +966,7 @@
     <string name="rule_editor_action_group_handle_notification">Handle the notification</string>
     <string name="rule_editor_action_group_get_attention">Get my attention</string>
     <string name="rule_editor_action_group_capture_and_share">Capture &amp; share</string>
+    <string name="rule_editor_action_group_collapsed">%1$s · %2$d</string>
     <string name="rule_editor_action_added">Added</string>
     <string name="rule_editor_test_history">Test against history</string>
     <string name="rule_editor_test_history_running">Testing…</string>

@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.style.Style
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -26,6 +27,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,16 +38,24 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.gaferneira.notificapp.R
 import dev.gaferneira.notificapp.core.designsystem.component.BetaBadge
+import dev.gaferneira.notificapp.core.designsystem.component.ExpandableHeader
 import dev.gaferneira.notificapp.core.designsystem.component.IconBadge
 import dev.gaferneira.notificapp.core.designsystem.theme.NotificappStyles
 import dev.gaferneira.notificapp.core.designsystem.theme.NotificappTheme
+import dev.gaferneira.notificapp.core.ui.mapping.ActionTypeGroup
 import dev.gaferneira.notificapp.core.ui.mapping.ActionTypeUi
 import dev.gaferneira.notificapp.core.ui.mapping.actionTypeSections
 import dev.gaferneira.notificapp.core.ui.mapping.ui
 import dev.gaferneira.notificapp.domain.model.ActionType
 import dev.gaferneira.notificapp.domain.model.isBeta
+import dev.gaferneira.notificapp.features.ruleeditor.contract.ActionTypePickerContract.UiEvent
+import dev.gaferneira.notificapp.features.ruleeditor.viewmodel.ActionTypePickerViewModel
+import kotlinx.collections.immutable.ImmutableSet
+import kotlinx.collections.immutable.persistentSetOf
 
 /**
  * Bottom sheet that lets the user pick which action type to add. The [configuredTypes] are shown
@@ -59,20 +69,29 @@ fun ActionTypePickerSheet(
     onTypeSelected: (ActionType) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    viewModel: ActionTypePickerViewModel = hiltViewModel(),
 ) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
     ModalBottomSheet(
         modifier = modifier.statusBarsPadding(),
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
-        ActionTypePickerContent(configuredTypes = configuredTypes, onTypeSelected = onTypeSelected)
+        ActionTypePickerContent(
+            configuredTypes = configuredTypes,
+            collapsedGroups = state.collapsedGroups,
+            onTypeSelected = onTypeSelected,
+            onToggleGroup = { viewModel.onEvent(UiEvent.ToggleGroup(it)) },
+        )
     }
 }
 
 @Composable
-private fun ActionTypePickerContent(
+internal fun ActionTypePickerContent(
     configuredTypes: List<ActionType>,
+    collapsedGroups: ImmutableSet<ActionTypeGroup>,
     onTypeSelected: (ActionType) -> Unit,
+    onToggleGroup: (ActionTypeGroup) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val tokens = NotificappTheme.tokens
@@ -87,24 +106,47 @@ private fun ActionTypePickerContent(
         )
         LazyColumn(modifier = Modifier.fillMaxWidth().weight(1f, fill = false)) {
             sections.forEach { (group, types) ->
-                item(key = group) {
-                    Text(
-                        text = stringResource(group.titleRes),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = tokens.colors.textPrimary,
-                        modifier = Modifier.padding(top = tokens.spacing.lg, bottom = tokens.spacing.xs).semantics { heading() },
-                    )
+                val expanded = group !in collapsedGroups
+                stickyHeader(key = group) {
+                    ActionGroupHeader(group = group, actionCount = types.size, expanded = expanded, onClick = { onToggleGroup(group) })
                 }
-                items(types, key = { it }) { type ->
-                    ActionTypeRow(
-                        meta = type.ui(),
-                        isConfigured = type in configuredTypes,
-                        onClick = { onTypeSelected(type) },
-                    )
+                if (expanded) {
+                    items(types, key = { it }) { type ->
+                        ActionTypeRow(
+                            meta = type.ui(),
+                            isConfigured = type in configuredTypes,
+                            onClick = { onTypeSelected(type) },
+                            modifier = Modifier.animateItem(),
+                        )
+                    }
                 }
             }
         }
     }
+}
+
+/** Opaque, because the rows scroll underneath it. A collapsed group shows how many actions it hides. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ActionGroupHeader(
+    group: ActionTypeGroup,
+    actionCount: Int,
+    expanded: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val title = stringResource(group.titleRes)
+    ExpandableHeader(
+        title = if (expanded) title else stringResource(R.string.rule_editor_action_group_collapsed, title, actionCount),
+        expanded = expanded,
+        actionLabel = stringResource(if (expanded) R.string.quick_actions_collapse else R.string.quick_actions_expand),
+        onClick = onClick,
+        modifier = modifier
+            .background(BottomSheetDefaults.ContainerColor)
+            .padding(vertical = NotificappTheme.tokens.spacing.xs)
+            .semantics { heading() },
+        titleStyle = MaterialTheme.typography.titleMedium,
+    )
 }
 
 @Composable
@@ -191,7 +233,9 @@ private fun ActionTypePickerPreview() {
         val tokens = NotificappTheme.tokens
         ActionTypePickerContent(
             configuredTypes = listOf(ActionType.DISMISS_NOTIFICATION, ActionType.SEND_REPLY, ActionType.SAVE_DATA),
+            collapsedGroups = persistentSetOf(ActionTypeGroup.GET_ATTENTION),
             onTypeSelected = {},
+            onToggleGroup = {},
             modifier = Modifier.background(tokens.colorScheme.surfaceContainerLow).padding(top = tokens.spacing.lg),
         )
     }

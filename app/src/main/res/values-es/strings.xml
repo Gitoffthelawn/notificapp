@@ -473,15 +473,15 @@
     <string name="action_type_save_data_label">Extraer datos</string>
     <string name="action_type_save_data_description">Extrae y guarda campos de datos de la notificación</string>
     <string name="action_type_create_alarm_label">Crear alarma</string>
-    <string name="action_type_create_alarm_description">Reproduce un sonido de alarma y vibra cuando esta regla coincide</string>
+    <string name="action_type_create_alarm_description">Suena una alarma y vibra cuando la regla coincide</string>
     <string name="action_type_dismiss_label">Descartar notificación</string>
     <string name="action_type_dismiss_description">Quita la notificación para que deje de molestarte</string>
     <string name="action_type_snooze_label">Posponer notificación</string>
     <string name="action_type_snooze_description">Descártala temporalmente y recuérdala más tarde</string>
     <string name="action_type_flash_label">Alerta de flash</string>
-    <string name="action_type_flash_description">Hace parpadear el flash de la cámara cuando esta regla coincide</string>
+    <string name="action_type_flash_description">Parpadea el flash de la cámara cuando coincide</string>
     <string name="action_type_webhook_label">Enviar webhook</string>
-    <string name="action_type_webhook_description">Envía los datos de la notificación mediante POST a un webhook configurado</string>
+    <string name="action_type_webhook_description">Envía los datos por POST a un webhook</string>
     <string name="action_type_open_notification_label">Abrir la notificación</string>
     <string name="action_type_open_notification_description">Abre lo mismo que al tocarla</string>
     <string name="open_notification_automatic_title">Se abre automáticamente</string>
@@ -525,17 +525,17 @@
     <string name="open_app_ask_automatic">La pantalla se enciende y te pide que desbloquees el teléfono. Luego se abre la app.</string>
     <string name="action_type_broadcast_label">Enviar a otra app</string>
     <string name="action_type_broadcast_summary">Enviar a otra app (%1$s)</string>
-    <string name="action_type_broadcast_description">Pasa la notificación a Tasker, Home Assistant, ntfy u otra app de este teléfono.</string>
+    <string name="action_type_broadcast_description">Pásala a Tasker, Home Assistant, ntfy u otra app</string>
     <string name="action_type_read_aloud_label">Leer en voz alta</string>
     <string name="action_type_copy_to_clipboard_label">Copiar al portapapeles</string>
-    <string name="action_type_copy_to_clipboard_description">Copia un texto creado con los datos de la notificación, como un código de verificación</string>
-    <string name="action_type_read_aloud_description">Dice un mensaje breve creado con los datos de la notificación</string>
+    <string name="action_type_copy_to_clipboard_description">Copia texto de la notificación, como un código</string>
+    <string name="action_type_read_aloud_description">Dice un mensaje con datos de la notificación</string>
     <string name="action_type_send_reply_label">Enviar respuesta</string>
     <string name="action_type_send_reply_description">Responde directamente, en apps compatibles</string>
     <string name="action_type_quick_actions_label">Acciones rápidas</string>
     <string name="action_type_quick_actions_description">Muestra una notificación con hasta 3 botones de acción</string>
     <string name="action_type_tap_notification_action_label">Pulsar un botón de la notificación</string>
-    <string name="action_type_tap_notification_action_description">Pulsa uno de los botones de la notificación, como \"Marcar como leído\"</string>
+    <string name="action_type_tap_notification_action_description">Pulsa uno de sus botones, como \"Marcar como leído\"</string>
 
     <!-- Tap notification button configuration -->
     <string name="tap_action_help_buttons">Solo se pueden pulsar botones que funcionan en segundo plano. Se omiten los que requieren escribir o abren una pantalla.</string>
@@ -703,6 +703,7 @@
     <string name="rule_editor_action_group_handle_notification">Manejar la notificación</string>
     <string name="rule_editor_action_group_get_attention">Llamar mi atención</string>
     <string name="rule_editor_action_group_capture_and_share">Guardar y compartir</string>
+    <string name="rule_editor_action_group_collapsed">%1$s · %2$d</string>
     <string name="rule_editor_action_added">Añadida</string>
     <string name="rule_editor_test_history">Probar con el historial</string>
     <string name="rule_editor_test_history_running">Probando…</string>

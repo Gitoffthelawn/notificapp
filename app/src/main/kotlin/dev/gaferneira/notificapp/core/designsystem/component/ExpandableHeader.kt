@@ -24,6 +24,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import dev.gaferneira.notificapp.R
 import dev.gaferneira.notificapp.core.designsystem.theme.NotificappTheme
@@ -45,6 +46,7 @@ fun ExpandableHeader(
     modifier: Modifier = Modifier,
     summary: String? = null,
     titleColor: Color = NotificappTheme.tokens.colors.textPrimary,
+    titleStyle: TextStyle = MaterialTheme.typography.labelLarge,
 ) {
     val tokens = NotificappTheme.tokens
     val chevronRotation by animateFloatAsState(targetValue = if (expanded) 180f else 0f, label = "expandableHeaderChevron")
@@ -62,7 +64,7 @@ fun ExpandableHeader(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.labelLarge,
+                style = titleStyle,
                 fontWeight = FontWeight.SemiBold,
                 color = titleColor,
             )

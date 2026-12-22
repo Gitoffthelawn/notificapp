@@ -7,6 +7,12 @@ Defines the Rule Editor's action-authoring workflow: type-picker bottom sheet fo
 ### Requirement: Add action via type-picker bottom sheet
 The Rule Editor SHALL let the user add an action by first choosing its type from a bottom sheet. The "Add action" affordance SHALL open an "Add action" bottom sheet with action types grouped into "Handle the notification", "Get my attention", and "Capture & share", in that order. Selecting an available type SHALL dismiss the picker and then either open a type-scoped configuration sheet (for types with configuration) or add the action directly (for types with no configuration).
 
+The group headers SHALL stay visible while their actions scroll, and tapping a header SHALL collapse or expand its group. Every group SHALL start expanded. The app SHALL remember the collapsed groups in memory until its process ends, and SHALL NOT save them. A collapsed group SHALL show how many actions it holds.
+
+#### Scenario: A collapsed group stays collapsed
+- **WHEN** the user collapses "Get my attention" and opens the picker again
+- **THEN** its actions are hidden and its header shows the number of actions
+
 #### Scenario: Opening the type picker
 - **WHEN** the user taps "Add action"
 - **THEN** the bottom sheet shows the three action sections
