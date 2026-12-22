@@ -15,39 +15,33 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.core.graphics.drawable.toBitmap
+import coil.compose.AsyncImagePainter
+import coil.compose.rememberAsyncImagePainter
 import dev.gaferneira.notificapp.core.designsystem.theme.NotificappTheme
+import dev.gaferneira.notificapp.core.ui.coil.AppIconData
 
 /**
  * Shows the real launcher icon of [packageName]. When the package is not installed (or its icon
  * cannot be loaded) it falls back to a circular letter avatar built from [appName], or a bell icon
- * when [appName] is blank.
+ * when [appName] is blank. The icon is decoded off the main thread; its space stays empty until then.
  *
  * Decorative: the app name is expected to be rendered next to it, so it is hidden from semantics.
  */
 @Composable
 fun AppIcon(packageName: String, appName: String, modifier: Modifier = Modifier, size: Dp = 40.dp) {
-    val context = LocalContext.current
-    val icon: ImageBitmap? = remember(packageName) {
-        try {
-            context.packageManager.getApplicationIcon(packageName).toBitmap().asImageBitmap()
-        } catch (_: Exception) {
-            null
-        }
-    }
+    val painter = rememberAsyncImagePainter(model = remember(packageName) { AppIconData(packageName) })
 
-    if (icon != null) {
+    // Previews have no installed apps to load an icon from.
+    if (painter.state !is AsyncImagePainter.State.Error && !LocalInspectionMode.current) {
         Image(
-            bitmap = icon,
+            painter = painter,
             contentDescription = null,
             modifier = modifier
                 .size(size)

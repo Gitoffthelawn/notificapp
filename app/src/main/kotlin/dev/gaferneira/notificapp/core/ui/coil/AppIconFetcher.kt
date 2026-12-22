@@ -1,6 +1,8 @@
 package dev.gaferneira.notificapp.core.ui.coil
 
 import android.content.Context
+import androidx.core.graphics.drawable.toBitmap
+import androidx.core.graphics.drawable.toDrawable
 import coil.ImageLoader
 import coil.decode.DataSource
 import coil.fetch.DrawableResult
@@ -21,6 +23,7 @@ class AppIconKeyer : Keyer<AppIconData> {
  * Loads an installed app's icon through [android.content.pm.PackageManager] on Coil's fetch
  * dispatcher (off the main thread). Throws [android.content.pm.PackageManager.NameNotFoundException]
  * when the package is gone, which Coil surfaces as an error result for the UI to fall back on.
+ * The icon is drawn into a bitmap because Coil's memory cache keeps nothing else (adaptive icons included).
  */
 class AppIconFetcher(
     private val data: AppIconData,
@@ -28,7 +31,7 @@ class AppIconFetcher(
 ) : Fetcher {
 
     override suspend fun fetch(): FetchResult = DrawableResult(
-        drawable = context.packageManager.getApplicationIcon(data.packageName),
+        drawable = context.packageManager.getApplicationIcon(data.packageName).toBitmap().toDrawable(context.resources),
         isSampled = false,
         dataSource = DataSource.DISK,
     )
