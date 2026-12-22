@@ -79,6 +79,17 @@ Each row SHALL show one activity line derived from the rule's recorded execution
 - **GIVEN** a rule with no executions
 - **THEN** its row reads "No matches yet"
 
+### Requirement: Quiet rules
+An enabled rule that is not in dry run SHALL show a "Quiet" pill next to its name while Insights lists it as a quiet rule: saved at least 7 days ago and with no live run in the last 30 days. A quiet-rule warning muted in Insights SHALL NOT show the pill. The check MUST be one query for the whole list. If it fails, no pill is shown.
+
+#### Scenario: Rule without recent runs
+- **GIVEN** an enabled rule saved 10 days ago that has never run
+- **THEN** its row shows "Quiet"
+
+#### Scenario: Muted warning
+- **GIVEN** the user muted that rule's warning in Insights
+- **THEN** its row does not show "Quiet"
+
 ### Requirement: First-run explainer
 When no rule exists at all, the screen SHALL show a scrollable explainer instead of a list: what rules are, what When (conditions) and Do (actions) mean, what a rule can match, what it can do (one tile per action type, each sized to show its full description), how to try one safely (test against history, dry run), and a closing "Get started" card that explains rules are created from the bottom bar's create button (from a template, from scratch or from a notification), with a hint pointing at that button (the bottom bar's own arrow bounces above it). The explainer SHALL NOT offer create or import buttons of its own, and the search field and chip row SHALL NOT be shown.
 

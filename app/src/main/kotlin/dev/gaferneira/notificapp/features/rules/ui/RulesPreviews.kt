@@ -15,6 +15,7 @@ import dev.gaferneira.notificapp.features.rules.contract.RuleQuickFilters
 import dev.gaferneira.notificapp.features.rules.contract.RulesUiState
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
 
 // region Preview data
@@ -77,6 +78,7 @@ private fun listState(
     filter = filter,
     quickFilters = previewQuickFilters,
     activity = previewActivity,
+    quietRuleIds = persistentSetOf("4"),
     isSelecting = isSelecting,
     selectedRuleIds = selectedRuleIds,
 )

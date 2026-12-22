@@ -57,6 +57,7 @@ internal fun SuccessState(
                 rules = rules,
                 filter = uiState.filter,
                 activity = uiState.activity,
+                quietRuleIds = uiState.quietRuleIds,
                 selectedRuleIds = uiState.selectedRuleIds.takeIf { uiState.isSelecting },
                 forwardingCard = uiState.forwardingCard,
                 onEvent = onEvent,
@@ -78,6 +79,7 @@ private fun RulesList(
     rules: List<Rule>,
     filter: RuleFilter,
     activity: Map<String, RuleMatchActivity>,
+    quietRuleIds: Set<String>,
     selectedRuleIds: Set<String>?,
     forwardingCard: ForwardingCard?,
     onEvent: (RulesEvent) -> Unit,
@@ -129,6 +131,7 @@ private fun RulesList(
                         RuleRow(
                             rule = rule,
                             activity = activity[rule.id],
+                            isQuiet = rule.id in quietRuleIds,
                             onClick = { onEvent(RulesEvent.OnRuleClick(rule.id)) },
                             onToggleActive = { onEvent(RulesEvent.OnRuleToggleActive(rule.id)) },
                             onLongClick = { onEvent(RulesEvent.OnRuleLongClick(rule.id)) },

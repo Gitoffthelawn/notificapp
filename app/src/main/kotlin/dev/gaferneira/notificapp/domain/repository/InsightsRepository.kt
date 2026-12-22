@@ -26,6 +26,12 @@ interface InsightsRepository {
      */
     fun observeActionBreakdown(type: ActionType?, period: InsightsPeriod): Flow<Result<ImmutableList<ActionBreakdownRow>>>
 
+    /**
+     * Continuously observes the ids of the rules with a "quiet rule" warning that the user has not muted: the same
+     * ones [observeSummary] reports. Failures are emitted like [observeSummary].
+     */
+    fun observeQuietRuleIds(): Flow<Result<Set<String>>>
+
     /** Mute the [type] warning of [ruleId] for [duration]; it stops showing in [InsightsSummary.attentionItems] and moves to `mutedItems`. */
     suspend fun muteWarning(type: WarningType, ruleId: String, duration: MuteDuration): Result<Unit>
 

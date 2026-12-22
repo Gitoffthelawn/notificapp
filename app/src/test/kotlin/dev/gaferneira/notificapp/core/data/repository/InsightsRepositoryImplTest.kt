@@ -442,6 +442,14 @@ class InsightsRepositoryImplTest {
     }
 
     @Test
+    fun `quiet rule ids leave out the muted rules`() = runTest {
+        stubDaos(quiet = listOf(QuietRuleRow("q", "Quiet", NOW - 10 * DAY_MILLIS), QuietRuleRow("muted", "Muted", NOW - 10 * DAY_MILLIS)))
+        userPreferences.muteWarning(MutedWarning(WarningType.QUIET_RULE.name, "muted", null), NOW)
+
+        repository().observeQuietRuleIds().first() shouldBe Result.success(setOf("q"))
+    }
+
+    @Test
     fun `given an active mute, when observing, then the warning moves from attention to muted`() = runTest {
         stubDaos(quiet = listOf(QuietRuleRow("q", "Quiet", NOW - 10 * DAY_MILLIS)))
         userPreferences.muteWarning(MutedWarning(WarningType.QUIET_RULE.name, "q", NOW + 1), NOW)

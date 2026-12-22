@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.BedtimeOff
 import androidx.compose.material.icons.outlined.Science
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
@@ -52,6 +53,7 @@ private const val DISABLED_ICON_ALPHA = 0.5f
  * The card owns the shape and dividers, so the row only paints its own selection tint.
  *
  * @param activity The rule's recent matches, or null when it has never matched.
+ * @param isQuiet Whether the enabled rule has not run for a while; a dry-run rule keeps its own pill instead.
  * @param selected null in normal mode; otherwise the row is in multi-select mode and shows a checkbox.
  */
 @OptIn(ExperimentalFoundationApi::class)
@@ -64,6 +66,7 @@ internal fun RuleRow(
     modifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
     selected: Boolean? = null,
+    isQuiet: Boolean = false,
 ) {
     val tokens = NotificappTheme.tokens
     // Only a single-app include-mode rule actually targets this one app; in exclude mode a
@@ -91,6 +94,7 @@ internal fun RuleRow(
             primaryApp = primaryApp,
             secondaryLabel = secondaryLabel,
             activity = activity,
+            isQuiet = isQuiet,
             modifier = Modifier.weight(1f),
         )
         RuleRowTrailing(rule = rule, selected = selected, onToggleActive = onToggleActive, toggleDescription = toggleDescription)
@@ -145,6 +149,7 @@ private fun RuleRowInfo(
     primaryApp: AppInfo?,
     secondaryLabel: String,
     activity: RuleMatchActivity?,
+    isQuiet: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val tokens = NotificappTheme.tokens
@@ -174,6 +179,8 @@ private fun RuleRowInfo(
                 )
                 if (rule.isDryRun) {
                     StatusPill(icon = Icons.Outlined.Science, text = stringResource(R.string.status_dry_run))
+                } else if (isQuiet && rule.isActive) {
+                    StatusPill(icon = Icons.Outlined.BedtimeOff, text = stringResource(R.string.rules_card_quiet))
                 }
             }
             Text(

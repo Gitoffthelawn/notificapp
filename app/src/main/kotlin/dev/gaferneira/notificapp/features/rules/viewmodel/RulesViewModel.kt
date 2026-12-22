@@ -26,6 +26,7 @@ import dev.gaferneira.notificapp.core.ui.security.outboundAuthorizationDenied
 import dev.gaferneira.notificapp.domain.model.Rule
 import dev.gaferneira.notificapp.domain.model.isArmedOutbound
 import dev.gaferneira.notificapp.domain.model.needsOutboundAuthorization
+import dev.gaferneira.notificapp.domain.repository.InsightsRepository
 import dev.gaferneira.notificapp.domain.repository.OutboundReviewRepository
 import dev.gaferneira.notificapp.domain.repository.RuleExecutionRepository
 import dev.gaferneira.notificapp.domain.repository.RuleRepository
@@ -44,6 +45,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableMap
+import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
@@ -74,6 +76,7 @@ import javax.inject.Inject
 class RulesViewModel @Inject constructor(
     private val ruleRepository: RuleRepository,
     private val ruleExecutionRepository: RuleExecutionRepository,
+    private val insightsRepository: InsightsRepository,
     private val userPreferencesRepository: UserPreferencesRepository,
     private val ruleImportResolver: RuleImportResolver,
     private val ruleExporter: RuleExporter,
@@ -93,6 +96,7 @@ class RulesViewModel @Inject constructor(
     private val filter = MutableStateFlow(RuleFilter())
     private var observeRulesJob: Job? = null
     private var observeActivityJob: Job? = null
+    private var observeQuietRulesJob: Job? = null
 
     /** Time source for the 7-day activity window; replaceable in tests (kept out of the Hilt constructor). */
     internal var clock: Clock = Clock.systemDefaultZone()
@@ -106,6 +110,7 @@ class RulesViewModel @Inject constructor(
         restoreSavedFilter()
         loadRules()
         loadActivity()
+        loadQuietRules()
         observeForwardingCard()
 
         // Combine all state flows to produce filtered rules
@@ -172,6 +177,7 @@ class RulesViewModel @Inject constructor(
             is RulesEvent.LoadRules -> {
                 loadRules()
                 loadActivity()
+                loadQuietRules()
             }
             is RulesEvent.Refresh -> refreshRules()
             is RulesEvent.OnRuleClick -> onRuleClick(event.ruleId)
@@ -288,6 +294,16 @@ class RulesViewModel @Inject constructor(
      * Observes per-rule activity (matches in the last 7 days + last match). It is decoration for the
      * rows, so a failure is logged and leaves the activity empty without touching the rules list.
      */
+    /** Only a hint next to the name, so a failure just leaves the rules unflagged. */
+    private fun loadQuietRules() {
+        observeQuietRulesJob?.cancel()
+        observeQuietRulesJob = viewModelScope.launch {
+            insightsRepository.observeQuietRuleIds().collect { result ->
+                setState { copy(quietRuleIds = result.getOrDefault(emptySet()).toImmutableSet()) }
+            }
+        }
+    }
+
     private fun loadActivity() {
         observeActivityJob?.cancel()
         observeActivityJob = viewModelScope.launch {

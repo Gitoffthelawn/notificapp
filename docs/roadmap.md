@@ -61,7 +61,6 @@ Make existing rules dependable and understandable before expanding the action ca
 - **First rule working in under a minute** — start from a captured notification or a template, show which conditions matched, make `ANY` vs. `ALL` clear, confirm a real match in dry-run before going live
 - **Prove the two core workflows** end to end — "quiet a noisy app after hours" and "turn a bank alert into a spending record"; device coverage in [manual QA](release/manual-qa.md), repeatable flows in the [Android QA plan](release/qa-automation.md)
 - **After-hours noise-control demo clip** — a short walkthrough next to the README bank-alert demo, showing a noisy app quieted outside working hours
-- **Per-rule health in the Rules list** — quiet rules ("0 matches in 30 days") are flagged in Insights and Rule Details but not yet in the list itself
 
 ### Accessibility & polish
 

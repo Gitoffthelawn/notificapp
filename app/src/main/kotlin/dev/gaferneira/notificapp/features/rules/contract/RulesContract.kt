@@ -9,8 +9,10 @@ import dev.gaferneira.notificapp.domain.model.RuleMatchActivity
 import dev.gaferneira.notificapp.domain.model.WEBHOOK_REF_KEY
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
+import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.collections.immutable.persistentSetOf
 
 /**
  * Data class representing the state of rules with filtered results.
@@ -36,6 +38,8 @@ data class RulesUiState(
     val filter: RuleFilter = RuleFilter(),
     val quickFilters: RuleQuickFilters = RuleQuickFilters(),
     val activity: ImmutableMap<String, RuleMatchActivity> = persistentMapOf(),
+    /** Enabled rules that have not run for a while (the Insights "quiet rule" warning, minus the muted ones) */
+    val quietRuleIds: ImmutableSet<String> = persistentSetOf(),
     /** A successfully decoded, not-yet-saved import (rules with fresh identities + the webhooks they need) awaiting user confirmation */
     val pendingImport: PendingRuleImport? = null,
     /** Wire names of actions dropped from the pending import because this app version doesn't recognize them */

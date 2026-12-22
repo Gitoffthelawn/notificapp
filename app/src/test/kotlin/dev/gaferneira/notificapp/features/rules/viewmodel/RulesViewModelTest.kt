@@ -43,6 +43,7 @@ import dev.gaferneira.notificapp.testutil.createTestAction
 import dev.gaferneira.notificapp.testutil.createTestField
 import dev.gaferneira.notificapp.testutil.createTestRule
 import dev.gaferneira.notificapp.testutil.fakes.FakeDeviceCredentialStatus
+import dev.gaferneira.notificapp.testutil.fakes.FakeInsightsRepository
 import dev.gaferneira.notificapp.testutil.fakes.FakeOutboundReviewRepository
 import dev.gaferneira.notificapp.testutil.fakes.FakeRuleExecutionRepository
 import dev.gaferneira.notificapp.testutil.fakes.FakeRuleFileStore
@@ -87,6 +88,7 @@ class RulesViewModelTest {
     private lateinit var fileStore: FakeRuleFileStore
     private lateinit var inbox: ExternalRuleFileInbox
     private lateinit var executionRepository: FakeRuleExecutionRepository
+    private val insightsRepository = FakeInsightsRepository()
     private lateinit var viewModel: RulesViewModel
 
     @BeforeEach
@@ -102,7 +104,7 @@ class RulesViewModelTest {
         testDispatcher.scheduler.advanceUntilIdle()
     }
 
-    private fun newViewModel(prefs: FakeUserPreferencesRepository) = RulesViewModel(ruleRepository, executionRepository, prefs, RuleImportResolver(webhookRepository), RuleExporter(webhookRepository), fileStore, outboundAuthorization(), reviews, forwardingStatus, inbox, testDispatcher)
+    private fun newViewModel(prefs: FakeUserPreferencesRepository) = RulesViewModel(ruleRepository, executionRepository, insightsRepository, prefs, RuleImportResolver(webhookRepository), RuleExporter(webhookRepository), fileStore, outboundAuthorization(), reviews, forwardingStatus, inbox, testDispatcher)
 
     @AfterEach
     fun tearDown() {
@@ -1102,6 +1104,17 @@ class RulesViewModelTest {
         }
 
         @Test
+        fun `quiet rules are flagged and a failure only removes the flags`() = runTest(testDispatcher) {
+            insightsRepository.quietRuleIds.value = Result.success(setOf("a"))
+            testDispatcher.scheduler.advanceUntilIdle()
+            viewModel.uiState.value.quietRuleIds shouldBe setOf("a")
+
+            insightsRepository.quietRuleIds.value = Result.failure(IllegalStateException("db"))
+            testDispatcher.scheduler.advanceUntilIdle()
+            viewModel.uiState.value.quietRuleIds shouldBe emptySet()
+        }
+
+        @Test
         fun `an activity failure keeps the rules list and leaves activity empty`() = runTest(testDispatcher) {
             executionRepository.activityError = IllegalStateException("db")
             ruleRepository.setRules(listOf(createTestRule(id = "a")))
@@ -1168,7 +1181,7 @@ class RulesViewModelTest {
             val stored = MutableSharedFlow<List<Rule>>()
             val repository = mockk<RuleRepository>()
             every { repository.observeAllRules() } returns stored
-            val vm = RulesViewModel(repository, executionRepository, FakeUserPreferencesRepository(), RuleImportResolver(webhookRepository), RuleExporter(webhookRepository), fileStore, outboundAuthorization(), reviews, forwardingStatus, inbox, testDispatcher)
+            val vm = RulesViewModel(repository, executionRepository, insightsRepository, FakeUserPreferencesRepository(), RuleImportResolver(webhookRepository), RuleExporter(webhookRepository), fileStore, outboundAuthorization(), reviews, forwardingStatus, inbox, testDispatcher)
             testDispatcher.scheduler.advanceUntilIdle()
 
             // Then: it does not claim there are no rules
@@ -1187,7 +1200,7 @@ class RulesViewModelTest {
             // Given: a repository whose stream fails
             val repository = mockk<RuleRepository>()
             every { repository.observeAllRules() } returns flow { throw IllegalStateException("boom") }
-            val vm = RulesViewModel(repository, executionRepository, FakeUserPreferencesRepository(), RuleImportResolver(webhookRepository), RuleExporter(webhookRepository), fileStore, outboundAuthorization(), reviews, forwardingStatus, inbox, testDispatcher)
+            val vm = RulesViewModel(repository, executionRepository, insightsRepository, FakeUserPreferencesRepository(), RuleImportResolver(webhookRepository), RuleExporter(webhookRepository), fileStore, outboundAuthorization(), reviews, forwardingStatus, inbox, testDispatcher)
             testDispatcher.scheduler.advanceUntilIdle()
             vm.uiState.value.rules.shouldBeInstanceOf<Resource.Error<*>>()
 

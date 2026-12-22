@@ -74,6 +74,11 @@ class FakeInsightsRepository(initial: InsightsSummary = emptySummary()) : Insigh
         return muteFailure?.let { Result.failure(it) } ?: Result.success(Unit)
     }
 
+    /** Emitted by [observeQuietRuleIds]. */
+    val quietRuleIds = MutableStateFlow<Result<Set<String>>>(Result.success(emptySet()))
+
+    override fun observeQuietRuleIds(): Flow<Result<Set<String>>> = quietRuleIds
+
     override fun observeActionBreakdown(type: ActionType?, period: InsightsPeriod): Flow<Result<ImmutableList<ActionBreakdownRow>>> {
         requestedBreakdowns += type to period
         return breakdown

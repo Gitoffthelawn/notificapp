@@ -30,6 +30,7 @@ import dev.gaferneira.notificapp.features.rules.contract.RulesUiState
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
 import org.junit.Rule
 import org.junit.Test
@@ -267,6 +268,14 @@ class RulesScreenContentTest {
         setContent(state(rules = listOf(rule("a", isDryRun = true), rule("b"))))
 
         composeRule.onAllNodes(hasText(string(R.string.status_dry_run)).and(!isSelectable())).fetchSemanticsNodes().size shouldBe 1
+    }
+
+    @Test
+    fun row_quietRuleShowsPillUnlessDryRunOrOff() {
+        val rules = listOf(rule("a"), rule("b", isDryRun = true), rule("c").copy(isActive = false), rule("d"))
+        setContent(state(rules = rules).copy(quietRuleIds = persistentSetOf("a", "b", "c")))
+
+        composeRule.onAllNodesWithTextCount(string(R.string.rules_card_quiet)) shouldBe 1
     }
 
     @Test

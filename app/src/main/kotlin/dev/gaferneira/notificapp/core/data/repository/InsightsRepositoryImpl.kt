@@ -40,6 +40,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
@@ -80,6 +81,22 @@ internal class InsightsRepositoryImpl @Inject constructor(
         .map { Result.success(it) }
         .catch { e ->
             Timber.e(e, "Failed to observe insights summary")
+            emit(e.toFailureResult())
+        }
+        .flowOn(ioDispatcher)
+
+    override fun observeQuietRuleIds(): Flow<Result<Set<String>>> = flow {
+        val now = currentTimeProvider.nowEpochMillis()
+        emitAll(
+            combine(quietRulesFlow(now), userPreferencesRepository.observeMutedWarnings()) { items, mutes ->
+                partitionByMutes(items, mutes, now).first.mapTo(mutableSetOf()) { it.ruleId }
+            },
+        )
+    }
+        .distinctUntilChanged()
+        .map { Result.success<Set<String>>(it) }
+        .catch { e ->
+            Timber.e(e, "Failed to observe quiet rules")
             emit(e.toFailureResult())
         }
         .flowOn(ioDispatcher)
@@ -189,10 +206,7 @@ internal class InsightsRepositoryImpl @Inject constructor(
      */
     private fun attentionFlow(nowMillis: Long): Flow<Attention> {
         val day = AttentionThresholds.DAY_MILLIS
-        val quiet = ruleDao.observeQuietRulesSince(
-            since = nowMillis - AttentionThresholds.QUIET_WINDOW_DAYS * day,
-            settledBefore = nowMillis - AttentionThresholds.QUIET_GRACE_DAYS * day,
-        ).map { rows -> rows.map { it.toQuietItem(nowMillis) } }
+        val quiet = quietRulesFlow(nowMillis)
         val dryRun = ruleDao.observeDryRunRulesSavedBefore(nowMillis - AttentionThresholds.DRY_RUN_DAYS * day)
             .map { rows -> rows.map { it.toDryRunItem(nowMillis) } }
         val unmonitored = ruleDao.observeUnmonitoredTargets().map { unmonitoredAppItems(it) }
@@ -212,6 +226,11 @@ internal class InsightsRepositoryImpl @Inject constructor(
             Attention(shown, muted)
         }
     }
+
+    private fun quietRulesFlow(nowMillis: Long): Flow<List<AttentionItem>> = ruleDao.observeQuietRulesSince(
+        since = nowMillis - AttentionThresholds.QUIET_WINDOW_DAYS * AttentionThresholds.DAY_MILLIS,
+        settledBefore = nowMillis - AttentionThresholds.QUIET_GRACE_DAYS * AttentionThresholds.DAY_MILLIS,
+    ).map { rows -> rows.map { it.toQuietItem(nowMillis) } }
 
     /** Sparse daily counts per [TrendMetric], in enum order; each series uses the predicate of its tile. */
     private fun trendsFlow(since: Long, until: Long): Flow<Map<TrendMetric, List<TrendPoint>>> = combine(

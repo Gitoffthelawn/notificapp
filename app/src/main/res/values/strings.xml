@@ -608,6 +608,7 @@
     </plurals>
     <string name="rules_activity_last">Last matched %1$s</string>
     <string name="rules_activity_none">No matches yet</string>
+    <string name="rules_card_quiet">Quiet</string>
     <string name="rules_loading_description">Loading your rules</string>
     <string name="rules_explainer_hero_title">Rules automate your notifications</string>
     <string name="rules_explainer_hero_body">Every enabled rule checks each new notification. When one matches, the rule acts on it. It all happens on your device.</string>

@@ -254,6 +254,7 @@
     </plurals>
     <string name="rules_activity_last">Última coincidencia %1$s</string>
     <string name="rules_activity_none">Aún sin coincidencias</string>
+    <string name="rules_card_quiet">Inactiva</string>
     <string name="rules_loading_description">Cargando tus reglas</string>
     <string name="rules_explainer_hero_title">Las reglas automatizan tus notificaciones</string>
     <string name="rules_explainer_hero_body">Cada regla activa revisa las notificaciones nuevas. Cuando una coincide, la regla actúa sobre ella. Todo ocurre en tu dispositivo.</string>
