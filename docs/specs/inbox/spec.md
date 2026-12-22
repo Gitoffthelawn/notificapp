@@ -70,7 +70,7 @@ The outcome summary (applied rule count, any failed action, dry run only) MUST c
 
 ### Requirement: Quick filters
 
-The system SHALL show a search field and a chip row: All / Handled / Not handled (single-select, applying and persisting the same filter as the filter sheet), followed by a dismissible chip for an active "Since" date and for each selected app. Each dismissible chip MUST describe itself as "Remove filter <label>" and remove only that filter. The top bar MUST show "Inbox", a back arrow and a filter button badged with the number of active filter dimensions.
+The system SHALL show a chip row: All / Handled / Not handled (single-select, applying and persisting the same filter as the filter sheet), followed by a dismissible chip for an active "Since" date and for each selected app. Each dismissible chip MUST describe itself as "Remove filter <label>" and remove only that filter. The top bar MUST show "Inbox", a back arrow, a search button and a filter button badged with the number of active filter dimensions.
 
 #### Scenario: Choosing Handled
 - **GIVEN** the Inbox with no status filter
@@ -81,6 +81,15 @@ The system SHALL show a search field and a chip row: All / Handled / Not handled
 - **GIVEN** the Inbox filtered to one app
 - **WHEN** the user taps the app chip
 - **THEN** the app filter is cleared and the other filters stay
+
+### Requirement: Search in the top bar
+
+Tapping the search button SHALL replace the title with a focused search field. The field SHALL stay visible while it has a query. The bar's back arrow and system back SHALL first close the search and clear its query, and only leave the Inbox once it is closed. Coming back to the Inbox with a search in progress MUST NOT open the keyboard.
+
+#### Scenario: Closing the search
+- **GIVEN** the Inbox searched for "parcel"
+- **WHEN** the user goes back
+- **THEN** the search closes, every notification is listed again and the Inbox stays open
 
 ### Requirement: States
 

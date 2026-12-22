@@ -1,5 +1,6 @@
 package dev.gaferneira.notificapp.features.inbox.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -172,8 +174,33 @@ private fun InboxScreenTopBar(
     } else {
         InboxTopBar(
             activeFilterCount = uiState.filter.activeFilterCount(),
+            search = rememberInboxSearchState(query = uiState.searchQuery, onEvent = onEvent),
             onFilterClick = onFilterClick,
             onBackClick = onBackClick,
         )
     }
+}
+
+/** The search opens from its button and stays open while it has a query; closing it (or system back) clears the query. */
+@Composable
+private fun rememberInboxSearchState(query: String, onEvent: (InboxEvent) -> Unit): InboxSearchState {
+    var opened by rememberSaveable { mutableStateOf(false) }
+    var requestFocus by remember { mutableStateOf(false) }
+    val search = InboxSearchState(
+        isOpen = opened || query.isNotEmpty(),
+        query = query,
+        requestFocus = requestFocus,
+        onOpen = {
+            opened = true
+            requestFocus = true
+        },
+        onClose = {
+            opened = false
+            requestFocus = false
+            if (query.isNotEmpty()) onEvent(InboxEvent.OnSearchQueryChange(""))
+        },
+        onQueryChange = { onEvent(InboxEvent.OnSearchQueryChange(it)) },
+    )
+    BackHandler(enabled = search.isOpen, onBack = search.onClose)
+    return search
 }

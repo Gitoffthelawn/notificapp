@@ -1391,6 +1391,8 @@
     <string name="inbox_back_cd">Go back</string>
     <string name="inbox_search_hint">Search notifications…</string>
     <string name="inbox_search_clear">Clear search</string>
+    <string name="inbox_search_open">Search</string>
+    <string name="inbox_search_close">Close search</string>
     <string name="inbox_quick_handled">Handled</string>
     <string name="inbox_quick_not_handled">Not handled</string>
     <string name="inbox_day_today">Today</string>

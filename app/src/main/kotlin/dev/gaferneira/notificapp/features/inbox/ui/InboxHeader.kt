@@ -6,6 +6,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -16,9 +17,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -41,11 +45,15 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
-/** "Inbox" with a back arrow and the filter button, badged with how many filter dimensions are active. */
+/**
+ * "Inbox" with a back arrow, a search button and the filter button, badged with how many filter dimensions are
+ * active. While [search] is open its field takes the place of the title and the back arrow closes it.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun InboxTopBar(
     activeFilterCount: Int,
+    search: InboxSearchState,
     onFilterClick: () -> Unit,
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -53,18 +61,30 @@ internal fun InboxTopBar(
     TopAppBar(
         modifier = modifier,
         title = {
-            Text(
-                text = stringResource(R.string.inbox_title),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-            )
+            if (search.isOpen) {
+                InboxSearchField(search)
+            } else {
+                Text(
+                    text = stringResource(R.string.inbox_title),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
         },
         navigationIcon = {
-            IconButton(onClick = onBackClick) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.inbox_back_cd))
+            IconButton(onClick = if (search.isOpen) search.onClose else onBackClick) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = stringResource(if (search.isOpen) R.string.inbox_search_close else R.string.inbox_back_cd),
+                )
             }
         },
         actions = {
+            if (!search.isOpen) {
+                IconButton(onClick = search.onOpen) {
+                    Icon(imageVector = Icons.Default.Search, contentDescription = stringResource(R.string.inbox_search_open))
+                }
+            }
             BadgedBox(
                 badge = {
                     if (activeFilterCount > 0) {
@@ -88,7 +108,33 @@ internal fun InboxTopBar(
     )
 }
 
-/** Permission row (only while listener access is off), search field and the quick-filter chips; they stay put while the list scrolls. */
+/** What the search in the Inbox top bar shows and does. [requestFocus] is true only right after the user opened it. */
+internal data class InboxSearchState(
+    val isOpen: Boolean,
+    val query: String,
+    val requestFocus: Boolean,
+    val onOpen: () -> Unit,
+    val onClose: () -> Unit,
+    val onQueryChange: (String) -> Unit,
+)
+
+/** Takes the focus (and the keyboard) when just opened, but not when the user comes back to a search in progress. */
+@Composable
+private fun InboxSearchField(search: InboxSearchState) {
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(search.requestFocus) {
+        if (search.requestFocus) focusRequester.requestFocus()
+    }
+    SearchField(
+        query = search.query,
+        onQueryChange = search.onQueryChange,
+        placeholder = stringResource(R.string.inbox_search_hint),
+        clearContentDescription = stringResource(R.string.inbox_search_clear),
+        modifier = Modifier.focusRequester(focusRequester),
+    )
+}
+
+/** Permission row (only while listener access is off) and the quick-filter chips; they stay put while the list scrolls. */
 @Composable
 internal fun InboxHeader(
     uiState: InboxUiState,
@@ -101,12 +147,6 @@ internal fun InboxHeader(
         if (!uiState.isNotificationListenerActive) {
             AttentionRow(text = stringResource(R.string.inbox_permission_banner), onClick = onEnableAccessClick)
         }
-        SearchField(
-            query = uiState.searchQuery,
-            onQueryChange = { onEvent(InboxEvent.OnSearchQueryChange(it)) },
-            placeholder = stringResource(R.string.inbox_search_hint),
-            clearContentDescription = stringResource(R.string.inbox_search_clear),
-        )
         InboxQuickFilterRow(uiState = uiState, onEvent = onEvent)
     }
 }

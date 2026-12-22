@@ -65,8 +65,6 @@ Make existing rules dependable and understandable before expanding the action ca
 ### Accessibility & polish
 
 - **Accessibility & light/dark parity pass** — touch targets (≥ 48dp), TalkBack labels and headings, contrast, and whole-screen light vs dark checks; only the rule editor has had a dedicated pass
-- **Shared `AppIcon` off the main thread** — `core/ui/app/AppIcon.kt` decodes icons synchronously in `remember`; move it to the Coil `AppIconData` fetcher
-- **Inbox search** — the always-visible field costs ~72dp; collapse it into the app bar
 - **RTL readiness** — once an RTL locale is planned
 
 ### More actions

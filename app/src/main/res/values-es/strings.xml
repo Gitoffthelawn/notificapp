@@ -1218,6 +1218,8 @@
     <string name="inbox_back_cd">Volver</string>
     <string name="inbox_search_hint">Buscar notificaciones…</string>
     <string name="inbox_search_clear">Borrar búsqueda</string>
+    <string name="inbox_search_open">Buscar</string>
+    <string name="inbox_search_close">Cerrar búsqueda</string>
     <string name="inbox_quick_handled">Gestionadas</string>
     <string name="inbox_quick_not_handled">Sin gestionar</string>
     <string name="inbox_day_today">Hoy</string>

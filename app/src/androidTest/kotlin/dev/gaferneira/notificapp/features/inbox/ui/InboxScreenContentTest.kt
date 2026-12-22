@@ -130,9 +130,21 @@ class InboxScreenContentTest {
     fun typingInTheSearchFieldSendsTheQuery() {
         setContent()
 
+        composeRule.onNode(hasSetTextAction()).assertDoesNotExist()
+        composeRule.onNodeWithContentDescription(str(R.string.inbox_search_open)).performClick()
         composeRule.onNode(hasSetTextAction()).performTextInput("parcel")
 
         events shouldContainExactly listOf(InboxEvent.OnSearchQueryChange("parcel"))
+    }
+
+    @Test
+    fun closingTheSearchClearsTheQueryInsteadOfLeavingTheScreen() {
+        setContent(uiState = InboxUiState(searchQuery = "parcel"))
+
+        composeRule.onNodeWithContentDescription(str(R.string.inbox_search_close)).performClick()
+
+        events shouldContainExactly listOf(InboxEvent.OnSearchQueryChange(""))
+        backClicks shouldBe 0
     }
 
     // endregion

@@ -382,8 +382,14 @@ internal class NotificappRobot(
         return device.findObjects(By.textContains(marker)).size
     }
 
+    /** The field replaces the title once opened, and stays open while a query is active. */
     private fun searchInbox(query: String) {
-        ui.type(query) { ui.require(By.clazz("android.widget.EditText"), "the Inbox search field") }
+        val field = By.clazz("android.widget.EditText")
+        val openButton = By.desc(ui.str(R.string.inbox_search_open))
+        if (ui.waitForAny("the Inbox search", field, openButton) == 1) {
+            ui.clickUntil({ ui.require(openButton, "the Inbox search button") }, field, "the Inbox search field")
+        }
+        ui.type(query) { ui.require(field, "the Inbox search field") }
     }
 
     /**
