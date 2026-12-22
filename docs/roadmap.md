@@ -60,7 +60,7 @@ Make existing rules dependable and understandable before expanding the action ca
 
 ### Accessibility & polish
 
-- **Accessibility & light/dark parity pass** — touch targets (≥ 48dp), TalkBack labels and headings, contrast, and whole-screen light vs dark checks; only the rule editor has had a dedicated pass
+- **Accessibility & light/dark parity pass** — a manual TalkBack walk through every screen and screen titles marked as headings; contrast, touch targets and row actions have been checked in code
 - **RTL readiness** — once an RTL locale is planned
 
 ### Community Rules Gallery

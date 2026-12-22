@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import dev.gaferneira.notificapp.R
@@ -52,7 +53,7 @@ internal fun DataRecordRow(
         modifier = modifier
             .fillMaxWidth()
             .groupedRowBackground(position)
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
             .groupedRowBorder(position)
             .heightIn(min = tokens.sizes.minTouchTarget + tokens.spacing.xl)
             .padding(horizontal = tokens.spacing.cardPadding, vertical = tokens.spacing.md),

@@ -31,7 +31,7 @@ internal object Palette {
     val NeutralLightOutline = Color(0xFFB9B7CC)
     val NeutralLightTextPrimary = Color(0xFF16152B)
     val NeutralLightTextSecondary = Color(0xFF55546E)
-    val NeutralLightTextMuted = Color(0xFF8A89A0)
+    val NeutralLightTextMuted = Color(0xFF6C6B84)
 
     // Indigo-tinted neutrals, dark.
     val NeutralDarkCanvas = Color(0xFF0E0D1A)
@@ -44,7 +44,7 @@ internal object Palette {
     val NeutralDarkOutline = Color(0xFF5A5978)
     val NeutralDarkTextPrimary = Color(0xFFEEEDF7)
     val NeutralDarkTextSecondary = Color(0xFFB4B3C9)
-    val NeutralDarkTextMuted = Color(0xFF7E7D96)
+    val NeutralDarkTextMuted = Color(0xFF918FAA)
 
     // Secondary: a desaturated indigo slate, for low-emphasis brand accents (chips, toggles).
     val Slate600 = Color(0xFF4E4C7A)
@@ -54,12 +54,12 @@ internal object Palette {
     val Slate950 = Color(0xFF14132E)
 
     // Status: error is a deeper red than coral so "act here" and "broken" never look alike.
-    val Red600 = Color(0xFFD93636)
+    val Red600 = Color(0xFFC92C2C)
     val Red100 = Color(0xFFFFDAD6)
     val Red900 = Color(0xFF410002)
     val Red300 = Color(0xFFFF8A80)
     val Red800 = Color(0xFF8C1D1D)
-    val Green600 = Color(0xFF1F8A5B)
+    val Green600 = Color(0xFF18774D)
     val Green100 = Color(0xFFD5F2E3)
     val Green300 = Color(0xFF6FD3A2)
     val Green900 = Color(0xFF0B3A25)

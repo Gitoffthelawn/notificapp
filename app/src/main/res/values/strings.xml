@@ -680,6 +680,8 @@
         <item quantity="one">%1$d selected</item>
         <item quantity="other">%1$d selected</item>
     </plurals>
+    <!-- TalkBack: what a long press on a list row does -->
+    <string name="list_row_select_action">Select</string>
     <string name="rules_selection_exit_cd">Exit selection</string>
     <string name="rules_selection_save_cd">Save selected rules to file</string>
     <string name="rules_selection_share_cd">Share selected rules</string>

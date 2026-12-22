@@ -329,6 +329,8 @@
         <item quantity="many">%1$d seleccionadas</item>
         <item quantity="other">%1$d seleccionadas</item>
     </plurals>
+    <!-- TalkBack: what a long press on a list row does -->
+    <string name="list_row_select_action">Seleccionar</string>
     <string name="rules_selection_exit_cd">Salir de la selección</string>
     <string name="rules_selection_save_cd">Guardar las reglas seleccionadas en un archivo</string>
     <string name="rules_selection_share_cd">Compartir las reglas seleccionadas</string>

@@ -376,7 +376,7 @@ private fun HistoryNotificationList(
                         extractedFields = emptyList(),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { onNotificationSelected(result) },
+                            .clickable(role = Role.Button) { onNotificationSelected(result) },
                     )
                 }
             }

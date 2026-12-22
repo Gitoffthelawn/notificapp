@@ -1,8 +1,6 @@
 package dev.gaferneira.notificapp.features.rules.ui
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -34,6 +32,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import dev.gaferneira.notificapp.R
 import dev.gaferneira.notificapp.core.designsystem.component.IconBadge
 import dev.gaferneira.notificapp.core.designsystem.component.StatusPill
+import dev.gaferneira.notificapp.core.designsystem.component.selectableListRow
 import dev.gaferneira.notificapp.core.designsystem.theme.NotificappTheme
 import dev.gaferneira.notificapp.core.ui.app.AppIcon
 import dev.gaferneira.notificapp.core.ui.utils.getCategoryIcon
@@ -56,7 +55,6 @@ private const val DISABLED_ICON_ALPHA = 0.5f
  * @param isQuiet Whether the enabled rule has not run for a while; a dry-run rule keeps its own pill instead.
  * @param selected null in normal mode; otherwise the row is in multi-select mode and shows a checkbox.
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun RuleRow(
     rule: Rule,
@@ -83,7 +81,7 @@ internal fun RuleRow(
         modifier = modifier
             .fillMaxWidth()
             .background(rowTint)
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .selectableListRow(selected = selected, onClick = onClick, onLongClick = onLongClick)
             .heightIn(min = tokens.sizes.minTouchTarget)
             .padding(horizontal = tokens.spacing.cardPadding, vertical = tokens.spacing.md),
         horizontalArrangement = Arrangement.spacedBy(tokens.spacing.md),

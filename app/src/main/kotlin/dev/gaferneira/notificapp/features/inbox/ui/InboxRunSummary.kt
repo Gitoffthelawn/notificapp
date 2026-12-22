@@ -1,8 +1,6 @@
 package dev.gaferneira.notificapp.features.inbox.ui
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,15 +21,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import dev.gaferneira.notificapp.R
 import dev.gaferneira.notificapp.core.designsystem.component.GroupedRowPosition
 import dev.gaferneira.notificapp.core.designsystem.component.groupedRowBackground
 import dev.gaferneira.notificapp.core.designsystem.component.groupedRowBorder
+import dev.gaferneira.notificapp.core.designsystem.component.selectableListRow
 import dev.gaferneira.notificapp.core.designsystem.theme.NotificappTheme
 import dev.gaferneira.notificapp.core.ui.app.AppIcon
 import dev.gaferneira.notificapp.core.ui.text.rememberRowTime
@@ -43,7 +39,6 @@ import dev.gaferneira.notificapp.features.inbox.contract.NotificationItem
  * starts multi-select with the whole run. While selecting ([selected] != null) the chevron becomes a checkbox
  * (checked when every row of the run is selected) and a tap toggles the run's selection instead.
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun RunSummaryRow(
     latest: NotificationItem,
@@ -68,8 +63,7 @@ internal fun RunSummaryRow(
             .fillMaxWidth()
             .groupedRowBackground(position)
             .background(if (selected == true) tokens.iconBadgeContainerSubtle else Color.Transparent)
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .semantics { role = Role.Button }
+            .selectableListRow(selected = selected, onClick = onClick, onLongClick = onLongClick)
             .groupedRowBorder(position)
             .heightIn(min = tokens.sizes.minTouchTarget + tokens.spacing.xl)
             .padding(horizontal = tokens.spacing.cardPadding, vertical = tokens.spacing.md),

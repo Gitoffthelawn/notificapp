@@ -2,9 +2,7 @@
 
 package dev.gaferneira.notificapp.features.inbox.ui
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -33,6 +31,7 @@ import dev.gaferneira.notificapp.R
 import dev.gaferneira.notificapp.core.designsystem.component.GroupedRowPosition
 import dev.gaferneira.notificapp.core.designsystem.component.groupedRowBackground
 import dev.gaferneira.notificapp.core.designsystem.component.groupedRowBorder
+import dev.gaferneira.notificapp.core.designsystem.component.selectableListRow
 import dev.gaferneira.notificapp.core.designsystem.theme.NotificappTheme
 import dev.gaferneira.notificapp.core.ui.app.AppIcon
 import dev.gaferneira.notificapp.core.ui.text.rememberRowTime
@@ -48,7 +47,6 @@ import dev.gaferneira.notificapp.features.inbox.contract.NotificationItem
  * the shared edges become an inset hairline divider. Every text line is single-line so long titles
  * or large font scales never grow the row without bound.
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun InboxRow(
     notification: NotificationItem,
@@ -64,7 +62,7 @@ internal fun InboxRow(
             .fillMaxWidth()
             .groupedRowBackground(position)
             .background(if (selected == true) tokens.iconBadgeContainerSubtle else Color.Transparent)
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .selectableListRow(selected = selected, onClick = onClick, onLongClick = onLongClick)
             .groupedRowBorder(position)
             .heightIn(min = tokens.sizes.minTouchTarget + tokens.spacing.xl)
             .padding(horizontal = tokens.spacing.cardPadding, vertical = tokens.spacing.md),

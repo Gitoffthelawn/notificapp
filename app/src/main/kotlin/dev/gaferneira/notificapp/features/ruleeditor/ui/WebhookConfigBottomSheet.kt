@@ -351,6 +351,7 @@ private fun PreviewSection(
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
                         text = stringResource(R.string.webhook_payload_preview_title),
@@ -358,12 +359,10 @@ private fun PreviewSection(
                         fontWeight = FontWeight.SemiBold,
                         color = tokens.colors.textPrimary,
                     )
-                    IconButton(
-                        onClick = { onEvent(UiEvent.OnDismissPreview) },
-                        modifier = Modifier.size(tokens.sizes.iconSmall),
-                    ) {
+                    IconButton(onClick = { onEvent(UiEvent.OnDismissPreview) }) {
                         Icon(
                             imageVector = Icons.Default.Close,
+                            modifier = Modifier.size(tokens.sizes.iconSmall),
                             contentDescription = stringResource(R.string.webhook_dismiss_preview_cd),
                         )
                     }
