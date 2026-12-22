@@ -15,10 +15,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
@@ -39,6 +42,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,6 +56,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import dev.gaferneira.notificapp.R
+import dev.gaferneira.notificapp.core.designsystem.component.SheetOptionRow
 import dev.gaferneira.notificapp.core.designsystem.theme.NotificappTheme
 import dev.gaferneira.notificapp.core.ui.app.AppIcon
 import dev.gaferneira.notificapp.domain.model.AppInfo
@@ -83,18 +88,7 @@ fun AppSelectionPicker(
     var searchQuery by remember { mutableStateOf("") }
     var tempSelectedPackages by remember { mutableStateOf(selectedApps.map { it.packageName }.toSet()) }
 
-    // Filter apps based on search
-    val filteredApps = remember(searchQuery, availableApps) {
-        val sorted = availableApps.sortedBy { it.name.lowercase() }
-        if (searchQuery.isBlank()) {
-            sorted
-        } else {
-            sorted.filter { app ->
-                app.name.contains(searchQuery, ignoreCase = true) ||
-                    app.packageName.contains(searchQuery, ignoreCase = true)
-            }
-        }
-    }
+    val filteredApps = remember(searchQuery, availableApps) { availableApps.matchingSearch(searchQuery) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -131,8 +125,57 @@ fun AppSelectionPicker(
     }
 }
 
+private fun List<AppInfo>.matchingSearch(query: String): List<AppInfo> = sortedBy { it.name.lowercase() }.filter { app ->
+    app.name.contains(query, ignoreCase = true) || app.packageName.contains(query, ignoreCase = true)
+}
+
+/** A single tap selects the receiver; Any app clears the package restriction. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PickerHeader(onDismiss: () -> Unit) {
+internal fun SingleAppSelectionPicker(
+    modifier: Modifier = Modifier,
+    selectedPackage: String?,
+    availableApps: ImmutableList<AppInfo>,
+    isLoading: Boolean,
+    onPick: (AppInfo?) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var search by rememberSaveable { mutableStateOf("") }
+    val apps = remember(search, availableApps) { availableApps.matchingSearch(search) }
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        modifier = modifier.statusBarsPadding().fillMaxSize(),
+    ) {
+        Column(modifier = Modifier.fillMaxWidth().sheetInsetsPadding()) {
+            PickerHeader(onDismiss = onDismiss, title = stringResource(R.string.broadcast_only_deliver_to))
+            PickerSearchField(value = search, onValueChange = { search = it })
+            LazyColumn(modifier = Modifier.weight(1f).selectableGroup()) {
+                item {
+                    SheetOptionRow(
+                        icon = Icons.Default.Apps,
+                        title = stringResource(R.string.broadcast_any_app),
+                        supportingText = null,
+                        selected = selectedPackage == null,
+                        onClick = { onPick(null) },
+                    )
+                }
+                if (isLoading) item { CircularProgressIndicator() }
+                items(apps, key = { it.packageName }) { app ->
+                    AppListItem(
+                        app = app,
+                        isSelected = selectedPackage == app.packageName,
+                        onToggle = { onPick(app) },
+                        singleChoice = true,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PickerHeader(onDismiss: () -> Unit, title: String = stringResource(R.string.rule_editor_app_picker_title)) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -141,7 +184,7 @@ private fun PickerHeader(onDismiss: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = stringResource(R.string.rule_editor_app_picker_title),
+            text = title,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
             color = NotificappTheme.tokens.colors.textPrimary,
@@ -247,12 +290,19 @@ private fun AppListItem(
     isSelected: Boolean,
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
+    singleChoice: Boolean = false,
 ) {
     val tokens = NotificappTheme.tokens
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .toggleable(value = isSelected, role = Role.Checkbox, onValueChange = { onToggle() })
+            .then(
+                if (singleChoice) {
+                    Modifier.selectable(selected = isSelected, role = Role.RadioButton, onClick = onToggle)
+                } else {
+                    Modifier.toggleable(value = isSelected, role = Role.Checkbox, onValueChange = { onToggle() })
+                },
+            )
             .background(if (isSelected) tokens.colorScheme.primaryContainer else tokens.colors.card)
             .padding(horizontal = tokens.spacing.lg, vertical = tokens.spacing.md),
         verticalAlignment = Alignment.CenterVertically,

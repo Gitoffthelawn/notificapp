@@ -113,15 +113,7 @@ private fun ActionSheetForType(
             AlarmBottomSheet(initial = editing, onSave = onSave, onDismiss = onSheetDismiss)
         ActionType.FLASH_ALERT ->
             FlashBottomSheet(initial = editing, onSave = onSave, onDismiss = onSheetDismiss)
-        ActionType.SAVE_DATA ->
-            ExtractDataBottomSheet(
-                initialFields = uiState.rule.fields,
-                isEditingAction = editing?.type == ActionType.SAVE_DATA,
-                notification = uiState.sampleNotification,
-                targetPackages = uiState.rule.targetApps.map { it.packageName }.takeIf { it.isNotEmpty() },
-                onCommitted = { fields -> onEvent(UiEvent.OnExtractDataCommitted(fields)) },
-                onDismiss = { onEvent(UiEvent.OnDismissSheet) },
-            )
+        ActionType.SAVE_DATA -> ExtractDataSheet(uiState = uiState, onEvent = onEvent)
         ActionType.SEND_WEBHOOK ->
             WebhookConfigBottomSheet(
                 initial = editing,
@@ -150,16 +142,39 @@ private fun ActionSheetForType(
                 onSave = onSave,
                 onDismiss = onSheetDismiss,
             )
-        ActionType.TAP_NOTIFICATION_ACTION ->
-            TapNotificationActionBottomSheet(
+        ActionType.TAP_NOTIFICATION_ACTION -> TapActionSheet(uiState = uiState, onSave = onSave, onDismiss = onSheetDismiss)
+        ActionType.QUICK_ACTIONS -> QuickActionsSheet(uiState = uiState, onEvent = onEvent)
+        ActionType.SEND_BROADCAST ->
+            SendBroadcastBottomSheet(
                 initial = editing,
-                targetPackages = if (uiState.rule.isIncludeMode) uiState.rule.targetApps.map { it.packageName } else emptyList(),
+                ruleFields = uiState.rule.fields,
                 onSave = onSave,
                 onDismiss = onSheetDismiss,
             )
-        ActionType.QUICK_ACTIONS -> QuickActionsSheet(uiState = uiState, onEvent = onEvent)
         ActionType.DISMISS_NOTIFICATION, null -> Unit
     }
+}
+
+@Composable
+private fun TapActionSheet(uiState: UiState, onSave: (RuleAction) -> Unit, onDismiss: () -> Unit) {
+    TapNotificationActionBottomSheet(
+        initial = uiState.editingAction,
+        targetPackages = if (uiState.rule.isIncludeMode) uiState.rule.targetApps.map { it.packageName } else emptyList(),
+        onSave = onSave,
+        onDismiss = onDismiss,
+    )
+}
+
+@Composable
+private fun ExtractDataSheet(uiState: UiState, onEvent: (UiEvent) -> Unit) {
+    ExtractDataBottomSheet(
+        initialFields = uiState.rule.fields,
+        isEditingAction = uiState.editingAction?.type == ActionType.SAVE_DATA,
+        notification = uiState.sampleNotification,
+        targetPackages = uiState.rule.targetApps.map { it.packageName }.takeIf { it.isNotEmpty() },
+        onCommitted = { fields -> onEvent(UiEvent.OnExtractDataCommitted(fields)) },
+        onDismiss = { onEvent(UiEvent.OnDismissSheet) },
+    )
 }
 
 @Composable

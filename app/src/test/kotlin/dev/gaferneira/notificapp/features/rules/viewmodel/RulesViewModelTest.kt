@@ -17,13 +17,17 @@ import dev.gaferneira.notificapp.core.ui.security.OutboundAuthorization
 import dev.gaferneira.notificapp.core.ui.security.OutboundDestinationLabel
 import dev.gaferneira.notificapp.domain.model.ActionType
 import dev.gaferneira.notificapp.domain.model.AppInfo
+import dev.gaferneira.notificapp.domain.model.BroadcastExtra
+import dev.gaferneira.notificapp.domain.model.BroadcastPreset
 import dev.gaferneira.notificapp.domain.model.Rule
+import dev.gaferneira.notificapp.domain.model.RuleAction
 import dev.gaferneira.notificapp.domain.model.RuleExecution
 import dev.gaferneira.notificapp.domain.model.RuleField
 import dev.gaferneira.notificapp.domain.model.RuleMatchActivity
 import dev.gaferneira.notificapp.domain.model.WEBHOOK_ID_KEY
 import dev.gaferneira.notificapp.domain.model.Webhook
 import dev.gaferneira.notificapp.domain.model.WebhookAuth
+import dev.gaferneira.notificapp.domain.model.defaults
 import dev.gaferneira.notificapp.domain.model.preferences.RulesFilterSettings
 import dev.gaferneira.notificapp.domain.model.preferences.RulesSort
 import dev.gaferneira.notificapp.domain.model.preferences.RulesStatusFilter
@@ -70,7 +74,7 @@ class RulesViewModelTest {
     private val reviews = FakeOutboundReviewRepository()
     private val credentialStatus = FakeDeviceCredentialStatus()
     private val reviewNotifier: OutboundReviewNotifier = mockk(relaxed = true)
-    private fun outboundAuthorization() = OutboundAuthorization(credentialStatus, OutboundDestinationLabel(webhookRepository), reviews, reviewNotifier)
+    private fun outboundAuthorization() = OutboundAuthorization(credentialStatus, OutboundDestinationLabel(webhookRepository) { null }, reviews, reviewNotifier)
 
     private var forwardingAvailability = ForwardingNotificationStatus.Availability.ENABLED
     private val forwardingStatus = ForwardingNotificationStatus { forwardingAvailability }
@@ -743,6 +747,20 @@ class RulesViewModelTest {
             val pending = viewModel.uiState.value.pendingExport.shouldNotBeNull()
             pending.action shouldBe RuleExportAction.SHARE
             pending.export.webhooks shouldBe listOf(ExportedWebhook("Hook", "https://example.com/hook"))
+            fileStore.shared shouldBe emptyMap()
+        }
+
+        @Test
+        fun `a selection with an ntfy topic asks for confirmation before exporting`() {
+            val config = BroadcastPreset.NTFY.defaults().copy(extras = listOf(BroadcastExtra("topic", "mine")))
+            ruleRepository.setRules(listOf(createTestRule(id = "ntfy", actions = listOf(RuleAction.createSendBroadcast("a", config)))))
+            testDispatcher.scheduler.advanceUntilIdle()
+            select("ntfy")
+
+            viewModel.onEvent(RulesEvent.OnShareSelectedClicked)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            viewModel.uiState.value.pendingExport.shouldNotBeNull().export.ntfyTopics shouldBe listOf("mine")
             fileStore.shared shouldBe emptyMap()
         }
 

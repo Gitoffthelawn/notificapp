@@ -45,6 +45,7 @@ fun TemplateTextEditor(
     supportingText: String? = null,
     isError: Boolean = false,
     useFieldMenu: Boolean = false,
+    singleLine: Boolean = false,
 ) {
     val tokens = NotificappTheme.tokens
     val insertToken: (String) -> Unit = { token ->
@@ -76,7 +77,8 @@ fun TemplateTextEditor(
             supportingText = supportingText?.let { { Text(it) } },
             isError = isError,
             modifier = Modifier.fillMaxWidth(),
-            minLines = 2,
+            singleLine = singleLine,
+            minLines = if (singleLine) 1 else 2,
         )
         if (useFieldMenu) TemplateFieldMenu(ruleFields = ruleFields, onTokenSelected = insertToken)
     }

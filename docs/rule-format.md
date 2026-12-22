@@ -133,7 +133,7 @@ A `group` condition nests its own `children` array (any mix of `content_match`, 
 { "id": "...", "type": "save_data", "isEnabled": true, "config": {}, "fields": [] }
 ```
 
-`type` is one of: `save_data`, `dismiss_notification`, `snooze_notification`, `create_alarm`, `flash_alert`, `send_webhook`, `read_aloud`, `send_reply`, `copy_to_clipboard`, `tap_notification_action`, `quick_actions`. Unlike `conditions[].condition`/`.operator` and `fields[].method.type`, an unrecognized `type` here does not fail the import — that one action (and any `fields` it nests) is dropped and reported to the user, and the rest of the rule still imports. This lets a rule exported from a newer app version (with an action type this version doesn't have yet) still import in a degraded but usable form.
+`type` is one of: `save_data`, `dismiss_notification`, `snooze_notification`, `create_alarm`, `flash_alert`, `send_webhook`, `read_aloud`, `send_reply`, `copy_to_clipboard`, `tap_notification_action`, `quick_actions`, `send_broadcast`. Unlike `conditions[].condition`/`.operator` and `fields[].method.type`, an unrecognized `type` here does not fail the import — that one action (and any `fields` it nests) is dropped and reported to the user, and the rest of the rule still imports. This lets a rule exported from a newer app version (with an action type this version doesn't have yet) still import in a degraded but usable form.
 
 `config` is a free-form `Map<String, String>` whose keys depend on `type` (e.g. `snooze_duration_minutes` for `snooze_notification`, `flash_count`/`flash_duration_ms` for `flash_alert`, `read_aloud_template` for `read_aloud`, `send_reply_template` for `send_reply`) — see the constants in `domain/model/RuleAction.kt`.
 
@@ -157,6 +157,19 @@ For `create_alarm`, `alarm_silence_after_seconds` is the maximum duration of an 
 | `tap_action_position` | `"1"`, `"2"`, or `"3"`, counting eligible buttons |
 
 Label mode writes all three `tap_action_label_*` keys. Type mode writes `tap_action_semantic_type` and includes all three label keys only when a label fallback is configured. Position mode writes `tap_action_position` alongside the mode.
+
+### Send to another app
+
+`send_broadcast` uses the existing string config map in schema version 1. Its target package travels with exports and backups.
+
+| Key | Value |
+| --- | --- |
+| `broadcast_preset` | `automation`, `home_assistant`, `ntfy`, or `custom`. Missing or unknown values use `custom`. |
+| `broadcast_action` | Android intent action. Defaults to `dev.gaferneira.notificapp.RULE_MATCHED` when absent. |
+| `broadcast_package` | Optional Android package. Missing or blank values make the broadcast implicit. |
+| `broadcast_extras` | A JSON array stored as one string, e.g. `[{"key":"title","value":"{{title}}"}]`. Array order is preserved and malformed JSON reads as an empty list. |
+
+Each extra is sent as a string after resolving the shared notification and extracted-field tokens. On import `{{field.<fieldId>}}` tokens in extra values follow the fresh field IDs. The ntfy preset uses `io.heckel.ntfy.SEND_MESSAGE` and requires package `io.heckel.ntfy` plus non-blank `topic` and `message` templates. Optional ntfy keys include `base_url`, `title`, `tags`, `priority`, and `delay`.
 
 ### Quick actions
 

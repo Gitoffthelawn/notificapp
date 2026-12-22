@@ -133,8 +133,12 @@ Rule Details SHALL offer "Save to file" (system create-document picker) and "Sha
 - **WHEN** the user selects several rules and taps Save or Share
 - **THEN** one file containing all of them (and their webhooks) is written and the selection mode ends
 
-### Requirement: Exports that include webhooks need confirmation
-When the file to export includes at least one webhook, the app SHALL show a confirmation dialog listing each webhook (name and URL) and warning that URLs are shared as-is (they can embed tokens) and that auth and header values are never included. Cancelling SHALL abort the export without writing anything.
+### Requirement: Exports that include webhooks or ntfy topics need confirmation
+When the file to export includes at least one webhook, the app SHALL show a confirmation dialog listing each webhook (name and URL) and warning that URLs are shared as-is (they can embed tokens) and that auth and header values are never included. When the file includes the topic of a broadcast to ntfy, the dialog SHALL also list each topic and warn that anyone who knows it can read its messages. Cancelling SHALL abort the export without writing anything.
+
+#### Scenario: Sharing a rule that sends to ntfy
+- **WHEN** the user shares a rule with a broadcast to ntfy and no webhook
+- **THEN** the dialog lists the topic and nothing is written until the user confirms
 
 #### Scenario: Cancelling the webhook warning
 - **WHEN** the user cancels the confirmation
@@ -169,3 +173,11 @@ Rule Details SHALL offer "Duplicate", which saves a same-device copy named "<nam
 - **WHEN** a live rule is duplicated
 - **THEN** the copy is live too, uses the same webhook, and shares no ID with the original
 
+### Requirement: Sharing preserves broadcast configuration
+
+Rule export and import SHALL preserve the `send_broadcast` type, including the target package and ordered extra templates in the schema version 1 config map. Field ID regeneration SHALL update template tokens in extra values.
+
+#### Scenario: Importing broadcast actions
+- **GIVEN** a shared rule with an explicit ntfy broadcast and an implicit automation broadcast
+- **WHEN** the file is imported
+- **THEN** both actions keep their targeting and extra templates

@@ -437,3 +437,49 @@ Every action configuration sheet (snooze, alarm, flash, extract data, webhook, r
 
 ### Requirement: Alarm silence duration
 The alarm sheet SHALL offer a Silence after selection of 15 seconds, 30 seconds, 1 minute, 2 minutes, 5 minutes, 10 minutes, or Never. New alarms default to 1 minute. Editing preserves the saved duration, including legacy alarms with no duration, which select Never. A saved non-preset duration remains visible and selected until changed. The selection is committed only on confirm and does not change manual snooze or repeat reminder settings.
+
+### Requirement: Send to another app
+
+The editor SHALL offer Send to another app alongside Send webhook in Capture & share. Its sheet SHALL offer Automation app, Home Assistant, ntfy, and Custom. New actions start with the Automation app payload and expanded receiver setup instructions. Existing actions, including imported and restored actions, open with their saved preset and values and collapsed setup. When expanded, receiver setup for Automation app and Home Assistant includes a copyable action identifier. Custom places Where it goes (the Action field and Only deliver to row) between Send to and Set up the other app, followed by What to send. Custom setup has one step directing the receiver to listen for the action set above.
+
+#### Scenario: Changing presets
+- **GIVEN** a new or existing Send to another app draft
+- **WHEN** the user chooses another preset
+- **THEN** the new preset's defaults replace a clean draft immediately
+- **AND** an edited draft changes only after the user confirms Replace
+
+#### Scenario: Configuring payload and destination
+- **WHEN** the user configures Automation app, Home Assistant, or Custom
+- **THEN** the editor groups up to ten compact key/template rows in a single card, and new Custom configurations start with the same four values as Automation app
+- **AND** each row shows its key and a one-line template summary with localized notification labels and extraction field names, preserving literals and unrecognized tokens
+- **AND** Custom lets the user edit the action identifier and select a single installed app or Any app
+- **AND** a compact privacy notice stays pinned above the buttons, with warning tone for any listener and info tone for a specific app
+
+#### Scenario: Adding or editing a value
+- **WHEN** the user taps a value row or Add value
+- **THEN** a dialog opens with the key field and a template editor with insert-field chips
+- **AND** Add value starts empty and is unavailable once ten values are present
+- **AND** blank and duplicate keys show inline errors and disable the dialog's Save button
+- **AND** Save updates the sheet draft, Cancel discards the dialog changes, and removable rows have a keyed remove action
+
+#### Scenario: Configuring ntfy
+- **WHEN** the user selects ntfy
+- **THEN** the sheet starts with a randomly generated 12-character lowercase alphanumeric topic, including when opening a fresh ntfy action
+- **AND** the topic field offers Generate new topic and Copy topic, and setup step 2 names the current topic without repeating the action identifier
+- **AND** the title and message use the compact value rows with fixed keys. The title can be removed and re-added, and the message is required and cannot be removed
+- **AND** clearing the topic shows “Enter or generate a topic.” An existing incomplete configuration shows the topic error only after the user edits the field or attempts to confirm it
+- **AND** a topic without tokens that ntfy would reject (other than 1–64 ASCII letters, digits, hyphens or underscores) shows an error and disables confirmation
+
+#### Scenario: Preset app is missing
+- **WHEN** Home Assistant or ntfy is missing
+- **THEN** its Not installed badge appears below its subtitle
+- **AND** selecting that preset shows a compact install advisory with a Get app button and still allows a valid configuration to be saved
+
+#### Scenario: Required values prevent confirmation
+- **WHEN** the action identifier, destination or payload fails broadcast validation
+- **THEN** the sheet displays the problem inline and disables confirmation until it is resolved, except for a missing ntfy topic before the first edit or confirmation attempt
+
+#### Scenario: Rotating or leaving the sheet
+- **WHEN** the activity is recreated for the same editor entry
+- **THEN** the draft, open value dialog and pending replacement confirmation survive
+- **AND** only Add or Save commits the configuration to the rule

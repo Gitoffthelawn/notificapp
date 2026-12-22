@@ -394,6 +394,7 @@ private fun RulesSelectionDialogs(
     uiState.pendingExport?.let { pending ->
         ExportWebhooksDialog(
             webhooks = pending.export.webhooks,
+            ntfyTopics = pending.export.ntfyTopics,
             onConfirm = { onEvent(RulesEvent.OnExportConfirmed) },
             onDismiss = { onEvent(RulesEvent.OnExportCancelled) },
         )

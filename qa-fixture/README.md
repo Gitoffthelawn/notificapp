@@ -78,3 +78,13 @@ Two taps within the same second still produce identical text.
 - Custom (`post_custom`): title and text as given, text followed by `<stamp>`, run marker in the sub text.
 - `clear` cancels all of the fixture's notifications and reports `Cleared all test alerts (<marker>)` (pass a fresh `marker` nonce to wait on).
 - If POST_NOTIFICATIONS is not granted, post actions report `Not posted: POST_NOTIFICATIONS not granted` (no marker in the status).
+
+## Broadcast probe
+
+The exported `BroadcastProbeReceiver` listens for `dev.gaferneira.notificapp.qafixture.BROADCAST_PROBE`.
+In Notificapp, choose **Send to another app**, select **Custom**, enter that action, and set **Only deliver to**
+to **Notificapp QA Fixture**. The explicit package lets Android 8+ deliver the broadcast to the manifest receiver.
+
+The receiver logs `Broadcast received: <action> extras=<sorted key=value list>` under the `QaFixture` logcat tag
+and stores the last payload for the status line when the fixture next resumes. With the default fields the status
+starts with `Broadcast: title=…, text=…` and also shows the source app and package.

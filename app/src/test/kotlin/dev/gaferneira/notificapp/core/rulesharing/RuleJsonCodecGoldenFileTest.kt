@@ -210,6 +210,7 @@ class RuleJsonCodecGoldenFileTest {
         ActionType.COPY_TO_CLIPBOARD,
         ActionType.TAP_NOTIFICATION_ACTION,
         ActionType.QUICK_ACTIONS,
+        ActionType.SEND_BROADCAST,
     )
 
     @Test

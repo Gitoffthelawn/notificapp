@@ -31,6 +31,7 @@ fun ActionConfigSheet(
     onDismiss: () -> Unit,
     description: String? = null,
     confirmModifier: Modifier = Modifier,
+    footer: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -53,6 +54,7 @@ fun ActionConfigSheet(
                 label = stringResource(R.string.rule_editor_action_cancel),
                 onClick = onDismiss,
             ),
+            footer = footer,
             content = content,
         )
     }
@@ -60,4 +62,8 @@ fun ActionConfigSheet(
 
 /** Confirm-button label for an add vs. edit flow. */
 @Composable
-internal fun confirmLabelFor(isEdit: Boolean): String = stringResource(if (isEdit) R.string.rule_editor_action_update else R.string.rule_editor_action_add_action)
+internal fun confirmLabelFor(
+    isEdit: Boolean,
+    @androidx.annotation.StringRes addLabel: Int = R.string.rule_editor_action_add_action,
+    @androidx.annotation.StringRes editLabel: Int = R.string.rule_editor_action_update,
+): String = stringResource(if (isEdit) editLabel else addLabel)

@@ -25,7 +25,7 @@ data class RuleTemplateInfo(
  * Curated starter rule templates, one per hero use case, covering every [ActionType][dev.gaferneira.notificapp.domain.model.ActionType].
  * Templates ride the same decode pipeline as file/clipboard import (fresh IDs), but unlike
  * imported files they are bundled and trusted: the editor keeps each template's own `isDryRun` flag
- * (false in every bundled asset) instead of forcing dry-run.
+ * instead of forcing dry-run.
  */
 object RuleTemplates {
     val all: List<RuleTemplateInfo> = listOf(
@@ -183,6 +183,33 @@ object RuleTemplates {
             category = "Alerts",
             nameRes = R.string.template_forward_to_another_device_name,
             descriptionRes = R.string.template_forward_to_another_device_description,
+            categoryRes = R.string.template_category_alerts,
+        ),
+        RuleTemplateInfo(
+            assetFileName = "send-to-tasker-or-macrodroid.json",
+            name = "Send to Tasker or MacroDroid",
+            description = "Set up an Intent Received trigger in Tasker or MacroDroid to use matching notifications in an automation.",
+            category = "Alerts",
+            nameRes = R.string.template_send_to_tasker_or_macrodroid_name,
+            descriptionRes = R.string.template_send_to_tasker_or_macrodroid_description,
+            categoryRes = R.string.template_category_alerts,
+        ),
+        RuleTemplateInfo(
+            assetFileName = "push-to-my-other-devices-with-ntfy.json",
+            name = "Push to my other devices with ntfy",
+            description = "Install ntfy on both devices and subscribe to the topic shown in the action to receive matching notifications.",
+            category = "Alerts",
+            nameRes = R.string.template_push_to_my_other_devices_with_ntfy_name,
+            descriptionRes = R.string.template_push_to_my_other_devices_with_ntfy_description,
+            categoryRes = R.string.template_category_alerts,
+        ),
+        RuleTemplateInfo(
+            assetFileName = "send-to-home-assistant.json",
+            name = "Send to Home Assistant",
+            description = "Add the action to the Last update trigger sensor in the Companion app to use matching notifications in Home Assistant.",
+            category = "Alerts",
+            nameRes = R.string.template_send_to_home_assistant_name,
+            descriptionRes = R.string.template_send_to_home_assistant_description,
             categoryRes = R.string.template_category_alerts,
         ),
     )

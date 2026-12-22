@@ -111,7 +111,7 @@ class HomeViewModelTest {
         recurringNotificationSuggester = RecurringNotificationSuggester(),
         listenerStatus = NotificationListenerStatusProvider { listenerEnabled },
         userPreferencesRepository = userPreferencesRepository,
-        outboundDestinationLabel = OutboundDestinationLabel(FakeWebhookRepository()),
+        outboundDestinationLabel = OutboundDestinationLabel(FakeWebhookRepository()) { null },
         ioDispatcher = testDispatcher,
     )
 
@@ -295,7 +295,7 @@ class HomeViewModelTest {
                 recurringNotificationSuggester = RecurringNotificationSuggester(),
                 listenerStatus = NotificationListenerStatusProvider { enabled },
                 userPreferencesRepository = userPreferencesRepository,
-                outboundDestinationLabel = OutboundDestinationLabel(FakeWebhookRepository()),
+                outboundDestinationLabel = OutboundDestinationLabel(FakeWebhookRepository()) { null },
                 ioDispatcher = testDispatcher,
             )
             testDispatcher.scheduler.advanceUntilIdle()
@@ -626,7 +626,7 @@ class HomeViewModelTest {
                 recurringNotificationSuggester = RecurringNotificationSuggester(),
                 listenerStatus = NotificationListenerStatusProvider { throw SecurityException("denied") },
                 userPreferencesRepository = userPreferencesRepository,
-                outboundDestinationLabel = OutboundDestinationLabel(FakeWebhookRepository()),
+                outboundDestinationLabel = OutboundDestinationLabel(FakeWebhookRepository()) { null },
                 ioDispatcher = testDispatcher,
             )
             testDispatcher.scheduler.advanceUntilIdle()

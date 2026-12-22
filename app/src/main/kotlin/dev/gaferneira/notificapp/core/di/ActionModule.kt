@@ -6,9 +6,13 @@ import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoMap
+import dev.gaferneira.notificapp.core.notification.action.AndroidBroadcastSender
+import dev.gaferneira.notificapp.core.notification.action.AndroidBroadcastTargetLookup
 import dev.gaferneira.notificapp.core.notification.action.AndroidClipboardController
 import dev.gaferneira.notificapp.core.notification.action.AndroidTorchController
 import dev.gaferneira.notificapp.core.notification.action.AndroidTtsController
+import dev.gaferneira.notificapp.core.notification.action.BroadcastSender
+import dev.gaferneira.notificapp.core.notification.action.BroadcastTargetLookup
 import dev.gaferneira.notificapp.core.notification.action.ClipboardActionExecutor
 import dev.gaferneira.notificapp.core.notification.action.ClipboardController
 import dev.gaferneira.notificapp.core.notification.action.CurrentTimeProvider
@@ -18,6 +22,7 @@ import dev.gaferneira.notificapp.core.notification.action.NotificationReplyActio
 import dev.gaferneira.notificapp.core.notification.action.QuickActionsActionExecutor
 import dev.gaferneira.notificapp.core.notification.action.ReadAloudActionExecutor
 import dev.gaferneira.notificapp.core.notification.action.SaveDataActionExecutor
+import dev.gaferneira.notificapp.core.notification.action.SendBroadcastActionExecutor
 import dev.gaferneira.notificapp.core.notification.action.SendWebhookActionExecutor
 import dev.gaferneira.notificapp.core.notification.action.SnoozeActionExecutor
 import dev.gaferneira.notificapp.core.notification.action.SystemCurrentTimeProvider
@@ -138,6 +143,17 @@ internal abstract class ActionModule {
     @IntoMap
     @ActionTypeKey(ActionType.SEND_WEBHOOK)
     abstract fun bindSendWebhook(impl: SendWebhookActionExecutor): ActionExecutor
+
+    @Binds
+    @IntoMap
+    @ActionTypeKey(ActionType.SEND_BROADCAST)
+    abstract fun bindSendBroadcast(impl: SendBroadcastActionExecutor): ActionExecutor
+
+    @Binds
+    abstract fun bindBroadcastSender(impl: AndroidBroadcastSender): BroadcastSender
+
+    @Binds
+    abstract fun bindBroadcastTargetLookup(impl: AndroidBroadcastTargetLookup): BroadcastTargetLookup
 
     /**
      * Binds the executor for [ActionType.READ_ALOUD].

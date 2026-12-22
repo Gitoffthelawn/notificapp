@@ -520,6 +520,9 @@
     <string name="export_webhooks_secrets_note">Authentication and header values are never included.</string>
     <string name="export_webhooks_confirm">Export</string>
     <string name="export_webhooks_cancel">Cancel</string>
+    <string name="export_ntfy_topics_title">ntfy topics included</string>
+    <string name="export_ntfy_topics_intro">This file includes the ntfy topics used by the exported rules:</string>
+    <string name="export_ntfy_topics_warning">Anyone who knows a topic can read its messages. Only share the file with people you trust.</string>
     <string name="rule_details_scope_all">All apps</string>
     <string name="rule_details_scope_include">Only these apps</string>
     <string name="rule_details_scope_exclude">All apps except</string>
@@ -738,6 +741,9 @@
     <string name="action_type_flash_description">Blink the camera flash when this rule matches</string>
     <string name="action_type_webhook_label">Send webhook</string>
     <string name="action_type_webhook_description">POST notification data to a configured webhook</string>
+    <string name="action_type_broadcast_label">Send to another app</string>
+    <string name="action_type_broadcast_summary">Send to another app (%1$s)</string>
+    <string name="action_type_broadcast_description">Pass the notification to Tasker, Home Assistant, ntfy or another app on this phone.</string>
     <string name="action_type_read_aloud_label">Read aloud</string>
     <string name="action_type_read_aloud_description">Speak a short message built from the notification\'s data</string>
     <string name="action_type_copy_to_clipboard_label">Copy to clipboard</string>
@@ -2093,7 +2099,7 @@
         <item quantity="other">%1$s · %2$d sent today</item>
     </plurals>
     <string name="outbound_review_title">Review forwarding</string>
-    <string name="outbound_review_body">\'%1$s\' sent 1 notification to %2$s. Review</string>
+    <string name="outbound_review_body">\'%1$s\' forwarded data from 1 notification to %2$s. Review</string>
     <string name="outbound_review_unknown_destination">a webhook</string>
 
     <!-- Outbound safeguards -->
@@ -2101,27 +2107,103 @@
     <string name="webhook_credential_subtitle">Confirm your screen lock to change where active rules send notification content.</string>
     <string name="webhook_credential_denied">Webhook changes were not saved. Confirm your screen lock to update the destination.</string>
     <string name="outbound_credential_title">Confirm it\'s you</string>
-    <string name="outbound_credential_subtitle">“%1$s” will send notification content to %2$s.</string>
+    <string name="outbound_credential_subtitle">“%1$s” will send notification data to %2$s.</string>
     <string name="outbound_credential_denied">Not turned on. Confirm your screen lock to let this rule send data.</string>
     <string name="outbound_destination_count">%1$d destinations</string>
+    <string name="outbound_destination_broadcast_implicit">any app listening for this action</string>
+    <string name="broadcast_listeners">apps listening for %1$s</string>
     <string name="outbound_destination_unknown">another app or server</string>
     <string name="backup_credential_subtitle">Restoring replaces all your rules.</string>
     <string name="outbound_review_card_title">Review “%1$s”</string>
-    <string name="outbound_review_card_message">This rule sends notification content to %1$s. Check that you set it up.</string>
+    <string name="outbound_review_card_message">This rule sends notification data to %1$s. Check that you set it up.</string>
     <string name="outbound_review_card_action">Review</string>
     <string name="outbound_review_more">+%1$d more</string>
     <string name="outbound_blocked_title">Forwarding is hidden</string>
     <string name="outbound_blocked_message">Rules are sending data, but the “Forwarding active” notification is turned off, so you would not notice if someone else set one up.</string>
     <string name="outbound_blocked_action">Turn on</string>
     <string name="outbound_explainer_title">New: forwarding indicator</string>
-    <string name="outbound_explainer_message">While a rule sends data off this phone, you\'ll see a silent “Forwarding active” notification. If you ever see it and didn\'t set up forwarding, check your rules.</string>
+    <string name="outbound_explainer_message">While a rule forwards notification data, you\'ll see a silent “Forwarding active” notification. If you ever see it and didn\'t set up forwarding, check your rules.</string>
     <string name="outbound_explainer_action">Got it</string>
     <plurals name="outbound_bulk_credential">
-        <item quantity="one">%1$d rule will send notification content off this phone.</item>
-        <item quantity="other">%1$d rules will send notification content off this phone.</item>
+        <item quantity="one">%1$d rule will forward notification data.</item>
+        <item quantity="other">%1$d rules will forward notification data.</item>
     </plurals>
     <plurals name="outbound_bulk_denied">
         <item quantity="one">%1$d rule that sends data stays off.</item>
         <item quantity="other">%1$d rules that send data stay off.</item>
     </plurals>
+
+    <!-- Send to another app -->
+    <string name="broadcast_send_to">Send to</string>
+    <string name="broadcast_automation">Automation app</string>
+    <string name="broadcast_automation_subtitle">Tasker, MacroDroid, Automate…</string>
+    <string name="broadcast_home_assistant">Home Assistant</string>
+    <string name="broadcast_home_assistant_subtitle">Companion app on this phone</string>
+    <string name="broadcast_ntfy">ntfy</string>
+    <string name="broadcast_ntfy_subtitle">Push to your other devices</string>
+    <string name="broadcast_custom">Custom</string>
+    <string name="broadcast_custom_subtitle">Choose the action and app yourself</string>
+    <string name="broadcast_not_installed">Not installed</string>
+    <string name="broadcast_ntfy_missing">ntfy isn\'t installed. Delivery is skipped until you install it.</string>
+    <string name="broadcast_ha_missing">Home Assistant isn\'t installed. Install it to receive this data.</string>
+    <string name="broadcast_get_ntfy">Get ntfy</string>
+    <string name="broadcast_get_ha">Get Home Assistant</string>
+    <string name="broadcast_listing_unavailable">Couldn\'t open the app listing.</string>
+    <string name="broadcast_replace_title">Replace your changes?</string>
+    <string name="broadcast_replace_message">Switching to %1$s resets the data to send.</string>
+    <string name="broadcast_replace">Replace</string>
+    <string name="broadcast_keep_editing">Keep editing</string>
+    <string name="broadcast_setup">Set up the other app</string>
+    <string name="broadcast_step">%1$d. %2$s</string>
+    <string name="broadcast_automation_step_1">Create a profile with the event Intent Received.</string>
+    <string name="broadcast_automation_step_2">Set the action to:</string>
+    <string name="broadcast_automation_step_3" formatted="false">Use %title, %text, %app and %package in your task (Tasker names; other apps show extras by key).</string>
+    <string name="broadcast_ha_step_1">In the Companion app, open Settings › Companion app › Manage sensors › Last update trigger.</string>
+    <string name="broadcast_ha_step_2">Enable it and add this intent:</string>
+    <string name="broadcast_ha_step_3">Use the android.intent_received event in an automation; the data is in event.data.</string>
+    <string name="broadcast_ntfy_step_1">Install ntfy here and on the device that should receive the messages.</string>
+    <string name="broadcast_ntfy_step_2">Subscribe to topic %1$s in ntfy on both devices.</string>
+    <string name="broadcast_ntfy_step_3">Messages go through the ntfy server you use in the ntfy app (ntfy.sh by default).</string>
+    <string name="broadcast_custom_step_1">The receiving app must listen for the action set above.</string>
+    <string name="broadcast_copy_action">Copy action</string>
+    <string name="broadcast_copied">Copied</string>
+    <string name="broadcast_payload">What to send</string>
+    <string name="broadcast_topic">Topic</string>
+    <string name="broadcast_topic_helper">Use a hard-to-guess name: anyone who knows the topic can read the messages.</string>
+    <string name="broadcast_topic_required">Enter or generate a topic.</string>
+    <string name="broadcast_topic_invalid">Use up to 64 letters, numbers, hyphens or underscores, without spaces.</string>
+    <string name="broadcast_generate">Generate new topic</string>
+    <string name="broadcast_message_required">Enter a message.</string>
+    <string name="broadcast_key">Key</string>
+    <string name="broadcast_value">Value</string>
+    <string name="broadcast_blank_key">Enter a key.</string>
+    <string name="broadcast_duplicate_key">Use a different key for each value.</string>
+    <string name="broadcast_remove_value">Remove %1$s</string>
+    <string name="broadcast_add_value">Add value</string>
+    <string name="broadcast_action">Action</string>
+    <string name="broadcast_invalid_action">Use letters, digits, dots and underscores, like com.example.MY_ACTION</string>
+    <string name="broadcast_only_deliver_to">Only deliver to</string>
+    <string name="broadcast_any_app">Any app</string>
+    <string name="broadcast_invalid_package">Choose an installed app or Any app.</string>
+    <string name="broadcast_ntfy_package_required">This action needs to target ntfy. Select another preset, then select ntfy to restore its defaults.</string>
+    <string name="broadcast_privacy_any">Any app listening for this action can read this data.</string>
+    <string name="broadcast_privacy_only">Only %1$s receives this data.</string>
+    <string name="broadcast_ntfy_step_2_empty">Enter a topic below, then subscribe to it in ntfy on both devices.</string>
+    <string name="broadcast_copy_topic">Copy topic</string>
+    <string name="broadcast_edit_value">Edit value</string>
+    <string name="broadcast_destination">Where it goes</string>
+    <string name="broadcast_token_title">Notification title</string>
+    <string name="broadcast_token_content">Notification text</string>
+    <string name="broadcast_token_app_name">App name</string>
+    <string name="broadcast_token_package_name">App package</string>
+    <string name="broadcast_token_timestamp">Time</string>
+    <string name="broadcast_token_raw_content">Full text</string>
+    <string name="broadcast_add">Add</string>
+    <string name="broadcast_save">Save</string>
+    <string name="template_send_to_tasker_or_macrodroid_name">Send to Tasker or MacroDroid</string>
+    <string name="template_send_to_tasker_or_macrodroid_description">Set up an Intent Received trigger in Tasker or MacroDroid to use matching notifications in an automation.</string>
+    <string name="template_push_to_my_other_devices_with_ntfy_name">Push to my other devices with ntfy</string>
+    <string name="template_push_to_my_other_devices_with_ntfy_description">Install ntfy on both devices and subscribe to the topic shown in the action to receive matching notifications. Sharing this rule shares the topic.</string>
+    <string name="template_send_to_home_assistant_name">Send to Home Assistant</string>
+    <string name="template_send_to_home_assistant_description">Add the action to the Last update trigger sensor in the Companion app to use matching notifications in Home Assistant.</string>
 </resources>

@@ -34,11 +34,14 @@ ANDROID_SERIAL=emulator-5554 scripts/qa-e2e.sh                                # 
 ANDROID_SERIAL=emulator-5554 scripts/qa-e2e.sh DismissWithEvidenceE2ETest     # one class
 ANDROID_SERIAL=emulator-5554 scripts/qa-e2e.sh --repeat 3 AlarmStartStopE2ETest  # a new or changed check
 ANDROID_SERIAL=emulator-5554 scripts/qa-e2e.sh --repeat 3 QuickActionsE2ETest
+ANDROID_SERIAL=emulator-5554 scripts/qa-e2e.sh --repeat 3 SendBroadcastE2ETest
 ```
 
 Each run starts from the home screen with the shade closed and saves its instrument output, logcat and failure screenshots/UI dumps under `build/e2e/<timestamp>/run-<n>/`. A run counts as failed when a test fails **or** its cleanup failed, since a leftover `QA E2E` rule or notification leaks into the next run. Run a new or changed check three times in a row before calling it stable; one pass proves little for UI Automator flows.
 
 The script installs the debug app, its test APK and the fixture, then runs the tests with `am instrument`. It avoids `connectedAndroidTest`, which uninstalls the app and its data afterwards. The tests grant notification access and posting permission through shell commands, select the fixture in the app picker, and only create or delete rules whose names start with `QA E2E`. Before and after each test they also delete, through the Inbox and each notification's detail screen, every fixture notification carrying a `QA-E2E-XXXXXX` marker. Clearing the Inbox filters removes the dismissible "Since" and app chips and then selects the "All" status chip. The app removes a notification together with its rule executions and extracted values, so a run leaves no `QA E2E` history in Insights or the Data browser. Notifications from other apps are never deleted. On failure they save a screenshot and UI dump to the app's external files directory under `e2e-failures/`.
+
+E2E devices must not have a screen lock. Saving outbound rules, including webhooks and broadcasts, prompts for device credentials when a screen lock is configured.
 
 Other rules on the device that match the fixture's alerts still run. The assertions are isolated by unique rule names and markers, but an "all apps" rule with an audible action will fire during the run.
 
@@ -81,6 +84,8 @@ Fixtures must be deterministic: no `System.currentTimeMillis()` or other wall-cl
 8. **Send webhook.** Receive a marker-bearing POST at an emulator-local HTTP listener and verify that the notification details say **Accepted for delivery**. The test removes its own webhook and uses an ephemeral port.
 9. **Quick actions (`QuickActionsE2ETest`).** Import and activate a fixture-scoped rule, then post a synthetic code. Verify that the companion shows the source app and original title, with only the localized Copy and Share buttons. The Dial button is omitted because its template yields no digits. Verify that rule-driven Dismiss keeps the companion and that clearing the original from the fixture removes it. Tap Copy in the shade and read back the extracted code with Notificapp in the foreground.
 
+10. **Send to another app (`SendBroadcastE2ETest`).** Create a Custom broadcast rule through the editor, search for the QA fixture as its explicit destination, and verify that it receives the default title, text, app and package extras. Check that the **Forwarding active** notification appears while the rule is enabled and clears after the rule is deleted.
+
 Settings navigation (hub, Data & storage, About, licenses, theme sheet) is no longer an end-to-end check: it needs no second app or system UI, so it is covered by the Compose UI tests (`SettingsScreenContentTest` and siblings) and the Settings hub screenshot test (`ShotSettingsHubFitsPixel7`, proving the About row fits without scrolling). The rule check is folded into check 2 because both share the same setup.
 
 ## Writing reliable checks
@@ -92,6 +97,7 @@ These came from debugging real flaky runs; follow them in new checks.
 - **Look the object up again when it went stale.** Retrying `click()` on a `UiObject2` that threw `StaleObjectException` fails every time; put the lookup *inside* `retryOnStale { }`.
 - **Recognise a screen by what cannot scroll away.** Match a screen by its title (e.g. the webhook editor's "New webhook"/"Edit webhook"), not by a form field that a scrolled form hides; otherwise cleanup thinks it already left the screen. Match something only that screen has: a widget class ("any `EditText`") also matches the screen you are leaving, such as the Inbox search the cleanup just typed into (`NotificappRobot.awaitRulesList` waits for the Rules search placeholder).
 - **Expect a fresh install.** With no rules and nothing captured, Insights shows its empty state and no stat tiles, so a step that navigates through a tile must handle that state (`NotificappRobot.deleteTestNotifications` skips the sweep: there is nothing to delete).
+- **Expand Inbox groups before opening a notification.** A collapsed group includes the newest title in its preview, so a marker can match the group as well as a notification row. The Inbox helper excludes group summaries from marker matches and expands them to find the notification.
 - **Own every rule that runs.** Rules already on the device also act on fixture notifications and break per-rule counts; `E2eRule` fails setup when a rule the suite did not create is active (dry run included). Turn those off rather than counting around them.
 - **A Home press can land late.** It may be processed after the next `startActivity` and send the app back; `NotificappRobot.launch` re-sends its intent until the app is in the foreground.
 - **Leave failure state visible.** Helpers must not tidy up (press Home, close the shade) when the check throws; `E2eRule` saves the screenshot first and then closes the shade before cleanup.

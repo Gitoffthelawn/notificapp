@@ -469,17 +469,17 @@ class RulesViewModel @Inject constructor(
         }
     }
 
-    /** Builds one file for the selected rules; with webhooks inside, the user confirms first. */
+    /** Builds one file for the selected rules; with webhooks or ntfy topics inside, the user confirms first. */
     private fun startExport(action: RuleExportAction) {
         val selected = uiState.value.let { state -> state.allRules.filter { it.id in state.selectedRuleIds } }
         if (selected.isEmpty()) return
         viewModelScope.launch {
             val baseName = selected.singleOrNull()?.name ?: MULTI_RULE_FILE_NAME
             val export = ruleExporter.prepare(selected, baseName)
-            if (export.webhooks.isEmpty()) {
-                deliver(action, export)
-            } else {
+            if (export.needsConfirmation) {
                 setState { copy(pendingExport = PendingRuleExport(action, export)) }
+            } else {
+                deliver(action, export)
             }
         }
     }

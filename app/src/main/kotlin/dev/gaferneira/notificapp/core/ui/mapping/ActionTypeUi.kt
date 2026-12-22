@@ -3,6 +3,7 @@ package dev.gaferneira.notificapp.core.ui.mapping
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Reply
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.ContentCopy
@@ -11,7 +12,7 @@ import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.NotificationsPaused
 import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.ui.graphics.vector.ImageVector
 import dev.gaferneira.notificapp.R
@@ -37,7 +38,8 @@ fun ActionType.ui(): ActionTypeUi = when (this) {
     ActionType.DISMISS_NOTIFICATION -> actionTypeUi(R.string.action_type_dismiss_label, R.string.action_type_dismiss_description, Icons.Default.Delete)
     ActionType.SNOOZE_NOTIFICATION -> actionTypeUi(R.string.action_type_snooze_label, R.string.action_type_snooze_description, Icons.Default.NotificationsPaused)
     ActionType.FLASH_ALERT -> actionTypeUi(R.string.action_type_flash_label, R.string.action_type_flash_description, Icons.Default.FlashOn)
-    ActionType.SEND_WEBHOOK -> actionTypeUi(R.string.action_type_webhook_label, R.string.action_type_webhook_description, Icons.Default.Send)
+    ActionType.SEND_BROADCAST -> actionTypeUi(R.string.action_type_broadcast_label, R.string.action_type_broadcast_description, Icons.Default.Share)
+    ActionType.SEND_WEBHOOK -> actionTypeUi(R.string.action_type_webhook_label, R.string.action_type_webhook_description, Icons.AutoMirrored.Filled.Send)
     ActionType.READ_ALOUD -> actionTypeUi(R.string.action_type_read_aloud_label, R.string.action_type_read_aloud_description, Icons.Default.RecordVoiceOver)
     ActionType.SEND_REPLY -> actionTypeUi(R.string.action_type_send_reply_label, R.string.action_type_send_reply_description, Icons.AutoMirrored.Filled.Reply)
     ActionType.TAP_NOTIFICATION_ACTION -> actionTypeUi(R.string.action_type_tap_notification_action_label, R.string.action_type_tap_notification_action_description, Icons.Default.TouchApp)
@@ -48,7 +50,7 @@ fun ActionType.ui(): ActionTypeUi = when (this) {
 private fun ActionType.actionTypeUi(@StringRes labelRes: Int, @StringRes descriptionRes: Int, icon: ImageVector) = ActionTypeUi(type = this, labelRes = labelRes, descriptionRes = descriptionRes, icon = icon)
 
 /**
- * Action types that can still be added to the rule, enforcing at most one action per type.
+ * Action types that can still be added through the picker, enforcing at most one action per type.
  */
 fun availableActionTypes(configured: List<ActionType>): List<ActionType> = ActionType.entries.filter { it !in configured }
 
@@ -74,6 +76,7 @@ fun ActionType.group(): ActionTypeGroup = when (this) {
     ActionType.SAVE_DATA,
     ActionType.COPY_TO_CLIPBOARD,
     ActionType.SEND_WEBHOOK,
+    ActionType.SEND_BROADCAST,
     -> ActionTypeGroup.CAPTURE_AND_SHARE
 }
 
@@ -89,6 +92,7 @@ fun actionTypeSections(): List<Pair<ActionTypeGroup, List<ActionType>>> = listOf
     ActionType.SAVE_DATA,
     ActionType.COPY_TO_CLIPBOARD,
     ActionType.SEND_WEBHOOK,
+    ActionType.SEND_BROADCAST,
 ).groupBy(ActionType::group).toList()
 
 @StringRes

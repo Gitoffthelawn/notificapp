@@ -57,10 +57,15 @@ internal class E2eRule : TestRule {
         }
     }
 
-    private fun resetState() {
+    fun deleteTestRules(): Int {
         app.launch()
         val removed = app.deleteTestRules()
         if (removed > 0) Log.i(QaFixture.TAG, "Removed $removed '${NotificappRobot.RULE_NAME_PREFIX}' rule(s)")
+        return removed
+    }
+
+    private fun resetState() {
+        deleteTestRules()
         val purged = app.deleteTestNotifications()
         if (purged > 0) Log.i(QaFixture.TAG, "Removed $purged QA fixture notification(s) with their rule history and extracted data")
         fixture.clearNotifications()

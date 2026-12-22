@@ -39,6 +39,7 @@ fun SheetScaffold(
     subtitle: String? = null,
     primaryAction: SheetAction? = null,
     secondaryAction: SheetAction? = null,
+    footer: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val tokens = NotificappTheme.tokens
@@ -73,6 +74,11 @@ fun SheetScaffold(
                 }
             }
             content()
+        }
+        if (footer != null) {
+            Column(modifier = Modifier.padding(horizontal = tokens.spacing.xl).padding(top = tokens.spacing.sm)) {
+                footer()
+            }
         }
         if (primaryAction != null || secondaryAction != null) {
             SheetActionRow(primaryAction = primaryAction, secondaryAction = secondaryAction)

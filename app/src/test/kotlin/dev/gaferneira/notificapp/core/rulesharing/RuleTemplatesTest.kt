@@ -5,6 +5,7 @@ import dev.gaferneira.notificapp.core.extraction.UserRegex
 import dev.gaferneira.notificapp.core.rulesharing.RuleJsonCodec.withFreshIdentityForImport
 import dev.gaferneira.notificapp.domain.model.ActionType
 import dev.gaferneira.notificapp.domain.model.BETA_ACTION_TYPES
+import dev.gaferneira.notificapp.domain.model.BroadcastPreset
 import dev.gaferneira.notificapp.domain.model.COPY_TO_CLIPBOARD_TEMPLATE_KEY
 import dev.gaferneira.notificapp.domain.model.HttpMethod
 import dev.gaferneira.notificapp.domain.model.MatchingOperator
@@ -14,6 +15,8 @@ import dev.gaferneira.notificapp.domain.model.RuleField
 import dev.gaferneira.notificapp.domain.model.WEBHOOK_REF_KEY
 import dev.gaferneira.notificapp.domain.model.WebhookAuth
 import dev.gaferneira.notificapp.domain.model.WebhookPayloadMode
+import dev.gaferneira.notificapp.domain.model.defaults
+import dev.gaferneira.notificapp.domain.model.getBroadcastConfig
 import dev.gaferneira.notificapp.domain.model.getQuickActionButtons
 import dev.gaferneira.notificapp.domain.model.getWebhookPayloadMode
 import dev.gaferneira.notificapp.domain.model.getWebhookTemplate
@@ -52,23 +55,41 @@ class RuleTemplatesTest {
     }
 
     @Test
-    fun `every bundled template is trusted and starts live (isDryRun false)`() {
-        RuleTemplates.all.forEach { template ->
-            val decoded = RuleJsonCodec.decode(readTemplateAsset(template.assetFileName)).getOrThrow()
+    fun `broadcast templates start in dry run and other templates keep their live defaults`() {
+        val files = java.io.File("src/main/assets/rules").listFiles { f -> f.extension == "json" }.orEmpty()
+        files.map { it.name }.toSet() shouldBe RuleTemplates.all.map { it.assetFileName }.toSet()
 
-            decoded.single().rule.isDryRun shouldBe false
+        files.forEach { file ->
+            val rule = RuleJsonCodec.decode(file.readText()).getOrThrow().single().rule
+            rule.isDryRun shouldBe rule.actions.any { it.type == ActionType.SEND_BROADCAST }
         }
     }
 
     @Test
-    fun `every json file shipped under assets rules parses with isDryRun false`() {
-        val files = java.io.File("src/main/assets/rules").listFiles { f -> f.extension == "json" }.orEmpty()
-
-        files.isNotEmpty() shouldBe true
-        files.forEach { file ->
-            val decoded = RuleJsonCodec.decode(file.readText()).getOrThrow()
-
-            decoded.single().rule.isDryRun shouldBe false
+    fun `broadcast templates resolve and validate with their intended presets`() {
+        val expected = mapOf(
+            "send-to-tasker-or-macrodroid.json" to BroadcastPreset.AUTOMATION,
+            "push-to-my-other-devices-with-ntfy.json" to BroadcastPreset.NTFY,
+            "send-to-home-assistant.json" to BroadcastPreset.HOME_ASSISTANT,
+        )
+        expected.forEach { (asset, preset) ->
+            val rule = RuleJsonCodec.decode(readTemplateAsset(asset)).getOrThrow().single().rule
+            val resolved = TemplatePlaceholders { bytes -> bytes.fill(0xab.toByte()) }.resolve(rule).getOrThrow()
+            val action = resolved.actions.single()
+            action.type shouldBe ActionType.SEND_BROADCAST
+            action.isEnabled shouldBe true
+            val config = action.getBroadcastConfig()
+            config.preset shouldBe preset
+            config.validate() shouldBe emptyList()
+            if (preset == BroadcastPreset.NTFY) {
+                val topic = config.extras.single { it.key == "topic" }.valueTemplate
+                topic shouldBe "notificapp-" + "ab".repeat(16)
+                val reopened = TemplatePlaceholders { bytes -> bytes.fill(0xcd.toByte()) }.resolve(rule).getOrThrow()
+                reopened.actions.single().getBroadcastConfig().extras.single { it.key == "topic" }.valueTemplate shouldBe
+                    "notificapp-" + "cd".repeat(16)
+            } else {
+                config shouldBe preset.defaults()
+            }
         }
     }
 

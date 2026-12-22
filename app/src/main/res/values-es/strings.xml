@@ -163,6 +163,9 @@
     <string name="export_webhooks_secrets_note">Nunca se incluyen los valores de autenticación ni de los encabezados.</string>
     <string name="export_webhooks_confirm">Exportar</string>
     <string name="export_webhooks_cancel">Cancelar</string>
+    <string name="export_ntfy_topics_title">Temas de ntfy incluidos</string>
+    <string name="export_ntfy_topics_intro">Este archivo incluye los temas de ntfy que usan las reglas exportadas:</string>
+    <string name="export_ntfy_topics_warning">Cualquiera que conozca un tema puede leer sus mensajes. Comparte el archivo solo con personas de confianza.</string>
     <string name="rule_details_scope_all">Todas las apps</string>
     <string name="rule_details_scope_include">Solo estas apps</string>
     <string name="rule_details_scope_exclude">Todas las apps excepto</string>
@@ -479,6 +482,9 @@
     <string name="action_type_flash_description">Hace parpadear el flash de la cámara cuando esta regla coincide</string>
     <string name="action_type_webhook_label">Enviar webhook</string>
     <string name="action_type_webhook_description">Envía los datos de la notificación mediante POST a un webhook configurado</string>
+    <string name="action_type_broadcast_label">Enviar a otra app</string>
+    <string name="action_type_broadcast_summary">Enviar a otra app (%1$s)</string>
+    <string name="action_type_broadcast_description">Pasa la notificación a Tasker, Home Assistant, ntfy u otra app de este teléfono.</string>
     <string name="action_type_read_aloud_label">Leer en voz alta</string>
     <string name="action_type_copy_to_clipboard_label">Copiar al portapapeles</string>
     <string name="action_type_copy_to_clipboard_description">Copia un texto creado con los datos de la notificación, como un código de verificación</string>
@@ -2125,7 +2131,7 @@
         <item quantity="other">%1$s · %2$d enviadas hoy</item>
     </plurals>
     <string name="outbound_review_title">Revisar reenvío</string>
-    <string name="outbound_review_body">\'%1$s\' envió 1 notificación a %2$s. Revisar</string>
+    <string name="outbound_review_body">\'%1$s\' reenvió datos de 1 notificación a %2$s. Revisar</string>
     <string name="outbound_review_unknown_destination">un webhook</string>
 
     <!-- Outbound safeguards -->
@@ -2133,27 +2139,103 @@
     <string name="webhook_credential_subtitle">Confirma el bloqueo de pantalla para cambiar adónde envían las reglas activas el contenido de las notificaciones.</string>
     <string name="webhook_credential_denied">No se guardaron los cambios del webhook. Confirma el bloqueo de pantalla para actualizar el destino.</string>
     <string name="outbound_credential_title">Confirma que eres tú</string>
-    <string name="outbound_credential_subtitle">“%1$s” enviará el contenido de las notificaciones a %2$s.</string>
+    <string name="outbound_credential_subtitle">“%1$s” enviará datos de notificaciones a %2$s.</string>
     <string name="outbound_credential_denied">No se activó. Confirma el bloqueo de pantalla para que esta regla envíe datos.</string>
     <string name="outbound_destination_count">%1$d destinos</string>
+    <string name="outbound_destination_broadcast_implicit">cualquier app que escuche esta acción</string>
+    <string name="broadcast_listeners">las apps que escuchen %1$s</string>
     <string name="outbound_destination_unknown">otra aplicación o servidor</string>
     <string name="backup_credential_subtitle">Restaurar reemplaza todas tus reglas.</string>
     <string name="outbound_review_card_title">Revisa “%1$s”</string>
-    <string name="outbound_review_card_message">Esta regla envía el contenido de las notificaciones a %1$s. Comprueba que la creaste tú.</string>
+    <string name="outbound_review_card_message">Esta regla envía datos de notificaciones a %1$s. Comprueba que la creaste tú.</string>
     <string name="outbound_review_card_action">Revisar</string>
     <string name="outbound_review_more">+%1$d más</string>
     <string name="outbound_blocked_title">El reenvío está oculto</string>
     <string name="outbound_blocked_message">Hay reglas enviando datos, pero la notificación “Reenvío activo” está desactivada, así que no te enterarías si alguien más creara una.</string>
     <string name="outbound_blocked_action">Activar</string>
     <string name="outbound_explainer_title">Nuevo: indicador de reenvío</string>
-    <string name="outbound_explainer_message">Mientras una regla envíe datos fuera de este teléfono, verás una notificación silenciosa “Reenvío activo”. Si alguna vez la ves y no configuraste un reenvío, revisa tus reglas.</string>
+    <string name="outbound_explainer_message">Mientras una regla reenvíe datos de notificaciones, verás una notificación silenciosa “Reenvío activo”. Si alguna vez la ves y no configuraste un reenvío, revisa tus reglas.</string>
     <string name="outbound_explainer_action">Entendido</string>
     <plurals name="outbound_bulk_credential">
-        <item quantity="one">%1$d regla enviará el contenido de las notificaciones fuera de este teléfono.</item>
-        <item quantity="other">%1$d reglas enviarán el contenido de las notificaciones fuera de este teléfono.</item>
+        <item quantity="one">%1$d regla reenviará datos de notificaciones.</item>
+        <item quantity="other">%1$d reglas reenviarán datos de notificaciones.</item>
     </plurals>
     <plurals name="outbound_bulk_denied">
         <item quantity="one">%1$d regla que envía datos sigue desactivada.</item>
         <item quantity="other">%1$d reglas que envían datos siguen desactivadas.</item>
     </plurals>
+
+    <!-- Send to another app -->
+    <string name="broadcast_send_to">Enviar a</string>
+    <string name="broadcast_automation">App de automatización</string>
+    <string name="broadcast_automation_subtitle">Tasker, MacroDroid, Automate…</string>
+    <string name="broadcast_home_assistant">Home Assistant</string>
+    <string name="broadcast_home_assistant_subtitle">App complementaria en este teléfono</string>
+    <string name="broadcast_ntfy">ntfy</string>
+    <string name="broadcast_ntfy_subtitle">Envía avisos a tus otros dispositivos</string>
+    <string name="broadcast_custom">Personalizado</string>
+    <string name="broadcast_custom_subtitle">Elige la acción y la app</string>
+    <string name="broadcast_not_installed">Sin instalar</string>
+    <string name="broadcast_ntfy_missing">ntfy no está instalada. Se omitirá el envío hasta que la instales.</string>
+    <string name="broadcast_ha_missing">Home Assistant no está instalada. Instálala para recibir los datos.</string>
+    <string name="broadcast_get_ntfy">Obtener ntfy</string>
+    <string name="broadcast_get_ha">Obtener Home Assistant</string>
+    <string name="broadcast_listing_unavailable">No se pudo abrir la página de la app.</string>
+    <string name="broadcast_replace_title">¿Reemplazar tus cambios?</string>
+    <string name="broadcast_replace_message">Si cambias a %1$s, se restablecerán los datos que se enviarán.</string>
+    <string name="broadcast_replace">Reemplazar</string>
+    <string name="broadcast_keep_editing">Seguir editando</string>
+    <string name="broadcast_setup">Configurar la otra app</string>
+    <string name="broadcast_step">%1$d. %2$s</string>
+    <string name="broadcast_automation_step_1">Crea un perfil con el evento Intent Received.</string>
+    <string name="broadcast_automation_step_2">Usa esta acción:</string>
+    <string name="broadcast_automation_step_3" formatted="false">Usa %title, %text, %app y %package en tu tarea de Tasker (en otras apps, busca los datos por su clave).</string>
+    <string name="broadcast_ha_step_1">En la app complementaria, abre Ajustes › App complementaria › Gestionar sensores › Activador de última actualización.</string>
+    <string name="broadcast_ha_step_2">Actívalo y añade este intent:</string>
+    <string name="broadcast_ha_step_3">Usa el evento android.intent_received en una automatización para leer los datos en event.data.</string>
+    <string name="broadcast_ntfy_step_1">Instala ntfy en este teléfono y en el dispositivo que recibirá los mensajes.</string>
+    <string name="broadcast_ntfy_step_2">Suscríbete al tema %1$s en ntfy en ambos dispositivos.</string>
+    <string name="broadcast_ntfy_step_3">Los mensajes pasan por el servidor que usas en la app de ntfy (ntfy.sh de forma predeterminada).</string>
+    <string name="broadcast_custom_step_1">La app receptora debe escuchar la acción indicada arriba.</string>
+    <string name="broadcast_copy_action">Copiar acción</string>
+    <string name="broadcast_copied">Copiado</string>
+    <string name="broadcast_payload">Qué enviar</string>
+    <string name="broadcast_topic">Tema</string>
+    <string name="broadcast_topic_helper">Usa un nombre difícil de adivinar: cualquiera que conozca el tema puede leer los mensajes.</string>
+    <string name="broadcast_topic_required">Escribe o genera un tema.</string>
+    <string name="broadcast_topic_invalid">Usa hasta 64 letras sin tilde, números, guiones o guiones bajos, sin espacios.</string>
+    <string name="broadcast_generate">Generar un tema nuevo</string>
+    <string name="broadcast_message_required">Escribe un mensaje.</string>
+    <string name="broadcast_key">Clave</string>
+    <string name="broadcast_value">Valor</string>
+    <string name="broadcast_blank_key">Escribe una clave.</string>
+    <string name="broadcast_duplicate_key">Usa una clave distinta para cada valor.</string>
+    <string name="broadcast_remove_value">Quitar %1$s</string>
+    <string name="broadcast_add_value">Añadir valor</string>
+    <string name="broadcast_action">Acción</string>
+    <string name="broadcast_invalid_action">Usa letras, números, puntos y guiones bajos, como com.example.MY_ACTION</string>
+    <string name="broadcast_only_deliver_to">Enviar solo a</string>
+    <string name="broadcast_any_app">Cualquier app</string>
+    <string name="broadcast_invalid_package">Elige una app instalada o Cualquier app.</string>
+    <string name="broadcast_ntfy_package_required">Esta acción debe enviarse a ntfy. Elige otro destino y vuelve a elegir ntfy para restablecer sus valores iniciales.</string>
+    <string name="broadcast_privacy_any">Cualquier app que escuche esta acción puede leer los datos.</string>
+    <string name="broadcast_privacy_only">Solo %1$s recibe estos datos.</string>
+    <string name="broadcast_ntfy_step_2_empty">Introduce un tema abajo y suscríbete a él en ntfy en ambos dispositivos.</string>
+    <string name="broadcast_copy_topic">Copiar tema</string>
+    <string name="broadcast_edit_value">Editar valor</string>
+    <string name="broadcast_destination">Adónde se envía</string>
+    <string name="broadcast_token_title">Título de la notificación</string>
+    <string name="broadcast_token_content">Texto de la notificación</string>
+    <string name="broadcast_token_app_name">Nombre de la app</string>
+    <string name="broadcast_token_package_name">Paquete de la app</string>
+    <string name="broadcast_token_timestamp">Hora</string>
+    <string name="broadcast_token_raw_content">Texto completo</string>
+    <string name="broadcast_add">Añadir</string>
+    <string name="broadcast_save">Guardar</string>
+    <string name="template_send_to_tasker_or_macrodroid_name">Enviar a Tasker o MacroDroid</string>
+    <string name="template_send_to_tasker_or_macrodroid_description">Configura un disparador Intent Received en Tasker o MacroDroid para usar las notificaciones que coincidan en una automatización.</string>
+    <string name="template_push_to_my_other_devices_with_ntfy_name">Enviar a mis otros dispositivos con ntfy</string>
+    <string name="template_push_to_my_other_devices_with_ntfy_description">Instala ntfy en ambos dispositivos y suscríbete al tema que aparece en la acción para recibir las notificaciones que coincidan. Si compartes esta regla, también compartes el tema.</string>
+    <string name="template_send_to_home_assistant_name">Enviar a Home Assistant</string>
+    <string name="template_send_to_home_assistant_description">Añade la acción al sensor Activador de última actualización de la app complementaria para usar las notificaciones que coincidan en Home Assistant.</string>
 </resources>

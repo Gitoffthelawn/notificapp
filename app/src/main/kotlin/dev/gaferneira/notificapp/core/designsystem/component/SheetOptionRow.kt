@@ -44,6 +44,8 @@ fun SheetOptionRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     selected: Boolean? = null,
+    trailing: (@Composable () -> Unit)? = null,
+    supportingContent: (@Composable () -> Unit)? = null,
 ) {
     SheetOptionRow(
         leading = { IconBadge(icon = icon) },
@@ -52,6 +54,8 @@ fun SheetOptionRow(
         onClick = onClick,
         modifier = modifier,
         selected = selected,
+        trailing = trailing,
+        supportingContent = supportingContent,
     )
 }
 
@@ -64,6 +68,8 @@ fun SheetOptionRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     selected: Boolean? = null,
+    trailing: (@Composable () -> Unit)? = null,
+    supportingContent: (@Composable () -> Unit)? = null,
 ) {
     val tokens = NotificappTheme.tokens
     Row(
@@ -84,13 +90,20 @@ fun SheetOptionRow(
     ) {
         leading()
         Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall,
-                color = tokens.colors.textPrimary,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(tokens.spacing.xs),
+            ) {
+                Text(
+                    text = title,
+                    modifier = if (trailing != null) Modifier.weight(1f) else Modifier,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = tokens.colors.textPrimary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                trailing?.invoke()
+            }
             if (supportingText != null) {
                 Text(
                     text = supportingText,
@@ -100,20 +113,29 @@ fun SheetOptionRow(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+            supportingContent?.invoke()
         }
-        when (selected) {
-            null -> Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = null,
-                tint = tokens.colors.textMuted,
-            )
-            true -> Icon(
-                imageVector = Icons.Filled.Check,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-            )
-            false -> Spacer(modifier = Modifier.size(tokens.sizes.icon))
-        }
+        SheetOptionIndicator(selected = selected)
+    }
+}
+
+@Composable
+private fun SheetOptionIndicator(modifier: Modifier = Modifier, selected: Boolean?) {
+    val tokens = NotificappTheme.tokens
+    when (selected) {
+        null -> Icon(
+            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            modifier = modifier,
+            tint = tokens.colors.textMuted,
+        )
+        true -> Icon(
+            imageVector = Icons.Filled.Check,
+            contentDescription = null,
+            modifier = modifier,
+            tint = MaterialTheme.colorScheme.primary,
+        )
+        false -> Spacer(modifier = modifier.size(tokens.sizes.icon))
     }
 }
 

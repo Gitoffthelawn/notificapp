@@ -2,6 +2,7 @@ package dev.gaferneira.notificapp.core.rulesharing
 
 import dev.gaferneira.notificapp.domain.model.Rule
 import dev.gaferneira.notificapp.domain.model.Webhook
+import dev.gaferneira.notificapp.domain.model.getNtfyTopic
 import dev.gaferneira.notificapp.domain.model.getWebhookId
 import dev.gaferneira.notificapp.domain.repository.WebhookRepository
 import timber.log.Timber
@@ -33,9 +34,14 @@ data class RuleExport(
     val fileName: String,
     val json: String,
     val webhooks: List<ExportedWebhook>,
-)
+    /** ntfy topics in the file: anyone who has one can read the messages sent to it. */
+    val ntfyTopics: List<String> = emptyList(),
+) {
+    /** The file reveals where notifications go, so the user must agree before it leaves the app. */
+    val needsConfirmation: Boolean get() = webhooks.isNotEmpty() || ntfyTopics.isNotEmpty()
+}
 
-/** An export awaiting the user's confirmation because it includes webhooks. */
+/** An export awaiting the user's confirmation because it includes webhooks or ntfy topics. */
 data class PendingRuleExport(
     val action: RuleExportAction,
     val export: RuleExport,
@@ -63,6 +69,7 @@ class RuleExporter @Inject constructor(
             fileName = RuleFile.fileName(fileBaseName, fallback = "rules"),
             json = RuleJsonCodec.encode(rules, webhooks),
             webhooks = webhooks.map { ExportedWebhook(name = it.name, url = it.url) },
+            ntfyTopics = rules.flatMap { rule -> rule.actions.mapNotNull { it.getNtfyTopic() } }.distinct(),
         )
     }
 }

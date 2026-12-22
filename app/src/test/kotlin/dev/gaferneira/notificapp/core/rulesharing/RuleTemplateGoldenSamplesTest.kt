@@ -76,7 +76,13 @@ class RuleTemplateGoldenSamplesTest {
         private val SATURDAY_MORNING = LocalDateTime.of(2026, 11, 21, 10, 0)
 
         /** Templates with no conditions: they apply to every notification of the chosen apps, so no near-miss exists. */
-        private val MATCH_ALL_TEMPLATES = setOf("batch-news-every-2h.json", "forward-to-another-device.json")
+        private val MATCH_ALL_TEMPLATES = setOf(
+            "batch-news-every-2h.json",
+            "forward-to-another-device.json",
+            "send-to-tasker-or-macrodroid.json",
+            "push-to-my-other-devices-with-ntfy.json",
+            "send-to-home-assistant.json",
+        )
 
         private val none = emptyMap<String, String>()
 
@@ -168,6 +174,9 @@ class RuleTemplateGoldenSamplesTest {
             Sample("wake-for-urgent-alerts.json", "critical", "Monitor", "Critical disk usage", mapOf("Alert" to "Monitor")),
             // batch-news-every-2h (no conditions: matches everything it is applied to)
             Sample("batch-news-every-2h.json", "any news notification", "Morning Brief", "Markets open higher after earnings", none),
+            Sample("send-to-tasker-or-macrodroid.json", "automation event", "Order update", "Your order is ready", none),
+            Sample("push-to-my-other-devices-with-ntfy.json", "remote alert", "Delivery update", "Your package has shipped", none),
+            Sample("send-to-home-assistant.json", "sensor event", "Garage", "The garage door is open", none),
             // forward-to-another-device
             Sample("forward-to-another-device.json", "any notification", "Delivery update", "Your package has shipped", none),
             // throttle-chatty-group

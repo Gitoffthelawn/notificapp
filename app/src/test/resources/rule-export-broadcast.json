@@ -1,0 +1,47 @@
+{
+    "format": "notificapp-rules",
+    "schemaVersion": 1,
+    "webhooks": [],
+    "rules": [
+        {
+            "id": "broadcast-rule",
+            "name": "Send to another app",
+            "description": null,
+            "category": null,
+            "isActive": true,
+            "isDryRun": false,
+            "deleteRawContentAfterExtraction": false,
+            "targetApps": null,
+            "isIncludeMode": true,
+            "conditionLogic": "ALL",
+            "conditions": [],
+            "actions": [
+                {
+                    "id": "ntfy",
+                    "type": "send_broadcast",
+                    "isEnabled": true,
+                    "config": {
+                        "broadcast_preset": "ntfy",
+                        "broadcast_action": "io.heckel.ntfy.SEND_MESSAGE",
+                        "broadcast_package": "io.heckel.ntfy",
+                        "broadcast_extras": "[{\"key\":\"topic\",\"value\":\"notifications\"},{\"key\":\"title\",\"value\":\"{{title}}\"},{\"key\":\"message\",\"value\":\"{{content}}\"}]"
+                    },
+                    "fields": []
+                },
+                {
+                    "id": "automation",
+                    "type": "send_broadcast",
+                    "isEnabled": true,
+                    "config": {
+                        "broadcast_preset": "automation",
+                        "broadcast_action": "dev.gaferneira.notificapp.RULE_MATCHED",
+                        "broadcast_extras": "[{\"key\":\"title\",\"value\":\"{{title}}\"},{\"key\":\"text\",\"value\":\"{{content}}\"},{\"key\":\"app\",\"value\":\"{{app_name}}\"},{\"key\":\"package\",\"value\":\"{{package_name}}\"}]"
+                    },
+                    "fields": []
+                }
+            ],
+            "createdAt": 0,
+            "updatedAt": 0
+        }
+    ]
+}

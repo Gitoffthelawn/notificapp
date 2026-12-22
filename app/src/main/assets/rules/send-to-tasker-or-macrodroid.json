@@ -1,0 +1,33 @@
+{
+  "format": "notificapp-rules",
+  "schemaVersion": 1,
+  "rules": [
+    {
+      "id": "template-send-to-tasker-or-macrodroid",
+      "name": "Send to Tasker or MacroDroid",
+      "description": "Set up an Intent Received trigger in Tasker or MacroDroid to use matching notifications in an automation.",
+      "category": "Alerts",
+      "isActive": true,
+      "isDryRun": true,
+      "targetApps": null,
+      "isIncludeMode": true,
+      "conditionLogic": "ALL",
+      "conditions": [],
+      "actions": [
+        {
+          "id": "action-1",
+          "type": "send_broadcast",
+          "isEnabled": true,
+          "config": {
+            "broadcast_preset": "automation",
+            "broadcast_action": "dev.gaferneira.notificapp.RULE_MATCHED",
+            "broadcast_extras": "[{\"key\":\"title\",\"value\":\"{{title}}\"},{\"key\":\"text\",\"value\":\"{{content}}\"},{\"key\":\"app\",\"value\":\"{{app_name}}\"},{\"key\":\"package\",\"value\":\"{{package_name}}\"}]"
+          },
+          "fields": []
+        }
+      ],
+      "createdAt": 0,
+      "updatedAt": 0
+    }
+  ]
+}

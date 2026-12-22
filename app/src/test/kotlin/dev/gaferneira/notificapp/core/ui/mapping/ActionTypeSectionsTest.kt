@@ -6,12 +6,13 @@ import org.junit.jupiter.api.Test
 
 class ActionTypeSectionsTest {
     @Test
-    fun `every action type appears in exactly one section`() {
+    fun `every picker action type appears in exactly one section`() {
         val sections = actionTypeSections()
 
         val types = sections.flatMap { it.second }
 
         types.groupingBy { it }.eachCount() shouldBe ActionType.entries.associateWith { 1 }
+        availableActionTypes(emptyList()).toSet() shouldBe types.toSet()
     }
 
     @Test
@@ -35,6 +36,7 @@ class ActionTypeSectionsTest {
                 ActionType.SAVE_DATA,
                 ActionType.COPY_TO_CLIPBOARD,
                 ActionType.SEND_WEBHOOK,
+                ActionType.SEND_BROADCAST,
             ),
         )
     }

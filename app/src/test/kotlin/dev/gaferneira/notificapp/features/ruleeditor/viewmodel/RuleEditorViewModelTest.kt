@@ -82,7 +82,7 @@ class RuleEditorViewModelTest {
     private val reviews = FakeOutboundReviewRepository()
     private val credentialStatus = FakeDeviceCredentialStatus()
     private val reviewNotifier: OutboundReviewNotifier = mockk(relaxed = true)
-    private fun outboundAuthorization() = OutboundAuthorization(credentialStatus, OutboundDestinationLabel(webhookRepository), reviews, reviewNotifier)
+    private fun outboundAuthorization() = OutboundAuthorization(credentialStatus, OutboundDestinationLabel(webhookRepository) { null }, reviews, reviewNotifier)
 
     private val testDispatcher = StandardTestDispatcher()
     private val webhookRepository = FakeWebhookRepository()

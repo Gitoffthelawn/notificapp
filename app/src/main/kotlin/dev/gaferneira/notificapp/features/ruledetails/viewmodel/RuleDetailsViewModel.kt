@@ -365,15 +365,15 @@ class RuleDetailsViewModel @Inject constructor(
         }
     }
 
-    /** Builds the file; when it carries webhooks the user must confirm before anything leaves the app. */
+    /** Builds the file; when it carries webhooks or ntfy topics the user must confirm before anything leaves the app. */
     private fun startExport(action: RuleExportAction) {
         val rule = uiState.value.rule ?: return
         viewModelScope.launch {
             val export = ruleExporter.prepare(listOf(rule), rule.name)
-            if (export.webhooks.isEmpty()) {
-                deliver(action, export)
-            } else {
+            if (export.needsConfirmation) {
                 setState { copy(pendingExport = PendingRuleExport(action, export)) }
+            } else {
+                deliver(action, export)
             }
         }
     }

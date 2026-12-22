@@ -124,7 +124,11 @@ object RuleTraceShareFormatter {
         else -> emptyList()
     }
 
-    private fun ActionLineUi.fallbackLabel(): String = if (type == ActionType.QUICK_ACTIONS) "Quick actions" else type.name
+    private fun ActionLineUi.fallbackLabel(): String = when (type) {
+        ActionType.QUICK_ACTIONS -> "Quick actions"
+        ActionType.SEND_BROADCAST -> "Send to another app"
+        else -> type.name
+    }
 
     private fun conditionLine(node: ConditionNodeUi, conditionText: Map<String, String>): String {
         val indent = "  ".repeat(node.depth)

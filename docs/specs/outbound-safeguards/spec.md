@@ -8,7 +8,7 @@ Out of scope: making the indicator unswipeable (no foreground service), and acti
 
 ## Definitions
 
-- **Outbound action**: an action whose type sends notification data off the device or to another app. Today: `SEND_WEBHOOK`. One domain predicate (`ActionType.isOutbound`) is the single source of truth.
+- **Outbound action**: an action whose type sends notification data off the device or to another app. Includes `SEND_WEBHOOK` and `SEND_BROADCAST`. One domain predicate (`ActionType.isOutbound`) is the single source of truth.
 - **Armed outbound rule**: a rule that is active, not in dry run, and has at least one enabled outbound action. Only armed rules can send data.
 
 ## Requirements
@@ -18,7 +18,7 @@ The system SHALL ask for the device credential (screen lock PIN, pattern, passwo
 
 A webhook using a template payload treats the template body as part of its destination, since services can use values in the body to route messages. Webhooks using the fields payload identify the destination by webhook ID.
 
-The prompt allows a strong biometric or screen lock on Android 11 and later, and a weak biometric or screen lock on Android 8–10. Bulk activation shows one prompt for the rules that need authorization. On cancellation, ordinary rules in the selection are still activated.
+The prompt allows a strong biometric or screen lock on Android 11 and later, and a weak biometric or screen lock on Android 8–10. A broadcast destination is identified by its explicit package or, for an implicit broadcast, by its action. A broadcast to ntfy is also identified by its topic and `base_url`, since those decide who can read the messages. The credential prompt and Home review card show an app label when available, the package name as a fallback, or “any app listening for this action” for implicit broadcasts. Bulk activation shows one prompt for the rules that need authorization. On cancellation, ordinary rules in the selection are still activated.
 
 #### Scenario: Enabling an outbound rule asks for the screen lock
 - GIVEN a device with a screen lock and an inactive rule with a `SEND_WEBHOOK` action
@@ -62,6 +62,11 @@ The prompt allows a strong biometric or screen lock on Android 11 and later, and
 - WHEN the user changes the template and saves the rule
 - THEN the change follows the credential gate and the rule is marked for review when saved
 
+#### Scenario: Changing a live rule’s ntfy topic prompts
+- GIVEN an armed rule that sends to ntfy
+- WHEN the user changes its topic or `base_url`, from any preset, and saves
+- THEN the change follows the credential gate and the rule is marked for review when saved
+
 #### Scenario: Importing rules does not prompt, going live does
 - GIVEN a rule file with a `SEND_WEBHOOK` rule
 - WHEN the user imports it
@@ -100,7 +105,7 @@ The system SHALL ask for the device credential before restoring a backup, when t
 ### Requirement: Ongoing forwarding indicator
 The system SHALL show an ongoing "Forwarding active" notification while at least one armed outbound rule exists, and SHALL post nothing on that channel when none exists. The notification uses its own channel at minimum importance (no sound, no status bar icon), states the number of armed outbound rules and the number of sends today, and opens the Rules tab when tapped. It SHALL be re-posted after each send, so a swiped-away indicator comes back, and removed when the last armed outbound rule is disabled, put in dry run, loses its outbound action, or is deleted.
 
-The daily count uses the device’s local calendar date and counts each successful outbound enqueue once. Delivery retries do not add to the count. While the process is running, the indicator refreshes when the device reports a date, clock or time-zone change.
+The daily count uses the device’s local calendar date and counts each accepted webhook enqueue or successful broadcast send once. Delivery retries do not add to the count. While the process is running, the indicator refreshes when the device reports a date, clock or time-zone change.
 
 #### Scenario: No outbound rule, no notification
 - GIVEN no armed outbound rule
@@ -128,7 +133,7 @@ The daily count uses the device’s local calendar date and counts each successf
 - THEN the indicator is removed
 
 ### Requirement: Review alert for new outbound rules
-The system SHALL mark a rule as pending review when a change arms it as an outbound rule or adds an outbound destination to it, before saving the change, and SHALL keep that mark on the device only (never in rule exports or backups). On the first send of a pending-review rule the system SHALL post a one-off alert naming the rule, the number of sends and the destination ("'<rule>' sent 1 notification to <destination>. Review"), and the Home screen SHALL show review banners for up to two pending rules that still exist, with a link to Rules when there are more. Opening the rule (details or editor) clears the mark; deleting the rule removes it. Duplicating an armed outbound rule confirms the copy in a snackbar and stays on the original rule so the copy remains pending until explicitly opened.
+The system SHALL mark a rule as pending review when a change arms it as an outbound rule or adds an outbound destination to it, before saving the change, and SHALL keep that mark on the device only (never in rule exports or backups). On the first send of a pending-review rule the system SHALL post a one-off alert naming the rule, the number of sends and the destination ("'<rule>' forwarded data from 1 notification to <destination>. Review"), and the Home screen SHALL show review banners for up to two pending rules that still exist, with a link to Rules when there are more. Opening the rule (details or editor) clears the mark; deleting the rule removes it. Duplicating an armed outbound rule confirms the copy in a snackbar and stays on the original rule so the copy remains pending until explicitly opened.
 
 Tapping the review alert clears the review and opens the rule’s details after setup is complete. If those details are already on screen, they stay on screen without adding a duplicate entry. A blocked alert stays eligible for a later send while the rule is pending.
 

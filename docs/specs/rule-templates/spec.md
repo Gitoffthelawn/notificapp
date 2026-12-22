@@ -29,6 +29,11 @@ Tapping a card SHALL open the rule editor pre-populated and unsaved; "Create rul
 - **THEN** the editor opens with tracking-number extraction and a Quick actions action with Share followed by Copy
 - **AND** both buttons reference the extracted tracking number
 
+#### Scenario: Send to another app starter templates
+- **WHEN** the user opens Send to Tasker or MacroDroid, Push to my other devices with ntfy, or Send to Home Assistant from Alerts
+- **THEN** the rule starts in dry run with the corresponding broadcast preset and no source apps chosen
+- **AND** the ntfy template has a fresh topic each time it opens
+
 ### Requirement: Per-use template values
 A template MAY contain the template-only marker `{{template.random_id}}` in an action's config. Opening the template SHALL replace every occurrence with one fresh value (`notificapp-` followed by 32 hex characters from a secure random source), so two rules created from the same template never share it. Any other `{{template.…}}` marker SHALL make the template fail to open. Delivery tokens (`{{title}}`, `{{field.<id>}}`…) are left for delivery.
 

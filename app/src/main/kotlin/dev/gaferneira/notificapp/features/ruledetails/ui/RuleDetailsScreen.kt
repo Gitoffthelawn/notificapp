@@ -163,6 +163,7 @@ private fun RuleDetailsOverlays(uiState: UiState, onEvent: (UiEvent) -> Unit) {
     uiState.pendingExport?.let { pending ->
         ExportWebhooksDialog(
             webhooks = pending.export.webhooks,
+            ntfyTopics = pending.export.ntfyTopics,
             onConfirm = { onEvent(UiEvent.OnExportConfirmed) },
             onDismiss = { onEvent(UiEvent.OnExportCancelled) },
         )

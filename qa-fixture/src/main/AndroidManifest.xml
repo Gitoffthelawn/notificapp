@@ -23,6 +23,13 @@
         <receiver
             android:name=".ButtonReceiver"
             android:exported="false" />
+        <receiver
+            android:name=".BroadcastProbeReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="dev.gaferneira.notificapp.qafixture.BROADCAST_PROBE" />
+            </intent-filter>
+        </receiver>
     </application>
 
 </manifest>

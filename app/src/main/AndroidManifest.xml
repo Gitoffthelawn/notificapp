@@ -28,8 +28,11 @@
         android:name="android.hardware.camera.flash"
         android:required="false" />
 
-    <!-- Query all packages - needed for Android 11+ to see installed apps -->
+    <!-- Discover launcher apps, named broadcast integrations, and intent handlers on Android 11+. -->
     <queries>
+        <package android:name="io.heckel.ntfy" />
+        <package android:name="io.homeassistant.companion.android" />
+        <package android:name="io.homeassistant.companion.android.minimal" />
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />

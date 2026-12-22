@@ -1,6 +1,7 @@
 package dev.gaferneira.notificapp.e2e
 
 import android.app.Instrumentation
+import android.app.KeyguardManager
 import android.content.Intent
 import android.os.Bundle
 import android.view.accessibility.AccessibilityNodeInfo
@@ -167,15 +168,20 @@ internal class NotificappRobot(
      * The Inbox folds consecutive notifications of one app into a summary row ("N notifications · title"); the rows
      * inside only exist once it is expanded. Collapsed summaries read "<count> · <preview>", expanded ones end in "Show less".
      */
-    private fun collapsedRunSelector(): BySelector {
+    private fun collapsedRunPattern(): String {
         val sentinel = 987_654_321
         val count = ui.targetContext.resources.getQuantityString(R.plurals.inbox_run_count, sentinel, sentinel)
         val (prefix, suffix) = count.split(sentinel.toString(), limit = 2)
         val showLess = ui.str(R.string.inbox_run_show_less, "")
         // "<count> · <preview>", but not the expanded form "<count> · Show less".
-        val pattern = "${Pattern.quote(prefix)}\\d+${Pattern.quote(suffix)}(?!${Pattern.quote(showLess)}).*"
-        return By.text(Pattern.compile(pattern))
+        return "${Pattern.quote(prefix)}\\d+${Pattern.quote(suffix)}(?!${Pattern.quote(showLess)}).*"
     }
+
+    private fun collapsedRunSelector(): BySelector = By.text(Pattern.compile(collapsedRunPattern()))
+
+    private fun inboxEntrySelector(pattern: Pattern): BySelector = By.text(Pattern.compile("(?!${collapsedRunPattern()}$)${pattern.pattern()}"))
+
+    private fun inboxMarkerSelector(marker: String): BySelector = inboxEntrySelector(Pattern.compile(".*${Pattern.quote(marker)}.*"))
 
     /**
      * Finds the Inbox row matching [selector], expanding collapsed same-app runs (top to bottom) when it is hidden in
@@ -205,7 +211,7 @@ internal class NotificappRobot(
     /** From the Inbox, waits for the captured notification carrying [marker] (expanding its run) and opens its detail screen. */
     fun openNotificationDetail(marker: String) {
         searchInbox(marker.replace('-', ' '))
-        val entry = By.textContains(marker)
+        val entry = inboxMarkerSelector(marker)
         ui.waitForAny("the inbox entry or run for $marker", entry, collapsedRunSelector(), timeoutMs = E2eUi.CAPTURE_TIMEOUT_MS)
         ui.retryOnStale {
             (findInboxEntry(entry) ?: throw AssertionError("Inbox entry for $marker not found, even after expanding runs; on screen: ${ui.visibleTexts()}")).click()
@@ -259,13 +265,20 @@ internal class NotificappRobot(
     }
 
     /** Adds the action [labelRes] from the editor's action picker; the config sheet (if any) is left to the caller. */
-    fun pickAction(@StringRes labelRes: Int) {
+    fun pickAction(@StringRes labelRes: Int, expectedConfig: BySelector? = null) {
         ui.clickUntil(
             target = { ui.scrollTo(ui.text(R.string.rule_editor_add_action), "Add action") },
             expected = ui.text(R.string.rule_editor_action_group_handle_notification),
             description = "the action picker sheet",
         )
-        ui.scrollTo(ui.text(labelRes), "action '${ui.str(labelRes)}' in the picker").click()
+        val label = ui.text(labelRes)
+        val description = "action '${ui.str(labelRes)}' in the picker"
+        if (expectedConfig == null) {
+            ui.scrollTo(label, description).click()
+        } else {
+            val row = By.clickable(true).hasDescendant(label)
+            ui.clickUntil({ ui.scrollTo(row, description) }, expectedConfig, "the configuration sheet for $description")
+        }
     }
 
     /** Configures a duration snooze at the slider's one-minute minimum. */
@@ -294,7 +307,7 @@ internal class NotificappRobot(
     fun countInboxEntries(marker: String): Int {
         searchInbox(marker.replace('-', ' '))
         ui.waitForAny("the inbox entry or run for $marker", By.textContains(marker), collapsedRunSelector())
-        findInboxEntry(By.textContains(marker))
+        findInboxEntry(inboxMarkerSelector(marker))
         return device.findObjects(By.textContains(marker)).size
     }
 
@@ -342,13 +355,24 @@ internal class NotificappRobot(
         ui.require(By.text(name), "field '$name' in the Extract data sheet")
     }
 
+    private fun requireNoScreenLock() {
+        val keyguard = checkNotNull(ui.targetContext.getSystemService(KeyguardManager::class.java))
+        if (keyguard.isDeviceSecure || ui.has(ui.text(R.string.outbound_credential_title))) {
+            throw AssertionError("E2E devices must not have a screen lock")
+        }
+    }
+
     /** From the Do step: goes to Review, names the rule [name], saves it and waits for the editor to close. */
-    fun nameAndSaveRule(name: String) {
+    fun nameAndSaveRule(name: String, outbound: Boolean = false) {
         ui.click(ui.text(R.string.rule_editor_action_next), "Next to the Review step")
         ui.require(ui.text(R.string.rule_editor_field_name), "rule name field")
         ui.editTexts().first().text = name
+        if (outbound) requireNoScreenLock()
         ui.click(ui.text(R.string.rule_editor_action_save), "Save rule")
-        ui.waitGone(ui.text(R.string.rule_editor_field_name), "the rule editor")
+        ui.poll("the rule editor to close after saving") {
+            if (outbound) requireNoScreenLock()
+            !ui.has(ui.text(R.string.rule_editor_field_name))
+        }
         openedTestEditor = false
     }
 
@@ -417,8 +441,12 @@ internal class NotificappRobot(
         searchInbox(QaFixture.MARKER_PREFIX.replace('-', ' '))
         awaitInboxLoaded()
         while (deleted < MAX_NOTIFICATION_DELETIONS) {
-            val entry = findInboxEntry(By.text(MARKER_PATTERN)) ?: break
-            ui.retryOnStale { entry.click() }
+            val opened = ui.retryOnStale {
+                val entry = findInboxEntry(inboxEntrySelector(MARKER_PATTERN)) ?: return@retryOnStale false
+                entry.click()
+                true
+            }
+            if (!opened) break
             ui.waitForAny(
                 "the notification detail screen",
                 *detailScreenAnchors(),

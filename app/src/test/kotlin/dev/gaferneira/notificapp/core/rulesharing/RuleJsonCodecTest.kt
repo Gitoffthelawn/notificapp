@@ -4,6 +4,8 @@ import dev.gaferneira.notificapp.core.rulesharing.RuleJsonCodec.withFreshIdentit
 import dev.gaferneira.notificapp.core.rulesharing.dto.RULE_EXPORT_SCHEMA_VERSION
 import dev.gaferneira.notificapp.domain.model.ActionType
 import dev.gaferneira.notificapp.domain.model.AppInfo
+import dev.gaferneira.notificapp.domain.model.BroadcastExtra
+import dev.gaferneira.notificapp.domain.model.BroadcastPreset
 import dev.gaferneira.notificapp.domain.model.ButtonSemanticType
 import dev.gaferneira.notificapp.domain.model.ConditionCombinator
 import dev.gaferneira.notificapp.domain.model.ExtractionSource
@@ -22,6 +24,8 @@ import dev.gaferneira.notificapp.domain.model.RuleField.ExtractionMethod
 import dev.gaferneira.notificapp.domain.model.TapActionTarget
 import dev.gaferneira.notificapp.domain.model.WEBHOOK_SELECTED_FIELDS_KEY
 import dev.gaferneira.notificapp.domain.model.WEBHOOK_TEMPLATE_KEY
+import dev.gaferneira.notificapp.domain.model.defaults
+import dev.gaferneira.notificapp.domain.model.getBroadcastConfig
 import dev.gaferneira.notificapp.domain.model.getQuickActionButtons
 import dev.gaferneira.notificapp.domain.model.getTapActionTarget
 import dev.gaferneira.notificapp.domain.model.saveDataFields
@@ -466,6 +470,24 @@ class RuleJsonCodecTest {
         encoded shouldContain "\"tap_notification_action\""
         decoded.rule.actions shouldBe tapRule.actions
         decoded.rule.actions.map { it.getTapActionTarget() } shouldBe targets
+        decoded.skippedActions shouldBe emptyList()
+    }
+
+    @Test
+    fun `broadcast actions round-trip against their golden export`() {
+        val automation = BroadcastPreset.AUTOMATION.defaults()
+        val ntfyDefaults = BroadcastPreset.NTFY.defaults()
+        val ntfy = ntfyDefaults.copy(extras = listOf(BroadcastExtra("topic", "notifications")) + ntfyDefaults.extras.drop(1))
+        val actions = listOf(RuleAction.createSendBroadcast("ntfy", ntfy), RuleAction.createSendBroadcast("automation", automation))
+        val broadcastRule = createTestRule(id = "broadcast-rule", name = "Send to another app", actions = actions)
+        val golden = checkNotNull(javaClass.getResource("/rule-export-broadcast.json")).readText()
+
+        val encoded = RuleJsonCodec.encode(broadcastRule)
+        val decoded = RuleJsonCodec.decode(golden).getOrThrow().single()
+
+        encoded.trim() shouldBe golden.trim()
+        decoded.rule.actions shouldBe actions
+        decoded.rule.actions.map { it.getBroadcastConfig() } shouldBe listOf(ntfy, automation)
         decoded.skippedActions shouldBe emptyList()
     }
 

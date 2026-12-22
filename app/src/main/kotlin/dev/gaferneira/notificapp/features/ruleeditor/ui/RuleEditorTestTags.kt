@@ -1,11 +1,30 @@
 package dev.gaferneira.notificapp.features.ruleeditor.ui
 
+import dev.gaferneira.notificapp.domain.model.BroadcastPreset
+
 /**
  * Test tags of the rule editor, for Compose UI tests that cannot target a stable visible string
  * (repeated labels, icon-only controls). Visible strings stay the primary selector for the E2E
  * robot; tags only complement them.
  */
 object RuleEditorTestTags {
+    const val BROADCAST_SHEET = "broadcast_sheet"
+    const val BROADCAST_CONFIRM = "broadcast_confirm"
+    const val BROADCAST_PRIVACY = "broadcast_privacy"
+    const val BROADCAST_SETUP = "broadcast_setup"
+    const val BROADCAST_COPY = "broadcast_copy"
+    const val BROADCAST_REPLACE_DIALOG = "broadcast_replace_dialog"
+    const val BROADCAST_ADD_VALUE = "broadcast_add_value"
+    const val BROADCAST_TOPIC = "broadcast_topic"
+    const val BROADCAST_GENERATE_TOPIC = "broadcast_generate_topic"
+    const val BROADCAST_ACTION = "broadcast_action"
+    const val BROADCAST_TARGET = "broadcast_target"
+
+    fun broadcastPreset(preset: BroadcastPreset) = "broadcast_preset_${preset.id}"
+    fun broadcastKey(id: Int) = "broadcast_key_$id"
+    fun broadcastValue(id: Int) = "broadcast_value_$id"
+    fun broadcastRemove(id: Int) = "broadcast_remove_$id"
+
     const val SCREEN = "ruleEditor.screen"
     const val TOP_BAR = "ruleEditor.topBar"
     const val BOTTOM_BAR = "ruleEditor.bottomBar"

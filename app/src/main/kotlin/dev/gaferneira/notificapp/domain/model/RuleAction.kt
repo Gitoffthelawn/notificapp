@@ -6,6 +6,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
+import kotlinx.serialization.json.Json
 
 /**
  * Domain model representing a rule action.
@@ -273,6 +274,14 @@ data class RuleAction(
             config = tapActionTargetConfig(target),
         )
 
+        /** Creates a broadcast action with portable intent configuration. */
+        fun createSendBroadcast(id: String, config: BroadcastConfig, isEnabled: Boolean = true): RuleAction = RuleAction(
+            id = id,
+            type = ActionType.SEND_BROADCAST,
+            isEnabled = isEnabled,
+            config = config.toActionConfig(),
+        )
+
         /** Create a companion notification action with up to three buttons. */
         fun createQuickActions(
             id: String,
@@ -296,13 +305,27 @@ private val FIELD_REFERENCE_REGEX = Regex("""${Regex.escape(WEBHOOK_FIELD_ID_PRE
  * Copy of this action whose config values point every `field.<fieldId>` reference through
  * [fieldIds] (unknown ids are kept), so templates and selectors follow re-id'd fields.
  */
-fun RuleAction.remapFieldReferences(fieldIds: Map<String, String>): RuleAction = copy(
-    config = config.mapValues { (_, value) ->
-        FIELD_REFERENCE_REGEX.replace(value) { match ->
-            fieldIds[match.groupValues[1]]?.let { WEBHOOK_FIELD_ID_PREFIX + it } ?: match.value
+fun RuleAction.remapFieldReferences(fieldIds: Map<String, String>): RuleAction {
+    if (type == ActionType.SEND_BROADCAST) {
+        val extras = getBroadcastExtras()
+        val remapped = extras.map { extra ->
+            extra.copy(
+                valueTemplate = WEBHOOK_TOKEN_REGEX.replace(extra.valueTemplate) { match ->
+                    val token = match.groupValues[1]
+                    val fieldId = token.removePrefix(WEBHOOK_FIELD_ID_PREFIX)
+                    val replacement = fieldIds[fieldId]?.takeIf { token.startsWith(WEBHOOK_FIELD_ID_PREFIX) }
+                    replacement?.let { "{{${WEBHOOK_FIELD_ID_PREFIX}$it}}" } ?: match.value
+                },
+            )
         }
-    },
-)
+        return if (extras == remapped) this else copy(config = config + (BROADCAST_EXTRAS_KEY to Json.encodeToString(remapped)))
+    }
+    return copy(config = config.mapValues { (_, value) -> value.remapFieldReferences(fieldIds) })
+}
+
+private fun String.remapFieldReferences(fieldIds: Map<String, String>): String = FIELD_REFERENCE_REGEX.replace(this) { match ->
+    fieldIds[match.groupValues[1]]?.let { WEBHOOK_FIELD_ID_PREFIX + it } ?: match.value
+}
 
 /**
  * Type of action to perform when rule matches.
@@ -341,6 +364,9 @@ enum class ActionType {
 
     @SerialName("quick_actions")
     QUICK_ACTIONS,
+
+    @SerialName("send_broadcast")
+    SEND_BROADCAST,
 }
 
 /**

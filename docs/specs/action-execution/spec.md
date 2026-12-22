@@ -399,3 +399,14 @@ The listener SHALL cancel the companion when Android reports that the user or so
 - **THEN** it records `SKIPPED` without attempting to post
 - **WHEN** the action has a usable button but notifications are blocked
 - **THEN** it records `FAILED`
+
+### Requirement: Send to another app
+
+An enabled `send_broadcast` action SHALL send an Android intent with the configured action and ordered string extras. Each extra value uses the shared notification and extracted-field template syntax. Explicit sends SHALL target the given package and include stopped packages. Implicit sends SHALL omit the package and stopped-packages flag.
+
+Invalid configuration or an explicit package that Android cannot find SHALL result in `SKIPPED`. A broadcast refused by Android SHALL result in `FAILED`. A successful send SHALL record one outbound send, using the app label for explicit sends or naming the listeners for the intent action for implicit sends.
+
+#### Scenario: An explicit destination is unavailable
+- **GIVEN** a broadcast action with a package that Android cannot find
+- **WHEN** a live rule executes the action
+- **THEN** the outcome is skipped and the outbound send count stays the same

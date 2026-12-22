@@ -107,3 +107,12 @@ Nothing Notificapp stores SHALL be included in Android cloud backup or device-to
 ### Requirement: Limits
 
 A backup SHALL NOT be scheduled automatically, and restore SHALL NOT merge with existing data (follow-ups).
+
+### Requirement: Restore broadcast configuration
+
+Backup and restore SHALL preserve the `send_broadcast` action and its configuration, including its target package and ordered extras.
+
+#### Scenario: Restoring a broadcast rule
+- **GIVEN** a backup with a broadcast action targeting an explicit package
+- **WHEN** the backup is restored
+- **THEN** the action retains the package and the original order of its extras

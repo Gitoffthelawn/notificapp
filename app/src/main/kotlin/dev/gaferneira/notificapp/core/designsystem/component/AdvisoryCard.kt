@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.style.Style
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.Icon
@@ -19,41 +20,60 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import dev.gaferneira.notificapp.R
 import dev.gaferneira.notificapp.core.designsystem.theme.NotificappTheme
+import dev.gaferneira.notificapp.core.designsystem.theme.tokens
+
+private val advisoryInfoStyle = Style { background(tokens.colorScheme.primaryContainer) }
+private val advisoryWarningStyle = Style { background(tokens.colors.warningContainer) }
 
 @Composable
 fun AdvisoryCard(
     modifier: Modifier = Modifier,
     icon: ImageVector,
-    title: String,
+    title: String? = null,
     message: String,
-    actionLabel: String,
-    onAction: () -> Unit,
+    actionLabel: String? = null,
+    tone: AdvisoryTone = AdvisoryTone.Neutral,
+    onAction: (() -> Unit)? = null,
 ) {
     val tokens = NotificappTheme.tokens
-    NotificappCard(modifier = modifier) {
+    val style = when (tone) {
+        AdvisoryTone.Neutral -> Style
+        AdvisoryTone.Info -> advisoryInfoStyle
+        AdvisoryTone.Warning -> advisoryWarningStyle
+    }
+    val contentColor = when (tone) {
+        AdvisoryTone.Neutral -> tokens.colors.textSecondary
+        AdvisoryTone.Info -> tokens.colorScheme.onPrimaryContainer
+        AdvisoryTone.Warning -> tokens.colors.onWarningContainer
+    }
+    NotificappCard(modifier = modifier, style = style) {
         Row(
             verticalAlignment = Alignment.Top,
             horizontalArrangement = Arrangement.spacedBy(tokens.spacing.md),
         ) {
-            Icon(imageVector = icon, contentDescription = null, tint = tokens.colors.accent)
+            Icon(imageVector = icon, contentDescription = null, tint = if (tone == AdvisoryTone.Neutral) tokens.colors.accent else contentColor)
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(tokens.spacing.xxs)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = tokens.colors.textPrimary,
-                )
+                if (title != null) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = if (tone == AdvisoryTone.Neutral) tokens.colors.textPrimary else contentColor,
+                    )
+                }
                 Text(
                     text = message,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = tokens.colors.textSecondary,
+                    color = contentColor,
                 )
             }
         }
-        TextButton(
-            onClick = onAction,
-            modifier = Modifier.align(Alignment.End).heightIn(min = tokens.sizes.minTouchTarget),
-        ) {
-            Text(actionLabel)
+        if (actionLabel != null && onAction != null) {
+            TextButton(
+                onClick = onAction,
+                modifier = Modifier.align(Alignment.End).heightIn(min = tokens.sizes.minTouchTarget),
+            ) {
+                Text(actionLabel)
+            }
         }
     }
 }

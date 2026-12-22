@@ -6,7 +6,7 @@ package dev.gaferneira.notificapp.domain.model
  */
 val ActionType.isOutbound: Boolean
     get() = when (this) {
-        ActionType.SEND_WEBHOOK -> true
+        ActionType.SEND_WEBHOOK, ActionType.SEND_BROADCAST -> true
         ActionType.SAVE_DATA,
         ActionType.DISMISS_NOTIFICATION,
         ActionType.SNOOZE_NOTIFICATION,
@@ -33,9 +33,21 @@ fun Rule.outboundDestinations(): Set<String> = actions.asSequence()
                     WebhookPayloadMode.TEMPLATE -> "webhook-template:${id.length}:$id:${action.getWebhookTemplate()}"
                 }
             }
+            ActionType.SEND_BROADCAST -> action.broadcastDestination() + action.ntfyRoute()
             else -> null
         }
     }.toSet()
 
 fun Rule.needsOutboundAuthorization(previous: Rule?): Boolean = isArmedOutbound &&
     (previous == null || !previous.isArmedOutbound || !previous.outboundDestinations().containsAll(outboundDestinations()))
+
+/** ntfy forwards off the phone, so its topic and server decide who reads the messages, not the package. */
+private fun RuleAction.ntfyRoute(): String {
+    if (getBroadcastPackage() != NTFY_PACKAGE) return ""
+    val extras = getBroadcastExtras().associate { it.key to it.valueTemplate }
+    val topic = extras[NTFY_TOPIC_KEY].orEmpty()
+    return ":${topic.length}:$topic:${extras[NTFY_BASE_URL_KEY].orEmpty()}"
+}
+
+/** The receiving app (or implicit action), which is what the user sees as the destination. */
+internal fun RuleAction.broadcastDestination(): String = "broadcast:${getBroadcastPackage() ?: "implicit:${getBroadcastAction()}"}"
