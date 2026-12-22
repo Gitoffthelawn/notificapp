@@ -15,6 +15,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -34,6 +35,7 @@ fun AdvisoryCard(
     actionLabel: String? = null,
     tone: AdvisoryTone = AdvisoryTone.Neutral,
     onAction: (() -> Unit)? = null,
+    actionModifier: Modifier = Modifier,
 ) {
     val tokens = NotificappTheme.tokens
     val style = when (tone) {
@@ -70,9 +72,9 @@ fun AdvisoryCard(
         if (actionLabel != null && onAction != null) {
             TextButton(
                 onClick = onAction,
-                modifier = Modifier.align(Alignment.End).heightIn(min = tokens.sizes.minTouchTarget),
+                modifier = actionModifier.align(Alignment.End).heightIn(min = tokens.sizes.minTouchTarget),
             ) {
-                Text(actionLabel)
+                Text(actionLabel, color = if (tone == AdvisoryTone.Neutral) Color.Unspecified else contentColor)
             }
         }
     }

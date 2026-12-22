@@ -4,6 +4,7 @@ import dev.gaferneira.notificapp.core.ui.UiText
 import dev.gaferneira.notificapp.domain.model.ActionOutcome
 import dev.gaferneira.notificapp.domain.model.ActionType
 import dev.gaferneira.notificapp.domain.model.ConditionCombinator
+import dev.gaferneira.notificapp.domain.model.LockedBehavior
 import dev.gaferneira.notificapp.domain.model.MatchingCondition
 import dev.gaferneira.notificapp.domain.model.QuickActionButton
 import dev.gaferneira.notificapp.domain.model.RuleCondition
@@ -165,6 +166,7 @@ object RuleTraceContract {
         val reason: String?,
         val tapTarget: TapActionTarget? = null,
         val quickActionButtons: List<QuickActionButton> = emptyList(),
+        val lockedBehavior: LockedBehavior? = null,
     )
 
     /** A row of the flattened condition tree. [outcome] is PASSED, FAILED, NOT_EVALUATED or INFO (content removed). */

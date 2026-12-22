@@ -36,8 +36,9 @@ All String extras on the launcher activity (handled in `onCreate` and `onNewInte
 | Extra | Meaning |
 | --- | --- |
 | `marker` | Overrides the run marker |
-| `action` | `post_bank`, `post_chat`, `post_grouped`, `post_reply`, `post_buttons`, `post_template`, `post_custom`, or `clear` |
-| `title`, `text` | With `post_custom`: the notification title and text (at least one non-blank). With `post_grouped`: optional overrides for both children and summary to isolate a test rule. |
+| `action` | `post_bank`, `post_chat`, `post_grouped`, `post_reply`, `post_buttons`, `post_template`, `post_custom`, `post_open`, or `clear` |
+| `title`, `text` | With `post_custom`: the notification title and text (at least one non-blank). With `post_grouped`: optional overrides for both children and summary to isolate a test rule. With `post_open`: the title and body of the notification with a body-tap target. |
+| `delay_ms` | With `post_open`: non-negative delay in milliseconds, default `0`. |
 | `template` | With `post_template`: a bundled template asset name without `.json` (`bank-payment-tracker`, `package-delivery-tracker`, ...; all 15 listed in `QaTemplates.kt`) |
 | `amount`, `currency`, `merchant` | Bank alert fields (defaults `42.50`, `USD`, `Corner Cafe`) |
 | `variant` | With `post_bank`: `control` posts a non-bank notification instead |
@@ -47,6 +48,7 @@ Run from the repository root with the serial shown by `adb devices`. The script 
 ```bash
 scripts/qa-fixture.sh emulator-5554 post_bank marker QA-TEST1 amount 42.50 currency USD merchant "Corner Cafe"
 scripts/qa-fixture.sh emulator-5554 post_custom marker QA-TEST2 title "QA bank" text "Today's two words"
+scripts/qa-fixture.sh emulator-5554 post_open marker QA-TEST3 title "QA Open" text "Synthetic message" delay_ms 5000
 ```
 
 Template posts log the template key, marker, and whether a button or intent triggered them under the `QaFixture` logcat tag. Use the same device serial when reading the log.
@@ -76,7 +78,14 @@ Two taps within the same second still produce identical text.
   PendingIntents to a non-exported receiver. The receiver logs `Button tapped for <marker>: <label>` (tag `QaFixture`),
   updates the same notification to `Tapped: <label>` and shows `Last button tap: <marker>: <label>` when the screen next resumes.
 - Custom (`post_custom`): title and text as given, text followed by `<stamp>`, run marker in the sub text.
-- `clear` cancels all of the fixture's notifications and reports `Cleared all test alerts (<marker>)` (pass a fresh `marker` nonce to wait on).
+- Open (`post_open`): reports command success as soon as the post is scheduled. After the delay, the fixture posts
+  from its application context even if the launcher activity is in the background. The body adds the marker and
+  `<stamp>`. Its immutable content intent targets the non-exported `OpenedActivity`, which has an empty task
+  affinity and displays `Opened <marker>`. The intent has no background activity launch opt-in. The `QaFixture`
+  log records `Open notification (<marker>) posted=true` when posted and `Opened <marker>` when the target launches.
+  `PostOpenReceiver` posts the same notification at once from a broadcast, without showing a fixture screen. The E2E
+  check uses it after going Home or locking the phone.
+- `clear` cancels pending open posts and all of the fixture's notifications and reports `Cleared all test alerts (<marker>)` (pass a fresh `marker` nonce to wait on).
 - If POST_NOTIFICATIONS is not granted, post actions report `Not posted: POST_NOTIFICATIONS not granted` (no marker in the status).
 
 ## Broadcast probe

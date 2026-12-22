@@ -125,7 +125,7 @@ private fun ActionLineRow(line: ActionLineUi) {
             )
             line.reason?.let { DetailText(it) }
         }
-        Text(text = line.outcome.label(), style = MaterialTheme.typography.labelMedium, color = line.outcome.color())
+        Text(text = line.outcomeLabel(), style = MaterialTheme.typography.labelMedium, color = line.outcome.color())
     }
 }
 

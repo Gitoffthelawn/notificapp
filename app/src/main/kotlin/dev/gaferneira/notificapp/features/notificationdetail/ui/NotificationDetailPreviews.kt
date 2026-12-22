@@ -112,7 +112,9 @@ private fun loadedState(
 private val matchedState = loadedState(
     executions = listOf(
         sampleDetails("e1", "Bank purchases"),
-        sampleDetails("e2", "Spending tracker", amount = "42.5"),
+        sampleDetails("e2", "Open purchases", amount = "42.5").copy(
+            triggeredActions = listOf(TriggeredActionDisplay("a3", ActionType.OPEN_NOTIFICATION, ActionOutcome.SUCCESS)),
+        ),
         sampleDetails("e3", "Trial alerts", dryRun = true),
         sampleDetails("e4", "Old promo cleaner", ruleDeleted = true),
     ),

@@ -1,18 +1,17 @@
 package dev.gaferneira.notificapp.core.notification.action.quickactions
 
-import android.Manifest
+import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import androidx.core.content.ContextCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.gaferneira.notificapp.R
+import dev.gaferneira.notificapp.core.notification.action.canPostToChannel
 import dev.gaferneira.notificapp.core.ui.mapping.defaultLabelRes
 import timber.log.Timber
 import java.util.concurrent.TimeUnit
@@ -27,27 +26,18 @@ constructor(
 ) : CompanionNotifier {
     private val manager = NotificationManagerCompat.from(context)
 
+    @SuppressLint("MissingPermission") // canPostToChannel checks notification permission.
     override fun post(companion: CompanionNotification): PostResult {
         ensureChannel()
-        return when {
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                ContextCompat.checkSelfPermission(
-                    context,
-                    Manifest.permission.POST_NOTIFICATIONS,
-                ) != PackageManager.PERMISSION_GRANTED ->
-                PostResult.BLOCKED
-            !manager.areNotificationsEnabled() -> PostResult.BLOCKED
-            manager.getNotificationChannel(CHANNEL_ID)?.importance == NotificationManager.IMPORTANCE_NONE -> PostResult.BLOCKED
-            else -> {
-                val incomingTag = tag(companion.originalKey)
-                val notification = buildNotification(companion)
-                synchronized(postLock) {
-                    evictOldCompanions(incomingTag)
-                    manager.notify(incomingTag, companion.originalKey.hashCode(), notification)
-                }
-                PostResult.POSTED
-            }
+        if (!manager.canPostToChannel(context, CHANNEL_ID)) return PostResult.BLOCKED
+
+        val incomingTag = tag(companion.originalKey)
+        val notification = buildNotification(companion)
+        synchronized(postLock) {
+            evictOldCompanions(incomingTag)
+            manager.notify(incomingTag, companion.originalKey.hashCode(), notification)
         }
+        return PostResult.POSTED
     }
 
     override fun cancel(originalKey: String) {

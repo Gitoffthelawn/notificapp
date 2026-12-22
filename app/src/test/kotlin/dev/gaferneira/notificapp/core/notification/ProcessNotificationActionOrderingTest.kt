@@ -2,6 +2,13 @@ package dev.gaferneira.notificapp.core.notification
 
 import dev.gaferneira.notificapp.core.extraction.RuleEngine
 import dev.gaferneira.notificapp.core.notification.action.ActionDispatcher
+import dev.gaferneira.notificapp.core.notification.action.SystemNotificationController
+import dev.gaferneira.notificapp.core.notification.action.SystemNotificationControllerHolder
+import dev.gaferneira.notificapp.core.notification.action.opennotification.OpenNotificationActionExecutor
+import dev.gaferneira.notificapp.core.notification.action.opennotification.OpenNotificationCapability
+import dev.gaferneira.notificapp.core.notification.action.opennotification.OpenNotificationDirectLauncher
+import dev.gaferneira.notificapp.core.notification.action.opennotification.OpenNotificationPlatform
+import dev.gaferneira.notificapp.core.notification.action.quickactions.OriginalContentIntent
 import dev.gaferneira.notificapp.domain.action.ActionExecutor
 import dev.gaferneira.notificapp.domain.model.ActionOutcome
 import dev.gaferneira.notificapp.domain.model.ActionResult
@@ -25,6 +32,7 @@ import dev.gaferneira.notificapp.testutil.createTestRule
 import dev.gaferneira.notificapp.testutil.fakes.FakeUserPreferencesRepository
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
+import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -38,7 +46,8 @@ class ProcessNotificationActionOrderingTest {
     private val executed = mutableListOf<String>()
     private val outcomeByType = mutableMapOf<ActionType, ActionOutcome>()
     private val testDispatcher = StandardTestDispatcher()
-    private val notification = createTestNotification(title = "ICA Kvantum")
+    private val notification = createTestNotification(title = "ICA Kvantum", sbnKey = "source-key")
+    private val overrides = mutableMapOf<ActionType, ActionExecutor>()
     private lateinit var ruleRepository: RuleRepository
     private lateinit var useCase: ProcessNotificationUseCase
 
@@ -51,7 +60,7 @@ class ProcessNotificationActionOrderingTest {
 
     @BeforeEach
     fun setUp() {
-        val executors = ActionType.entries.associateWith { type -> Provider<ActionExecutor> { Recording(type) } }
+        val executors = ActionType.entries.associateWith { type -> Provider<ActionExecutor> { overrides[type] ?: Recording(type) } }
         ruleRepository = mockk()
         val notificationRepository = mockk<NotificationRepository>()
         val executionRepository = mockk<RuleExecutionRepository>()
@@ -99,6 +108,39 @@ class ProcessNotificationActionOrderingTest {
         // Then: reply ran before dismiss, both succeeded
         executed shouldBe listOf("reply", "dismiss")
         executions.single().outcomes() shouldBe mapOf("dismiss" to ActionOutcome.SUCCESS, "reply" to ActionOutcome.SUCCESS)
+    }
+
+    @Test
+    fun `open captures and hands off the original target before dismissing the same notification`() = runTest(testDispatcher) {
+        val target = object : OriginalContentIntent {}
+        val controller = mockk<SystemNotificationController> {
+            every { originalContentIntent("source-key") } answers {
+                executed += "lookup"
+                target.takeUnless { "dismiss" in executed }
+            }
+        }
+        val platform = mockk<OpenNotificationPlatform> {
+            every { isActivity(target) } returns true
+            every { isLockedOrLocking() } returns false
+        }
+        val capability = mockk<OpenNotificationCapability> { every { canOpenDirectly() } returns true }
+        val launcher = OpenNotificationDirectLauncher { captured, _, _ ->
+            captured shouldBe target
+            executed += "launch"
+        }
+        overrides[ActionType.OPEN_NOTIFICATION] = OpenNotificationActionExecutor(
+            SystemNotificationControllerHolder().apply { set(controller) },
+            platform,
+            capability,
+            launcher,
+            mockk(),
+        )
+        val r = rule("a", act("dismiss", ActionType.DISMISS_NOTIFICATION), RuleAction.createOpenNotification("open"))
+
+        val executions = run(r)
+
+        executed shouldBe listOf("lookup", "launch", "dismiss")
+        executions.single().outcomes() shouldBe mapOf("dismiss" to ActionOutcome.SUCCESS, "open" to ActionOutcome.SUCCESS)
     }
 
     @Test

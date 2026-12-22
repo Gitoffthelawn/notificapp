@@ -54,6 +54,14 @@ internal fun OutcomeSummaryCard(outcome: OutcomeSummary, modifier: Modifier = Mo
                 outcome.actions.forEach { ActionChip(it) }
             }
         }
+        if (outcome.openNotificationRequested) {
+            Text(
+                text = stringResource(R.string.open_notification_history_note),
+                modifier = Modifier.padding(top = tokens.spacing.sm),
+                style = MaterialTheme.typography.bodySmall,
+                color = tokens.colors.textSecondary,
+            )
+        }
         if (onCreateRule != null) {
             Button(
                 onClick = onCreateRule,
@@ -81,10 +89,11 @@ private fun OutcomeSummary.summaryText(): String = when {
 @Composable
 private fun ActionChip(chip: ActionResultChip, modifier: Modifier = Modifier) {
     val label = stringResource(chip.type.ui().labelRes)
-    val full = stringResource(R.string.notification_detail_action_with_outcome, label, stringResource(if (chip.type == dev.gaferneira.notificapp.domain.model.ActionType.SEND_WEBHOOK && chip.outcome == ActionOutcome.SUCCESS) R.string.notification_detail_outcome_accepted else chip.outcome.labelRes()))
+    val outcomeRes = chip.outcome.labelRes(chip.type)
+    val full = stringResource(R.string.notification_detail_action_with_outcome, label, stringResource(outcomeRes))
     StatusPill(
         icon = chip.outcome.icon(),
-        text = if (chip.outcome == ActionOutcome.SUCCESS && chip.type != dev.gaferneira.notificapp.domain.model.ActionType.SEND_WEBHOOK) label else full,
+        text = if (outcomeRes == R.string.notification_detail_outcome_success) label else full,
         tone = when (chip.outcome) {
             ActionOutcome.SUCCESS -> StatusPillTone.Positive
             ActionOutcome.FAILED -> StatusPillTone.Error

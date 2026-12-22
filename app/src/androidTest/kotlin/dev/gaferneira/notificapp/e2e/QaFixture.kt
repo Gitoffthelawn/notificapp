@@ -62,6 +62,21 @@ internal class QaFixture(private val instrumentation: Instrumentation, private v
         drive("post_custom", marker, "title" to title, "text" to "$text $marker")
     }
 
+    /** Posts from the background, leaving the current screen and lock state alone. Its target displays `Opened <marker>`. */
+    fun postOpen(marker: String, title: String, text: String) {
+        instrumentation.targetContext.sendBroadcast(
+            Intent().setClassName(FIXTURE_PACKAGE, "$FIXTURE_PACKAGE.PostOpenReceiver")
+                .addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
+                .putExtra("marker", marker).putExtra("title", title).putExtra("text", text),
+        )
+        ui.poll("the fixture to post the open notification for $marker", E2eUi.CAPTURE_TIMEOUT_MS) {
+            "Open notification ($marker) posted=true" in openEvents()
+        }
+    }
+
+    /** Marker-specific receipts from [postOpen] and its target. */
+    fun openEvents(): List<String> = shell("logcat -d -s -v raw QaFixture:I").lines()
+
     fun postGrouped(marker: String) {
         drive("post_grouped", marker, "title" to "E2E grouped alert", "text" to "E2E grouped message")
     }

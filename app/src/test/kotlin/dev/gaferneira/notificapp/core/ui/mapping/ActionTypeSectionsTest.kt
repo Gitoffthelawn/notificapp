@@ -24,6 +24,7 @@ class ActionTypeSectionsTest {
                 ActionType.DISMISS_NOTIFICATION,
                 ActionType.SNOOZE_NOTIFICATION,
                 ActionType.TAP_NOTIFICATION_ACTION,
+                ActionType.OPEN_NOTIFICATION,
                 ActionType.SEND_REPLY,
             ),
             ActionTypeGroup.GET_ATTENTION to listOf(

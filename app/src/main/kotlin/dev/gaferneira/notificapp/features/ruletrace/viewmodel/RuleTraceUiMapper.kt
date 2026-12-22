@@ -97,7 +97,7 @@ internal object RuleTraceUiMapper {
         is TraceStep.Conditions -> TraceStepUi.Conditions(trace.toNodes(unavailableConditionIds, fieldNames), outcome, blockedBy)
         is TraceStep.Actions -> TraceStepUi.Actions(
             basis,
-            actions.map { ActionLineUi(it.type, it.outcome, it.reason, it.tapTarget, it.quickActionButtons) },
+            actions.map { ActionLineUi(it.type, it.outcome, it.reason, it.tapTarget, it.quickActionButtons, it.lockedBehavior) },
             outcome,
             blockedBy,
         )

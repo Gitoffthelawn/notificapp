@@ -46,6 +46,7 @@ import dev.gaferneira.notificapp.core.ui.UiText
 import dev.gaferneira.notificapp.core.ui.mvi.CollectOneOffEffects
 import dev.gaferneira.notificapp.core.ui.rule.ExportWebhooksDialog
 import dev.gaferneira.notificapp.core.ui.security.rememberDeviceCredentialPrompt
+import dev.gaferneira.notificapp.core.ui.utils.OnResumeEffect
 import dev.gaferneira.notificapp.core.ui.utils.shareRuleFile
 import dev.gaferneira.notificapp.domain.model.RuleStats
 import dev.gaferneira.notificapp.features.ruledetails.contract.RuleDetailsContract.UiEffect
@@ -72,6 +73,8 @@ fun RuleDetailsScreen(
     LaunchedEffect(ruleId) {
         viewModel.setRuleId(ruleId)
     }
+
+    OnResumeEffect { viewModel.onEvent(UiEvent.OnResume) }
 
     val requestCredential = rememberDeviceCredentialPrompt { viewModel.onEvent(UiEvent.DeviceCredentialResult(it)) }
     CollectOneOffEffects(viewModel.effect) { effect ->

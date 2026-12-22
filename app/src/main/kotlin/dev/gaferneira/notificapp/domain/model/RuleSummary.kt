@@ -23,6 +23,7 @@ data class RuleSummary(
         val isEnabled: Boolean = true,
         val tapTarget: TapActionTarget? = null,
         val quickActionButtons: List<QuickActionButton> = emptyList(),
+        val lockedBehavior: LockedBehavior? = null,
     )
 
     sealed interface AppScope {
@@ -94,6 +95,7 @@ fun Rule.toSummary(includeDisabledActions: Boolean = false): RuleSummary {
                 isEnabled = it.isEnabled,
                 tapTarget = if (it.type == ActionType.TAP_NOTIFICATION_ACTION) it.getTapActionTarget() else null,
                 quickActionButtons = if (it.type == ActionType.QUICK_ACTIONS) it.getQuickActionButtons() else emptyList(),
+                lockedBehavior = if (it.type == ActionType.OPEN_NOTIFICATION) it.getLockedBehavior() else null,
             )
         },
         actionRun = actionRun,

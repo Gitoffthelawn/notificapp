@@ -137,7 +137,7 @@ private fun ActionIcons(actions: List<TriggeredActionDisplay>) {
             val ui = action.type.ui()
             val label = stringResource(ui.labelRes)
             val description = action.outcome
-                ?.let { stringResource(R.string.notification_detail_action_with_outcome, label, stringResource(if (action.type == dev.gaferneira.notificapp.domain.model.ActionType.SEND_WEBHOOK && it == ActionOutcome.SUCCESS) R.string.notification_detail_outcome_accepted else it.labelRes())) }
+                ?.let { stringResource(R.string.notification_detail_action_with_outcome, label, stringResource(it.labelRes(action.type))) }
                 ?: label
             Icon(
                 imageVector = ui.icon,

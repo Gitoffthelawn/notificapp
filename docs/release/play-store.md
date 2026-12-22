@@ -24,6 +24,14 @@ Used by the alarm action: `AlarmService` raises `AlarmActivity` (`showWhenLocked
 
 Note: the manifest itself says the permission is restricted on Android 14+. Verify in Play Console whether a declaration is required and which app category rules apply. The app has an in-app handling of the permission state; test it (see `manual-qa.md`).
 
+### SYSTEM_ALERT_WINDOW
+
+Optional "Display over other apps" access for the Open the notification action: on Android 10+ it lets `OpenNotificationActivity` start from the background [`AndroidManifest.xml`, `core/notification/action/opennotification/`, ADR 018].
+
+> A user can attach an "Open the notification" action to a rule. When that rule matches, the app opens the destination of the matched notification, as if the user had tapped it. Android only lets a background app do this with Display over other apps. The access is optional and requested only from that action's settings; without it the app posts an alert the user taps instead. The app does not draw overlays over other apps.
+
+Verify in Play Console whether this access needs a declaration.
+
 ### FOREGROUND_SERVICE and FOREGROUND_SERVICE_MEDIA_PLAYBACK
 
 `AlarmService` is declared with `foregroundServiceType="mediaPlayback"` and owns looping alarm audio plus vibration until the user dismisses or snoozes [`AndroidManifest.xml`, `AndroidAlarmPlayer.kt` uses `USAGE_ALARM`].

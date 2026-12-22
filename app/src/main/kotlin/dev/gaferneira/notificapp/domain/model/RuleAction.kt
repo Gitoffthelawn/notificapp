@@ -38,6 +38,18 @@ data class RuleAction(
     val fields: ImmutableList<RuleField> = persistentListOf(),
 ) {
     companion object {
+        /** Open the source notification's body-tap target. */
+        fun createOpenNotification(
+            id: String,
+            lockedBehavior: LockedBehavior = LockedBehavior.ASK,
+            isEnabled: Boolean = true,
+        ): RuleAction = RuleAction(
+            id = id,
+            type = ActionType.OPEN_NOTIFICATION,
+            isEnabled = isEnabled,
+            config = mapOf(LOCKED_BEHAVIOR_KEY to lockedBehavior.configValue),
+        )
+
         /**
          * Create a `SAVE_DATA` ("Extract data") action carrying the given fields.
          */
@@ -367,6 +379,9 @@ enum class ActionType {
 
     @SerialName("send_broadcast")
     SEND_BROADCAST,
+
+    @SerialName("open_notification")
+    OPEN_NOTIFICATION,
 }
 
 /**
@@ -376,7 +391,7 @@ enum class ActionType {
  * the starter-template curation exemption (`RuleTemplatesTest`) - a beta action type never forces
  * a curated starter template just to satisfy "every action type is covered somewhere".
  */
-val BETA_ACTION_TYPES: Set<ActionType> = setOf(ActionType.SEND_REPLY, ActionType.TAP_NOTIFICATION_ACTION)
+val BETA_ACTION_TYPES: Set<ActionType> = setOf(ActionType.SEND_REPLY, ActionType.TAP_NOTIFICATION_ACTION, ActionType.OPEN_NOTIFICATION)
 
 /** True if this action type is marked BETA - see [BETA_ACTION_TYPES]. */
 val ActionType.isBeta: Boolean

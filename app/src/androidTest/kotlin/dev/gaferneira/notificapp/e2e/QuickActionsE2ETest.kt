@@ -1,14 +1,9 @@
 package dev.gaferneira.notificapp.e2e
 
 import android.content.ClipboardManager
-import android.content.Intent
-import androidx.core.content.FileProvider
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
-import dev.gaferneira.notificapp.MainActivity
 import dev.gaferneira.notificapp.R
-import dev.gaferneira.notificapp.core.rulesharing.RuleFile
-import dev.gaferneira.notificapp.core.rulesharing.RuleJsonCodec
 import dev.gaferneira.notificapp.domain.model.ActionType
 import dev.gaferneira.notificapp.domain.model.AppInfo
 import dev.gaferneira.notificapp.domain.model.MatchingCondition
@@ -123,7 +118,7 @@ class QuickActionsE2ETest {
     private fun postMatchingAlert(dismiss: Boolean = false) {
         e2e.app.launch()
         e2e.app.ensureFixtureMonitored()
-        importAndActivate(buildRule(dismiss))
+        e2e.app.importAndActivate(buildRule(dismiss))
         e2e.fixture.postCustom(marker, title, "Code: $code. End.")
     }
 
@@ -149,45 +144,6 @@ class QuickActionsE2ETest {
             ),
             actions = if (dismiss) actions.adding(RuleAction("dismiss", ActionType.DISMISS_NOTIFICATION)) else actions,
         )
-    }
-
-    /** Seeds the exact action configuration through the same file import used by the app. */
-    private fun importAndActivate(rule: NotificationRule) {
-        val context = e2e.targetContext
-        val directory = context.cacheDir.resolve("rule-exports").apply { mkdirs() }
-        val file = directory.resolve(RuleFile.fileName(rule.name))
-        try {
-            file.writeText(RuleJsonCodec.encode(rule))
-            val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-            context.startActivity(
-                Intent(Intent.ACTION_VIEW).setClass(context, MainActivity::class.java)
-                    .setDataAndType(uri, RuleFile.MIME_TYPE)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION),
-            )
-            ui.require(ui.text(R.string.rules_import_title, rule.name), "the rule import confirmation")
-            ui.click(ui.text(R.string.rules_import_confirm), "Import rule")
-            ui.clickUntil(
-                target = { ui.scrollTo(By.text(rule.name), "the imported rule") },
-                expected = ui.text(R.string.rule_details_go_live),
-                description = "the imported rule's details",
-            )
-            activateImportedRule()
-        } finally {
-            file.delete()
-        }
-    }
-
-    private fun activateImportedRule() {
-        val goLive = ui.text(R.string.rule_details_go_live)
-        val dialog = ui.text(R.string.rule_details_go_live_dialog_title)
-        ui.clickUntil(
-            target = { ui.require(goLive, "Go live on rule details") },
-            expected = dialog,
-            description = "the Go live confirmation",
-        )
-        ui.retryOnStale { ui.bottomMost(goLive, "Go live in the confirmation dialog").click() }
-        ui.waitGone(dialog, "the Go live confirmation")
-        ui.require(ui.text(R.string.rule_details_status_active), "the live rule status")
     }
 
     private fun companionRow(): BySelector = By.res("com.android.systemui", "expandableNotificationRow").hasDescendant(By.text(companionTitle))

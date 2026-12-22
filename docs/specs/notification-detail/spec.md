@@ -45,10 +45,17 @@ The top bar SHALL read "Notification". Under it a compact card SHALL show the so
 ### Requirement: Outcome summary
 Below the header a card SHALL state in one sentence what happened: "No rule handled this notification", "Handled by N rules" or, when some executions were dry runs, "Handled by N rules · M in dry run" (all dry runs: "N rules matched in dry run: nothing was executed"). N SHALL equal the number of rows in "Rules that ran" (every execution, deleted rules and dry runs included). Under it, one chip per action type that really ran, merged across executions: the label with a check on success, "<label>, <outcome>" with its icon for Failed, Skipped or Suppressed. A failure SHALL win over a success of the same type, and dry runs SHALL add no chip. A successful Send webhook action SHALL show "Accepted for delivery" rather than implying the later network delivery succeeded; the same wording SHALL be used in its action icon description. Icons and words SHALL carry the outcome, never color alone.
 
+A successful Open the notification action SHALL use “Requested” as its outcome. If any real execution recorded that outcome, the summary SHALL display “Android doesn't tell Notificapp whether the app really opened.” once below the outcome chips.
+
 #### Scenario: Merged chips
 - GIVEN two rules ran Dismiss, one succeeded and one failed
 - WHEN the summary renders
 - THEN a single "Dismiss, Failed" chip is shown
+
+#### Scenario: More than one rule requests opening
+- GIVEN two rules recorded a successful Open the notification action
+- WHEN the summary renders
+- THEN one chip shows “Requested” and one line below it explains that Android does not report whether the app opened
 
 ### Requirement: Data saved
 WHEN any execution stored extracted values, a "Data saved" section SHALL list each field name once with its value, with no type chips. A value saved by a rule that still exists SHALL be a button (chevron, "View all data from this rule"): tapping it SHALL open the Data browser pre-filtered to that rule (`OnOpenSavedDataClicked(ruleId)` navigates to `Routes.dataBrowser(ruleId)`), and long-pressing SHALL copy the value ("Copy value"). A value whose rule was deleted SHALL be plain selectable text. The browser filters by rule only (not by field). IF several rules saved different values under the same field name, every value SHALL be listed with "From <rule>". The section SHALL be hidden when nothing was saved.

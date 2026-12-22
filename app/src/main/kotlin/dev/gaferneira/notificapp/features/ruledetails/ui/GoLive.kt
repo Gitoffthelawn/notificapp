@@ -20,7 +20,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import dev.gaferneira.notificapp.R
 import dev.gaferneira.notificapp.core.designsystem.theme.NotificappTheme
 import dev.gaferneira.notificapp.core.ui.mapping.ui
-import dev.gaferneira.notificapp.core.ui.text.configuredActionText
+import dev.gaferneira.notificapp.core.ui.text.standaloneActionText
 import dev.gaferneira.notificapp.domain.model.Rule
 import dev.gaferneira.notificapp.domain.model.RuleAction
 import kotlinx.collections.immutable.persistentListOf
@@ -80,7 +80,7 @@ internal fun GoLiveDialogContent(
                         modifier = Modifier.size(tokens.sizes.icon),
                     )
                     Text(
-                        text = action.configuredActionText() ?: stringResource(ui.labelRes),
+                        text = action.standaloneActionText(),
                         style = MaterialTheme.typography.bodyLarge,
                     )
                 }

@@ -80,7 +80,7 @@ internal fun RuleEditorBottomSheets(
     }
 
     if (uiState.isActionSheetVisible) {
-        ActionSheetForType(uiState = uiState, onEvent = onEvent)
+        ActionSheetForType(type = uiState.editingAction?.type ?: uiState.pendingActionType, uiState = uiState, onEvent = onEvent)
     }
 
     if (uiState.pendingExtractDataRemovalId != null) {
@@ -100,13 +100,14 @@ internal fun RuleEditorBottomSheets(
 /** Routes to the type-scoped sheet for the action being added (`pendingActionType`) or edited (`editingAction`). */
 @Composable
 private fun ActionSheetForType(
+    type: ActionType?,
     uiState: UiState,
     onEvent: (UiEvent) -> Unit,
 ) {
     val editing = uiState.editingAction
     val onSave: (RuleAction) -> Unit = { action -> onEvent(UiEvent.OnActionSaved(action)) }
     val onSheetDismiss: () -> Unit = { onEvent(UiEvent.OnDismissSheet) }
-    when (editing?.type ?: uiState.pendingActionType) {
+    when (type) {
         ActionType.SNOOZE_NOTIFICATION ->
             SnoozeBottomSheet(initial = editing, onSave = onSave, onDismiss = onSheetDismiss)
         ActionType.CREATE_ALARM ->
@@ -151,6 +152,11 @@ private fun ActionSheetForType(
                 onSave = onSave,
                 onDismiss = onSheetDismiss,
             )
+        ActionType.OPEN_NOTIFICATION -> OpenNotificationBottomSheet(
+            initial = editing,
+            onSave = onSave,
+            onDismiss = onSheetDismiss,
+        )
         ActionType.DISMISS_NOTIFICATION, null -> Unit
     }
 }

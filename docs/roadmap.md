@@ -49,6 +49,7 @@ Sections: **Now** (being built), **Next** (committed direction, rough priority o
 - **Outbound safeguards** — screen-lock prompt before a rule can send data off the phone, a silent "Forwarding active" indicator while one is live, and a review alert for new forwarding rules; groundwork for the broadcast intent and any future SMS action
 - **Forward to another device** — a starter template that sends matching notifications to ntfy.sh on a random per-rule topic, covering device-to-device forwarding without SMS ([#5](https://github.com/gaferneira/notificapp/issues/5))
 - **Tap a notification button** — a rule taps the button whose label matches (e.g. "Mark as read") on the live notification ([#6](https://github.com/gaferneira/notificapp/issues/6))
+- **Open the notification** — a rule opens the notification’s own destination automatically when Android allows it, or posts an alert the user can tap ([#6](https://github.com/gaferneira/notificapp/issues/6))
 
 ## Next
 
@@ -71,7 +72,6 @@ Make existing rules dependable and understandable before expanding the action ca
 ### More actions
 
 - **Broadcast intent for automation apps** — fire a local broadcast with extracted data as extras so Tasker/MacroDroid/Automate can chain workflows (forward by SMS, email, chat…); zero network, no extra permissions. Also the recommended answer to SMS forwarding ([#5](https://github.com/gaferneira/notificapp/issues/5))
-- **Open the notification** — fire the notification's own tap intent (e.g. 2FA apps open immediately) ([#6](https://github.com/gaferneira/notificapp/issues/6))
 
 ### Community Rules Gallery
 

@@ -45,6 +45,8 @@ Anything used by 2+ screens is shared; screen-specific one-offs stay inline in t
 - **Domain-free visuals** (cards, badges, pills, indicators, charts, sheet parts: plain parameters only) go in `core/designsystem/component/`, styled with the Compose Styles API (see `OnboardingScreen.kt`'s `HighlightCard`/`PermissionToggleCard`). This package must not import `domain`, `features`, `core.ui`, `core.data` or `core.extraction` (rule `design-system-isolation`).
 - **Domain-aware shared UI** (takes rules, apps, actions, etc.) goes in `core/ui/{app,rule,mapping,text}`. The old `core/ui/components` package no longer exists and rule `no-core-ui-components` blocks it.
 
+Use `HowItWorksSection` for optional explanations in action sheets. Pass localized paragraphs and leave permission controls and warnings visible in the sheet body. The section starts collapsed and preserves its expansion state on rotation.
+
 1. Add a `Style` default in `core/designsystem/theme/Styles.kt` (`NotificappStyles`), built from `NotificappTokens` (colors/spacing/shapes) — never a literal `Color(...).copy(alpha = ...)` or a raw `RoundedCornerShape(N.dp)`.
 2. Create the composable in the right package above, taking `style: Style = Style` and applying it via `Modifier.styleable(styleState, NotificappStyles.xStyle then style)` (or the component's built-in `style` param if one exists).
 3. Only fall back to a plain `Modifier`/`Surface` color/shape param for actual Material components (`Button`, `Card`, `TextField`) — Material doesn't support `Style` yet, so leave those as-is.

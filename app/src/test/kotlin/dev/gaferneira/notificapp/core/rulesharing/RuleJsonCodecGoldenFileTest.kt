@@ -211,6 +211,7 @@ class RuleJsonCodecGoldenFileTest {
         ActionType.TAP_NOTIFICATION_ACTION,
         ActionType.QUICK_ACTIONS,
         ActionType.SEND_BROADCAST,
+        ActionType.OPEN_NOTIFICATION,
     )
 
     @Test

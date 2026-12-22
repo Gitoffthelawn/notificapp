@@ -17,6 +17,14 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".OpenedActivity"
+            android:exported="false"
+            android:taskAffinity="" />
+        <!-- Exported for the E2E checks, which run in Notificapp's process. -->
+        <receiver
+            android:name=".PostOpenReceiver"
+            android:exported="true" />
         <receiver
             android:name=".ReplyReceiver"
             android:exported="false" />

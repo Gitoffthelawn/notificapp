@@ -126,6 +126,7 @@ object RuleTraceShareFormatter {
 
     private fun ActionLineUi.fallbackLabel(): String = when (type) {
         ActionType.QUICK_ACTIONS -> "Quick actions"
+        ActionType.OPEN_NOTIFICATION -> "Open the notification"
         ActionType.SEND_BROADCAST -> "Send to another app"
         else -> type.name
     }

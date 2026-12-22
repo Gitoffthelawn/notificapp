@@ -7,6 +7,7 @@ import androidx.compose.ui.res.stringResource
 import dev.gaferneira.notificapp.R
 import dev.gaferneira.notificapp.core.ui.mapping.ui
 import dev.gaferneira.notificapp.core.ui.text.displayText
+import dev.gaferneira.notificapp.core.ui.text.openNotificationActionText
 import dev.gaferneira.notificapp.core.ui.text.quickActionsSummaryText
 import dev.gaferneira.notificapp.core.ui.text.summaryText
 import dev.gaferneira.notificapp.domain.model.ActionOutcome
@@ -54,11 +55,13 @@ internal fun UiState.conditionTexts(): Map<String, String> = steps
 internal fun UiState.actionTexts(): Map<ActionLineUi, String> = steps
     .filterIsInstance<TraceStepUi.Actions>()
     .flatMap { it.actions }
-    .filter { it.type == ActionType.TAP_NOTIFICATION_ACTION || it.type == ActionType.QUICK_ACTIONS }
+    .filter {
+        it.type == ActionType.TAP_NOTIFICATION_ACTION || it.type == ActionType.QUICK_ACTIONS || it.type == ActionType.OPEN_NOTIFICATION
+    }
     .associateWith { it.actionText() }
 
 @Composable
-internal fun ActionLineUi.actionText(): String = tapTarget?.summaryText() ?: quickActionButtons.quickActionsSummaryText() ?: stringResource(type.ui().labelRes)
+internal fun ActionLineUi.actionText(): String = tapTarget?.summaryText() ?: quickActionButtons.quickActionsSummaryText() ?: lockedBehavior?.openNotificationActionText() ?: stringResource(type.ui().labelRes)
 
 @StringRes
 internal fun TraceStepKind.titleRes(): Int = when (this) {
@@ -125,9 +128,9 @@ internal fun RuleSummary.AppScope.detailText(): String = when (this) {
 }
 
 @Composable
-internal fun ActionOutcome?.label(): String = stringResource(
-    when (this) {
-        ActionOutcome.SUCCESS -> R.string.rule_trace_action_success
+internal fun ActionLineUi.outcomeLabel(): String = stringResource(
+    when (outcome) {
+        ActionOutcome.SUCCESS -> if (type == ActionType.OPEN_NOTIFICATION) R.string.open_notification_outcome_requested else R.string.rule_trace_action_success
         ActionOutcome.FAILED -> R.string.rule_trace_action_failed
         ActionOutcome.SKIPPED -> R.string.rule_trace_action_skipped
         ActionOutcome.SUPPRESSED -> R.string.rule_trace_action_suppressed

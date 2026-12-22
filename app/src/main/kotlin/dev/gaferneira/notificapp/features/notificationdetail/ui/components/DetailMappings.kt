@@ -13,11 +13,16 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import dev.gaferneira.notificapp.R
 import dev.gaferneira.notificapp.core.designsystem.theme.NotificappTheme
 import dev.gaferneira.notificapp.domain.model.ActionOutcome
+import dev.gaferneira.notificapp.domain.model.ActionType
 
 /** Visible outcome wording. */
 @StringRes
-internal fun ActionOutcome.labelRes(): Int = when (this) {
-    ActionOutcome.SUCCESS -> R.string.notification_detail_outcome_success
+internal fun ActionOutcome.labelRes(type: ActionType): Int = when (this) {
+    ActionOutcome.SUCCESS -> when (type) {
+        ActionType.SEND_WEBHOOK -> R.string.notification_detail_outcome_accepted
+        ActionType.OPEN_NOTIFICATION -> R.string.open_notification_outcome_requested
+        else -> R.string.notification_detail_outcome_success
+    }
     ActionOutcome.FAILED -> R.string.notification_detail_outcome_failed
     ActionOutcome.SKIPPED -> R.string.notification_detail_outcome_skipped
     ActionOutcome.SUPPRESSED -> R.string.notification_detail_outcome_suppressed

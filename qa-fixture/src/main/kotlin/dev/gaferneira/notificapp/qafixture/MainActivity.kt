@@ -27,8 +27,9 @@ import java.util.Random
 
 /**
  * QA fixture screen. Intent extras (all optional Strings) let tests drive it without typing:
- * `marker` (overrides the field), `action` (`post_bank` | `post_chat` | `post_grouped` | `post_reply` | `post_buttons` | `post_template` | `post_custom` | `clear`),
+ * `marker` (overrides the field), `action` (`post_bank` | `post_chat` | `post_grouped` | `post_reply` | `post_buttons` | `post_template` | `post_custom` | `post_open` | `clear`),
  * for `post_custom`: `title` and `text` (posted as given, plus the post-time stamp),
+ * for `post_open`: `title`, `text`, and `delay_ms` (non-negative milliseconds; defaults to zero),
  * for `post_template`: `template` (an asset file name without `.json`, e.g. `bank-payment-tracker`; see [QaTemplates],
  * the list screen has one button per template),
  * and for `post_bank`: `amount`, `currency`, `merchant`, `variant` (`control` posts a non-bank
@@ -50,7 +51,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
-        notifier = QaNotifier(this)
+        notifier = QaNotifier(applicationContext)
         notifier.ensureChannel()
         markerInput = findViewById(R.id.marker_input)
         statusText = findViewById(R.id.status_text)
@@ -147,10 +148,17 @@ class MainActivity : Activity() {
                     text = intent.getStringExtra(EXTRA_TEXT).orEmpty(),
                     marker = runMarker,
                 )
+            ACTION_POST_OPEN ->
+                notifier.scheduleOpen(
+                    title = intent.getStringExtra(EXTRA_TITLE).orEmpty(),
+                    text = intent.getStringExtra(EXTRA_TEXT).orEmpty(),
+                    marker = runMarker,
+                    delay = intent.getStringExtra(EXTRA_DELAY_MS) ?: "0",
+                )
             ACTION_CLEAR -> notifier.clear(runMarker)
             else -> return
         }
-        val success = result.startsWith("Posted ") || result.startsWith("Cleared ")
+        val success = result.startsWith("Posted ") || result.startsWith("Cleared ") || result.startsWith("Scheduled ")
         Log.i("QaFixture", "Command $action ($runMarker) success=$success")
         show(result)
     }
@@ -285,6 +293,8 @@ class MainActivity : Activity() {
         const val ACTION_POST_BUTTONS = "post_buttons"
         const val ACTION_POST_TEMPLATE = "post_template"
         const val ACTION_POST_CUSTOM = "post_custom"
+        const val EXTRA_DELAY_MS = "delay_ms"
+        const val ACTION_POST_OPEN = "post_open"
         const val ACTION_CLEAR = "clear"
         const val VARIANT_CONTROL = "control"
         private const val REQUEST_POST_NOTIFICATIONS = 1

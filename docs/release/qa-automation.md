@@ -35,6 +35,7 @@ ANDROID_SERIAL=emulator-5554 scripts/qa-e2e.sh DismissWithEvidenceE2ETest     # 
 ANDROID_SERIAL=emulator-5554 scripts/qa-e2e.sh --repeat 3 AlarmStartStopE2ETest  # a new or changed check
 ANDROID_SERIAL=emulator-5554 scripts/qa-e2e.sh --repeat 3 QuickActionsE2ETest
 ANDROID_SERIAL=emulator-5554 scripts/qa-e2e.sh --repeat 3 SendBroadcastE2ETest
+ANDROID_SERIAL=emulator-5554 scripts/qa-e2e.sh --repeat 3 OpenNotificationE2ETest
 ```
 
 Each run starts from the home screen with the shade closed and saves its instrument output, logcat and failure screenshots/UI dumps under `build/e2e/<timestamp>/run-<n>/`. A run counts as failed when a test fails **or** its cleanup failed, since a leftover `QA E2E` rule or notification leaks into the next run. Run a new or changed check three times in a row before calling it stable; one pass proves little for UI Automator flows.
@@ -85,6 +86,15 @@ Fixtures must be deterministic: no `System.currentTimeMillis()` or other wall-cl
 9. **Quick actions (`QuickActionsE2ETest`).** Import and activate a fixture-scoped rule, then post a synthetic code. Verify that the companion shows the source app and original title, with only the localized Copy and Share buttons. The Dial button is omitted because its template yields no digits. Verify that rule-driven Dismiss keeps the companion and that clearing the original from the fixture removes it. Tap Copy in the shade and read back the extracted code with Notificapp in the foreground.
 
 10. **Send to another app (`SendBroadcastE2ETest`).** Create a Custom broadcast rule through the editor, search for the QA fixture as its explicit destination, and verify that it receives the default title, text, app and package extras. Check that the **Forwarding active** notification appears while the rule is enabled and clears after the rule is deleted.
+
+11. **Open the notification (`OpenNotificationE2ETest`).** Import a fixture-scoped rule, go Home or lock the phone, and only then have the fixture post from the background.
+
+    - With overlay access allowed, press Home and verify that `Opened <marker>` appears without a tap.
+    - With overlay access denied, verify that the target stays closed until you tap the **Tap to open Notificapp QA Fixture** row in the shade.
+    - With overlay access allowed and **Do nothing** selected, post while locked with a temporary PIN. Verify that the target stays closed and that the notification detail records **Skipped** after unlocking.
+    - With overlay access allowed and **Ask me to unlock** selected, verify that the PIN prompt appears automatically and that entering the PIN opens the target.
+
+    The class skips devices with an existing secure lock. Cleanup clears the temporary PIN, wakes and dismisses keyguard, resets the overlay app-op to its default, and cancels any remaining open-notification alerts.
 
 Settings navigation (hub, Data & storage, About, licenses, theme sheet) is no longer an end-to-end check: it needs no second app or system UI, so it is covered by the Compose UI tests (`SettingsScreenContentTest` and siblings) and the Settings hub screenshot test (`ShotSettingsHubFitsPixel7`, proving the About row fits without scrolling). The rule check is folded into check 2 because both share the same setup.
 

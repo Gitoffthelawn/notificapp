@@ -12,7 +12,7 @@ action=$2
 shift 2
 
 case "$action" in
-  post_bank|post_chat|post_grouped|post_reply|post_buttons|post_template|post_custom|clear) ;;
+  post_bank|post_chat|post_grouped|post_reply|post_buttons|post_template|post_custom|post_open|clear) ;;
   *) echo "Unknown fixture action: $action" >&2; exit 2 ;;
 esac
 

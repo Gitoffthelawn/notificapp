@@ -23,6 +23,7 @@ This folder contains the Architecture Decision Records (ADRs) for Notificapp. An
 | [015](015-database-evolution-policy.md) | Database Evolution Policy | Version 1 baseline, additive changes after release, no REPLACE, tolerant decoding |
 | [016](016-user-regex-engine-re2.md) | User-Written Regex Runs on RE2/J | User patterns run on RE2/J so they cannot hang the listener |
 | [017](017-design-system-package.md) | Design System Package and Icon-Derived Brand Theme | `core/designsystem` holds tokens and domain-free components; palette from the app icon, no dynamic color |
+| [018](018-open-notification-mechanism.md) | Open the Notification with a Focused Activity or a One-Tap Alert | Uses the original notification tap target through the route available on the phone |
 
 ## Statuses
 

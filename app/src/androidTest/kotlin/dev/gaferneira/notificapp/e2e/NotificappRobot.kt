@@ -6,13 +6,18 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.annotation.StringRes
+import androidx.core.content.FileProvider
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
+import dev.gaferneira.notificapp.MainActivity
 import dev.gaferneira.notificapp.R
+import dev.gaferneira.notificapp.core.rulesharing.RuleFile
+import dev.gaferneira.notificapp.core.rulesharing.RuleJsonCodec
 import org.junit.AssumptionViolatedException
 import java.util.regex.Pattern
+import dev.gaferneira.notificapp.domain.model.Rule as NotificationRule
 
 /** Drives Notificapp's real UI (via accessibility text resolved from string resources) for the E2E flows. */
 internal class NotificappRobot(
@@ -21,6 +26,48 @@ internal class NotificappRobot(
     private val ui: E2eUi,
 ) {
     private var openedTestEditor = false
+
+    /** Seeds the action configuration through the app’s rule-file import. */
+    fun importAndActivate(rule: NotificationRule) {
+        val context = ui.targetContext
+        val directory = context.cacheDir.resolve("rule-exports").apply { mkdirs() }
+        val file = directory.resolve(RuleFile.fileName(rule.name))
+        try {
+            file.writeText(RuleJsonCodec.encode(rule))
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+            context.startActivity(
+                Intent(Intent.ACTION_VIEW).setClass(context, MainActivity::class.java)
+                    .setDataAndType(uri, RuleFile.MIME_TYPE)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION),
+            )
+            ui.require(ui.text(R.string.rules_import_title, rule.name), "the rule import confirmation")
+            ui.click(ui.text(R.string.rules_import_confirm), "Import rule")
+            ui.clickUntil(
+                target = { ui.scrollTo(By.text(rule.name), "the imported rule") },
+                expected = ui.text(R.string.rule_details_go_live),
+                description = "the imported rule's details",
+            )
+            activateImportedRule()
+        } finally {
+            file.delete()
+        }
+    }
+
+    private fun activateImportedRule() {
+        val goLive = ui.text(R.string.rule_details_go_live)
+        val dialog = ui.text(R.string.rule_details_go_live_dialog_title)
+        ui.clickUntil(
+            target = { ui.require(goLive, "Go live on rule details") },
+            expected = dialog,
+            description = "the Go live confirmation",
+        )
+        // The first tap can be swallowed while the dialog is still animating in.
+        ui.clickUntil(
+            target = { ui.bottomMost(goLive, "Go live in the confirmation dialog") },
+            expected = ui.text(R.string.rule_details_status_active),
+            description = "the live rule status",
+        )
+    }
 
     /**
      * Resumes the current task and returns to the main tabs. A pre-existing editor is left open so
@@ -499,7 +546,7 @@ internal class NotificappRobot(
             device.waitForIdle()
             removed++
         }
-        ui.find(ui.text(R.string.status_all), FILTER_CHIP_TIMEOUT_MS)?.let { all -> ui.retryOnStale { all.click() } }
+        ui.retryOnStale { ui.find(ui.text(R.string.status_all), FILTER_CHIP_TIMEOUT_MS)?.click() }
         device.waitForIdle()
     }
 

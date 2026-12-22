@@ -1,10 +1,13 @@
 package dev.gaferneira.notificapp.e2e
 
+import android.app.KeyguardManager
 import android.app.Notification
 import android.app.NotificationManager
 import android.util.Log
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
+import dev.gaferneira.notificapp.core.notification.action.opennotification.OPEN_NOTIFICATION_CHANNEL
+import org.junit.Assume.assumeFalse
 import org.junit.AssumptionViolatedException
 import org.junit.rules.TestRule
 import org.junit.runner.Description
@@ -18,17 +21,19 @@ import java.io.File
  * rule active, see [NotificappRobot.requireNoOtherActiveRules]), and on failure saves a screenshot and UI hierarchy dump under
  * `<externalFilesDir>/e2e-failures/` (path logged under tag [QaFixture.TAG]). Cleanup runs again afterwards.
  */
-internal class E2eRule : TestRule {
+internal class E2eRule(private val requiresNoSecureLock: Boolean = false) : TestRule {
 
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     val device: UiDevice = UiDevice.getInstance(instrumentation)
     val targetContext = instrumentation.targetContext
+    val keyguard: KeyguardManager = checkNotNull(targetContext.getSystemService(KeyguardManager::class.java))
     val ui = E2eUi(device, targetContext)
     val fixture = QaFixture(instrumentation, device, ui)
     val app = NotificappRobot(instrumentation, device, ui)
 
     override fun apply(base: Statement, description: Description): Statement = object : Statement() {
         override fun evaluate() {
+            if (requiresNoSecureLock) assumeFalse("The device already has a secure lock", keyguard.isDeviceSecure)
             fixture.assumeInstalled()
             fixture.provision()
             try {
@@ -65,21 +70,24 @@ internal class E2eRule : TestRule {
     }
 
     private fun resetState() {
-        deleteTestRules()
-        val purged = app.deleteTestNotifications()
-        if (purged > 0) Log.i(QaFixture.TAG, "Removed $purged QA fixture notification(s) with their rule history and extracted data")
-        fixture.clearNotifications()
-        clearTestCompanions()
+        try {
+            deleteTestRules()
+            val purged = app.deleteTestNotifications()
+            if (purged > 0) Log.i(QaFixture.TAG, "Removed $purged QA fixture notification(s) with their rule history and extracted data")
+            fixture.clearNotifications()
+        } finally {
+            clearTestActionNotifications()
+        }
         device.pressHome()
     }
 
-    /** A companion kept after rule dismissal has no source alert for the fixture to cancel. */
-    private fun clearTestCompanions() {
+    /** Cancels action notifications that may outlive their fixture source. */
+    private fun clearTestActionNotifications() {
         val manager = checkNotNull(targetContext.getSystemService(NotificationManager::class.java))
         manager.activeNotifications.filter {
             val title = it.notification.extras.getCharSequence(Notification.EXTRA_TITLE)
-            it.notification.channelId == "quick_actions" &&
-                COMPANION_TITLE.matches(title ?: "")
+            it.notification.channelId == OPEN_NOTIFICATION_CHANNEL ||
+                (it.notification.channelId == "quick_actions" && COMPANION_TITLE.matches(title ?: ""))
         }.forEach { manager.cancel(it.tag, it.id) }
     }
 

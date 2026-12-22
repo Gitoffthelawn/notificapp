@@ -24,6 +24,7 @@ import dev.gaferneira.notificapp.domain.model.BackupManifest
 import dev.gaferneira.notificapp.domain.model.BackupProtection
 import dev.gaferneira.notificapp.domain.model.BackupSection
 import dev.gaferneira.notificapp.domain.model.BroadcastPreset
+import dev.gaferneira.notificapp.domain.model.LockedBehavior
 import dev.gaferneira.notificapp.domain.model.QUICK_ACTION_TEXT_KEY
 import dev.gaferneira.notificapp.domain.model.QuickActionButton
 import dev.gaferneira.notificapp.domain.model.QuickActionKind
@@ -130,6 +131,20 @@ class BackupRepositoryImplTest {
     fun `backup restores broadcast target package and ordered extras`() = runBlocking<Unit> {
         seed()
         val action = RuleAction.createSendBroadcast("broadcast", BroadcastPreset.NTFY.defaults(), isEnabled = false)
+        val dao = database.backupDao()
+        dao.insertRuleActions(listOf(RuleActionMapper.toEntity(action, RULE.id, position = 1)))
+        val file = backup(includeHistory = false)
+        wipeAndSeedSomethingElse()
+
+        repository.restoreBackup(ByteArrayInputStream(file), PASSWORD, restoreHistory = false).getOrThrow()
+
+        RuleActionMapper.toDomainList(dao.ruleActions()).single { it.id == action.id } shouldBe action
+    }
+
+    @Test
+    fun `backup restores open notification lock behavior and enabled state`() = runBlocking<Unit> {
+        seed()
+        val action = RuleAction.createOpenNotification("open", LockedBehavior.SKIP, isEnabled = false)
         val dao = database.backupDao()
         dao.insertRuleActions(listOf(RuleActionMapper.toEntity(action, RULE.id, position = 1)))
         val file = backup(includeHistory = false)

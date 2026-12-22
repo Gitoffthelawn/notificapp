@@ -17,6 +17,7 @@ val ActionType.isOutbound: Boolean
         ActionType.COPY_TO_CLIPBOARD,
         ActionType.TAP_NOTIFICATION_ACTION,
         ActionType.QUICK_ACTIONS,
+        ActionType.OPEN_NOTIFICATION,
         -> false
     }
 

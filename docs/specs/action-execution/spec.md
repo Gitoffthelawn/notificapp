@@ -335,6 +335,21 @@ For an enabled `TAP_NOTIFICATION_ACTION` (BETA), the system SHALL look up the li
 - **WHEN** sending the pending intent throws
 - **THEN** the system records `FAILED`, with coroutine cancellation rethrown
 
+### Requirement: Open the notification
+
+`OPEN_NOTIFICATION` (BETA) SHALL capture the live notification's original body-tap target before terminal actions run. A missing target, departed source, or disconnected listener SHALL yield `SKIPPED`. From API 31 onward a non-activity target SHALL be sent immediately. Below API 31 the executor SHALL treat the target as an activity.
+
+#### Scenario: An activity target is available
+
+- **GIVEN** the phone is locked and the action's `locked_behavior` is `"skip"`
+- **THEN** the action SHALL return `SKIPPED`, also when the screen is off with a secure lock set, because Android may still be locking
+- **OTHERWISE** Android versions below API 29 or devices with Display over other apps granted SHALL use the direct activity
+- **OTHERWISE** the action SHALL post a one-tap prompt if Notificapp's notification permission, app notification settings, and Open notifications channel allow it, and SHALL return `SKIPPED` if blocked
+
+With `"skip"`, the direct activity SHALL check the lock again and close without asking to unlock if the phone locked in the meantime. The direct activity SHALL use the latest incoming target, send it at most once, and expire it after 60 seconds. While unlocked it SHALL stay transparent and wait for window focus before sending. While locked it SHALL provide Unlock and Not now, request keyguard dismissal after focus, and retry once after a quick cancellation. If a keyguard that is not device-locked (for example swipe-only) is still showing when no automatic attempt remains, it SHALL also provide Unlock and Not now instead of staying transparent. The prompt SHALL use the source's original tap target, expire after 60 seconds, and redact the source title in its public lock-screen version. The companion removal policy SHALL cancel it for user and source-app removals and retain it across rule-driven Dismiss and Snooze.
+
+A successful send, direct handoff, or prompt post SHALL record `SUCCESS`. A dispatch exception SHALL record `FAILED`, and coroutine cancellation SHALL propagate. Keyguard cancellation after a direct handoff is logged without changing the recorded outcome.
+
 ### Requirement: Quick actions companion notification
 
 An enabled `QUICK_ACTIONS` action SHALL post a companion for the matched source notification before any terminal action. The companion SHALL use the source app name and nonblank title, the original body or the resolved body template, and up to three configured buttons in order. Templates SHALL resolve with the same built-in and extracted-field tokens as Read aloud. The action SHALL omit buttons whose required values do not resolve or whose target has no available handler. It SHALL record `SKIPPED` when no button remains or there is no source notification key, and `FAILED` when posting is blocked by notification permissions or channel settings.

@@ -1,0 +1,33 @@
+{
+    "format": "notificapp-rules",
+    "schemaVersion": 1,
+    "webhooks": [],
+    "rules": [
+        {
+            "id": "open-rule",
+            "name": "Open the notification",
+            "description": null,
+            "category": null,
+            "isActive": true,
+            "isDryRun": false,
+            "deleteRawContentAfterExtraction": false,
+            "targetApps": null,
+            "isIncludeMode": true,
+            "conditionLogic": "ALL",
+            "conditions": [],
+            "actions": [
+                {
+                    "id": "open",
+                    "type": "open_notification",
+                    "isEnabled": true,
+                    "config": {
+                        "locked_behavior": "skip"
+                    },
+                    "fields": []
+                }
+            ],
+            "createdAt": 0,
+            "updatedAt": 0
+        }
+    ]
+}

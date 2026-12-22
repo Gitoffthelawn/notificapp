@@ -8,6 +8,11 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.RemoteInput
 import androidx.core.content.ContextCompat
@@ -162,6 +167,28 @@ class QaNotifier(
         return "Posted custom notification: ${title.trim()} | $content"
     }
 
+    fun scheduleOpen(title: String, text: String, marker: String, delay: String): String {
+        val delayMs = delay.toLongOrNull()?.takeIf { it >= 0 } ?: return "Invalid delay_ms: $delay"
+        if (!hasPermission()) return NOT_POSTED
+        val now = SystemClock.uptimeMillis()
+        val accepted = openHandler.postAtTime(
+            {
+                val posted = post(title, "$text $marker${stamp()}", subText = marker) { id ->
+                    // Distinct data per marker: extras are ignored when Android looks for an existing task to resume.
+                    val intent = Intent(context, OpenedActivity::class.java)
+                        .setData(Uri.fromParts("qa-open", marker, null))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        .putExtra(MainActivity.EXTRA_MARKER, marker)
+                    setContentIntent(PendingIntent.getActivity(context, id, intent, PendingIntent.FLAG_IMMUTABLE))
+                }
+                Log.i("QaFixture", "Open notification ($marker) posted=$posted")
+            },
+            openPostToken,
+            now + delayMs.coerceAtMost(Long.MAX_VALUE - now),
+        )
+        return if (accepted) "Scheduled open notification ($marker)" else "Could not schedule open notification"
+    }
+
     /** What [postBank] (with default values) will post, for the button label. */
     fun bankPreview(): String = "QA Bank: Card purchase of $DEFAULT_CURRENCY $DEFAULT_AMOUNT at $DEFAULT_MERCHANT. Ref <marker>$PREVIEW_STAMP"
 
@@ -175,6 +202,7 @@ class QaNotifier(
     fun templatePreview(sample: QaTemplates.Sample): String = "${sample.title}: ${sample.text.replace("{code}", "<6-digit code>")}$PREVIEW_STAMP"
 
     fun clear(marker: String): String {
+        openHandler.removeCallbacksAndMessages(openPostToken)
         manager.cancelAll()
         return "Cleared all test alerts ($marker)"
     }
@@ -255,6 +283,8 @@ class QaNotifier(
         PackageManager.PERMISSION_GRANTED
 
     companion object {
+        private val openHandler = Handler(Looper.getMainLooper())
+        private val openPostToken = Any()
         const val NOT_POSTED = "Not posted: POST_NOTIFICATIONS not granted"
         const val CUSTOM_EMPTY = "Not posted: enter a title or text"
         const val CHANNEL_ID = "qa_fixture_alerts"

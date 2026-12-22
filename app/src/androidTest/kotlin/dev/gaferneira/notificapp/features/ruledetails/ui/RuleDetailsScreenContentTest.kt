@@ -24,6 +24,7 @@ import dev.gaferneira.notificapp.core.ui.mapping.ui
 import dev.gaferneira.notificapp.domain.model.ActionType
 import dev.gaferneira.notificapp.domain.model.AppInfo
 import dev.gaferneira.notificapp.domain.model.ConditionCombinator
+import dev.gaferneira.notificapp.domain.model.LockedBehavior
 import dev.gaferneira.notificapp.domain.model.MatchingCondition
 import dev.gaferneira.notificapp.domain.model.MatchingOperator
 import dev.gaferneira.notificapp.domain.model.RuleAction
@@ -501,6 +502,28 @@ class RuleDetailsScreenContentTest {
         composeRule.onNodeWithText(str(R.string.rule_details_notification_picker_error)).assertIsDisplayed()
         composeRule.onNodeWithText(str(R.string.rule_details_retry)).clickAndExpect(UiEvent.OnTestAgainstNotificationClicked)
     }
+
+    // endregion
+
+    // region open the notification
+
+    @Test
+    fun openNotificationChipSaysWhatTheActionDoes() {
+        setContent(UiState(rule = openNotificationRule(), isLoading = false))
+
+        composeRule.onNodeWithText(str(R.string.action_type_open_notification_label), useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun goLiveDialogSaysWhatOpenNotificationDoes() {
+        composeRule.setContent { NotificappTheme { GoLiveDialogContent(rule = openNotificationRule()) } }
+
+        composeRule.onNodeWithText(str(R.string.action_type_open_notification_label), useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    private fun openNotificationRule() = rule().copy(
+        actions = persistentListOf(RuleAction.createOpenNotification("open", LockedBehavior.SKIP)),
+    )
 
     // endregion
 }

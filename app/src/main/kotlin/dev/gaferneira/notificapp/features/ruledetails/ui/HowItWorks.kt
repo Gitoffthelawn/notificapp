@@ -41,6 +41,7 @@ import dev.gaferneira.notificapp.core.designsystem.theme.tokens
 import dev.gaferneira.notificapp.core.ui.mapping.ui
 import dev.gaferneira.notificapp.core.ui.text.configuredActionText
 import dev.gaferneira.notificapp.core.ui.text.displayText
+import dev.gaferneira.notificapp.core.ui.text.standaloneActionText
 import dev.gaferneira.notificapp.domain.model.ActionType
 import dev.gaferneira.notificapp.domain.model.ConditionCombinator
 import dev.gaferneira.notificapp.domain.model.Rule
@@ -169,7 +170,7 @@ private fun DoBody(actions: List<RuleAction>) {
     ) {
         actions.forEach { action ->
             val ui = action.type.ui()
-            val label = action.configuredActionText() ?: stringResource(ui.labelRes)
+            val label = action.standaloneActionText()
             val color = if (action.isEnabled) tokens.colorScheme.onSurfaceVariant else tokens.colors.textMuted
             ScopeChip(
                 text = if (action.isEnabled) {

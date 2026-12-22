@@ -1,7 +1,9 @@
 package dev.gaferneira.notificapp.e2e
 
 import android.content.Context
+import android.os.Build
 import androidx.annotation.StringRes
+import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.StaleObjectException
@@ -28,7 +30,20 @@ internal class E2eUi(val device: UiDevice, val targetContext: Context) {
         return Pattern.compile("${Pattern.quote(prefix)}\\d+${Pattern.quote(suffix)}")
     }
 
-    fun find(selector: BySelector, timeoutMs: Long = DEFAULT_TIMEOUT_MS): UiObject2? = device.wait(Until.findObject(selector), timeoutMs)
+    fun find(selector: BySelector, timeoutMs: Long = DEFAULT_TIMEOUT_MS): UiObject2? = device.wait(Until.findObject(selector), timeoutMs) ?: run {
+        dropCachedNodes()
+        device.findObject(selector)
+    }
+
+    /**
+     * The accessibility client can keep serving nodes of a screen that already changed: visible controls are then
+     * never found, or are found stale on every retry. Clearing its cache makes the next lookup read the real screen.
+     */
+    private fun dropCachedNodes() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            InstrumentationRegistry.getInstrumentation().uiAutomation.clearCache()
+        }
+    }
 
     fun require(selector: BySelector, description: String, timeoutMs: Long = DEFAULT_TIMEOUT_MS): UiObject2 = find(selector, timeoutMs)
         ?: throw AssertionError("Timed out after ${timeoutMs}ms waiting for $description")
@@ -39,6 +54,7 @@ internal class E2eUi(val device: UiDevice, val targetContext: Context) {
             try {
                 return block()
             } catch (_: StaleObjectException) {
+                dropCachedNodes()
                 device.waitForIdle()
             }
         }
@@ -54,6 +70,7 @@ internal class E2eUi(val device: UiDevice, val targetContext: Context) {
                 require(selector, description, timeoutMs).click()
                 return
             } catch (_: StaleObjectException) {
+                dropCachedNodes()
                 device.waitForIdle()
             }
         }
@@ -65,8 +82,14 @@ internal class E2eUi(val device: UiDevice, val targetContext: Context) {
      * [MAX_CLICK_ATTEMPTS] clicks (a click can be swallowed by a scroll that is still settling or by focus changes).
      */
     fun clickUntil(target: () -> UiObject2, expected: BySelector, description: String) {
-        repeat(MAX_CLICK_ATTEMPTS) {
-            retryOnStale { target().click() } // re-looks the node up if the screen redrew between find and click
+        repeat(MAX_CLICK_ATTEMPTS) { attempt ->
+            try {
+                retryOnStale { target().click() } // re-looks the node up if the screen redrew between find and click
+            } catch (e: AssertionError) {
+                // A slow earlier click can still land, which takes the target off the screen.
+                if (attempt > 0 && device.hasObject(expected)) return
+                throw e
+            }
             if (device.wait(Until.hasObject(expected), CLICK_RESULT_TIMEOUT_MS)) return
         }
         throw AssertionError("Clicking did not produce $description after $MAX_CLICK_ATTEMPTS attempts")
@@ -83,7 +106,9 @@ internal class E2eUi(val device: UiDevice, val targetContext: Context) {
     }
 
     fun waitGone(selector: BySelector, description: String, timeoutMs: Long = DEFAULT_TIMEOUT_MS) {
-        if (!device.wait(Until.gone(selector), timeoutMs)) {
+        if (device.wait(Until.gone(selector), timeoutMs)) return
+        dropCachedNodes()
+        if (device.hasObject(selector)) {
             throw AssertionError("Timed out after ${timeoutMs}ms waiting for $description to disappear")
         }
     }
@@ -93,6 +118,8 @@ internal class E2eUi(val device: UiDevice, val targetContext: Context) {
         val deadline = System.nanoTime() + timeoutMs * NANOS_PER_MS
         while (!condition()) {
             if (System.nanoTime() > deadline) {
+                dropCachedNodes()
+                if (condition()) return
                 throw AssertionError("Timed out after ${timeoutMs}ms waiting for $description")
             }
             device.waitForIdle(POLL_INTERVAL_MS)

@@ -5,6 +5,8 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.gaferneira.notificapp.R
 import dev.gaferneira.notificapp.core.di.Dispatcher
 import dev.gaferneira.notificapp.core.di.DispatcherType
+import dev.gaferneira.notificapp.core.notification.action.opennotification.OpenNotificationCapability
+import dev.gaferneira.notificapp.core.notification.action.opennotification.availability
 import dev.gaferneira.notificapp.core.rulesharing.PendingRuleExport
 import dev.gaferneira.notificapp.core.rulesharing.RuleExport
 import dev.gaferneira.notificapp.core.rulesharing.RuleExportAction
@@ -65,6 +67,7 @@ class RuleDetailsViewModel @Inject constructor(
     private val outboundAuthorization: OutboundAuthorization,
     private val navigationHandler: NavigationHandler,
     @Dispatcher(DispatcherType.IO) private val ioDispatcher: CoroutineDispatcher,
+    private val openNotificationCapability: OpenNotificationCapability,
 ) : MviViewModel<UiState, UiEvent, UiEffect>(UiState()) {
 
     private var ruleId: String? = null
@@ -97,6 +100,7 @@ class RuleDetailsViewModel @Inject constructor(
 
     override fun onEvent(event: UiEvent) {
         when (event) {
+            UiEvent.OnResume -> refreshHealth()
             UiEvent.OnBackClicked -> exit()
             UiEvent.OnEditClicked -> onEditClicked()
             UiEvent.OnSaveToFileClicked,
@@ -230,6 +234,7 @@ class RuleDetailsViewModel @Inject constructor(
                         matchesLast30Days = matches30d,
                         hasRecentScopeNotifications = hasRecent,
                         now = now,
+                        openNotificationAvailability = openNotificationCapability.availability(),
                     ),
                 )
             }

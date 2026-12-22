@@ -102,6 +102,7 @@ object NotificationDetailContract {
         /** One entry per action type that really ran, merged across executions. */
         val actions: List<ActionResultChip> = emptyList(),
         val savedData: List<SavedField> = emptyList(),
+        val openNotificationRequested: Boolean = false,
     )
 
     /** An action type with its merged outcome (failure wins over success over suppressed over skipped). */

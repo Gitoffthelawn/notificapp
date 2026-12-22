@@ -1,6 +1,8 @@
 package dev.gaferneira.notificapp.features.ruledetails.domain
 
 import dev.gaferneira.notificapp.core.extraction.UserRegex
+import dev.gaferneira.notificapp.core.notification.action.opennotification.OpenNotificationAvailability
+import dev.gaferneira.notificapp.domain.model.ActionType
 import dev.gaferneira.notificapp.domain.model.MatchingOperator
 import dev.gaferneira.notificapp.domain.model.Rule
 import dev.gaferneira.notificapp.domain.model.RuleCondition
@@ -35,6 +37,11 @@ sealed interface RuleHealthIssue {
         override val action = RuleHealthAction.EDIT_RULE
     }
 
+    /** The enabled action can neither open an activity directly nor post its alert. */
+    data object CannotOpenNotifications : RuleHealthIssue {
+        override val action = RuleHealthAction.EDIT_RULE
+    }
+
     /** Active for a while, no matches in 30 days although notifications from its apps were captured. */
     data object Idle : RuleHealthIssue {
         override val action = RuleHealthAction.TEST_AGAINST_NOTIFICATION
@@ -51,6 +58,8 @@ data class RuleHealthInput(
     /** Whether a notification from the rule's scope apps was stored in the last 30 days. */
     val hasRecentScopeNotifications: Boolean = false,
     val now: Long,
+    /** Null until the phone's availability has been read. */
+    val openNotificationAvailability: OpenNotificationAvailability? = null,
 )
 
 /** Pure, I/O-free rule health checks shown as attention rows on Rule details. */
@@ -64,6 +73,7 @@ object RuleHealthChecker {
         unmonitoredApps(input),
         RuleHealthIssue.InvalidPattern.takeIf { hasInvalidPattern(input.rule) },
         RuleHealthIssue.EmptyAnchors.takeIf { hasEmptyAnchors(input.rule) },
+        RuleHealthIssue.CannotOpenNotifications.takeIf { cannotOpenNotifications(input) },
         RuleHealthIssue.Idle.takeIf { isIdle(input) },
     )
 
@@ -72,6 +82,10 @@ object RuleHealthChecker {
         !rule.isDryRun &&
         matchesLast30Days == 0 &&
         now - rule.createdAt > TimeUnit.DAYS.toMillis(IDLE_MIN_AGE_DAYS)
+
+    private fun cannotOpenNotifications(input: RuleHealthInput): Boolean = input.openNotificationAvailability == OpenNotificationAvailability.BLOCKED &&
+        input.rule.isActive &&
+        input.rule.actions.any { it.isEnabled && it.type == ActionType.OPEN_NOTIFICATION }
 
     private fun isIdle(input: RuleHealthInput) = input.hasRecentScopeNotifications &&
         isIdleCandidate(input.rule, input.matchesLast30Days, input.now)

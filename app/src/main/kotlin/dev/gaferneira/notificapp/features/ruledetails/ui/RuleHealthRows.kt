@@ -126,6 +126,7 @@ internal fun RuleHealthIssue.text(): String = when (this) {
     )
     RuleHealthIssue.InvalidPattern -> stringResource(R.string.rule_details_health_invalid_pattern)
     RuleHealthIssue.EmptyAnchors -> stringResource(R.string.rule_details_health_empty_anchors)
+    RuleHealthIssue.CannotOpenNotifications -> stringResource(R.string.rule_details_health_cannot_open_notifications)
     RuleHealthIssue.Idle -> stringResource(R.string.rule_details_health_idle)
 }
 

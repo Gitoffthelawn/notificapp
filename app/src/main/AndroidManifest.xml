@@ -13,6 +13,9 @@
     <!-- Post alarm and Quick actions notifications (Android 13+ runtime) -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- Optional access for Open the notification to start its focused activity from the background. -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+
     <!-- Raise the full-screen, call-style alarm UI over the lock screen (restricted on Android 14+) -->
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
 
@@ -228,6 +231,16 @@
             android:showWhenLocked="true"
             android:turnScreenOn="true"
             android:theme="@style/Theme.Notificapp" />
+
+        <activity
+            android:name=".features.opennotification.ui.OpenNotificationActivity"
+            android:exported="false"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:launchMode="singleTask"
+            android:theme="@style/Theme.Notificapp.OpenNotification" />
 
         <!-- Exposes cache/rule-exports/ as content:// URIs for sharing exported rule JSON via
              the share sheet, without granting broader file access. -->

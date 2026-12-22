@@ -5,6 +5,7 @@ import dev.gaferneira.notificapp.core.extraction.ConditionsTrace
 import dev.gaferneira.notificapp.core.extraction.FieldTrace
 import dev.gaferneira.notificapp.domain.model.ActionOutcome
 import dev.gaferneira.notificapp.domain.model.ActionType
+import dev.gaferneira.notificapp.domain.model.LockedBehavior
 import dev.gaferneira.notificapp.domain.model.QuickActionButton
 import dev.gaferneira.notificapp.domain.model.RuleSummary
 import dev.gaferneira.notificapp.domain.model.TapActionTarget
@@ -137,6 +138,7 @@ data class ActionLine(
     val reason: String? = null,
     val tapTarget: TapActionTarget? = null,
     val quickActionButtons: List<QuickActionButton> = emptyList(),
+    val lockedBehavior: LockedBehavior? = null,
 )
 
 /** Why a trace could not be built (ADR 006). */

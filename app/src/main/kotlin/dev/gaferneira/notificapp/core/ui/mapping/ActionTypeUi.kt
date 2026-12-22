@@ -2,6 +2,7 @@ package dev.gaferneira.notificapp.core.ui.mapping
 
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.automirrored.filled.Reply
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Alarm
@@ -43,6 +44,7 @@ fun ActionType.ui(): ActionTypeUi = when (this) {
     ActionType.READ_ALOUD -> actionTypeUi(R.string.action_type_read_aloud_label, R.string.action_type_read_aloud_description, Icons.Default.RecordVoiceOver)
     ActionType.SEND_REPLY -> actionTypeUi(R.string.action_type_send_reply_label, R.string.action_type_send_reply_description, Icons.AutoMirrored.Filled.Reply)
     ActionType.TAP_NOTIFICATION_ACTION -> actionTypeUi(R.string.action_type_tap_notification_action_label, R.string.action_type_tap_notification_action_description, Icons.Default.TouchApp)
+    ActionType.OPEN_NOTIFICATION -> actionTypeUi(R.string.action_type_open_notification_label, R.string.action_type_open_notification_description, Icons.AutoMirrored.Filled.OpenInNew)
     ActionType.QUICK_ACTIONS -> actionTypeUi(R.string.action_type_quick_actions_label, R.string.action_type_quick_actions_description, Icons.Default.Bolt)
     ActionType.COPY_TO_CLIPBOARD -> actionTypeUi(R.string.action_type_copy_to_clipboard_label, R.string.action_type_copy_to_clipboard_description, Icons.Default.ContentCopy)
 }
@@ -64,6 +66,7 @@ fun ActionType.group(): ActionTypeGroup = when (this) {
     ActionType.DISMISS_NOTIFICATION,
     ActionType.SNOOZE_NOTIFICATION,
     ActionType.TAP_NOTIFICATION_ACTION,
+    ActionType.OPEN_NOTIFICATION,
     ActionType.SEND_REPLY,
     -> ActionTypeGroup.HANDLE_NOTIFICATION
 
@@ -84,6 +87,7 @@ fun actionTypeSections(): List<Pair<ActionTypeGroup, List<ActionType>>> = listOf
     ActionType.DISMISS_NOTIFICATION,
     ActionType.SNOOZE_NOTIFICATION,
     ActionType.TAP_NOTIFICATION_ACTION,
+    ActionType.OPEN_NOTIFICATION,
     ActionType.SEND_REPLY,
     ActionType.CREATE_ALARM,
     ActionType.FLASH_ALERT,

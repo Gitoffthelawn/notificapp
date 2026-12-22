@@ -9,6 +9,7 @@ import dev.gaferneira.notificapp.domain.model.BroadcastPreset
 import dev.gaferneira.notificapp.domain.model.ButtonSemanticType
 import dev.gaferneira.notificapp.domain.model.ConditionCombinator
 import dev.gaferneira.notificapp.domain.model.ExtractionSource
+import dev.gaferneira.notificapp.domain.model.LockedBehavior
 import dev.gaferneira.notificapp.domain.model.MatchingCondition
 import dev.gaferneira.notificapp.domain.model.MatchingOperator
 import dev.gaferneira.notificapp.domain.model.QUICK_ACTION_TEXT_KEY
@@ -26,6 +27,7 @@ import dev.gaferneira.notificapp.domain.model.WEBHOOK_SELECTED_FIELDS_KEY
 import dev.gaferneira.notificapp.domain.model.WEBHOOK_TEMPLATE_KEY
 import dev.gaferneira.notificapp.domain.model.defaults
 import dev.gaferneira.notificapp.domain.model.getBroadcastConfig
+import dev.gaferneira.notificapp.domain.model.getLockedBehavior
 import dev.gaferneira.notificapp.domain.model.getQuickActionButtons
 import dev.gaferneira.notificapp.domain.model.getTapActionTarget
 import dev.gaferneira.notificapp.domain.model.saveDataFields
@@ -488,6 +490,20 @@ class RuleJsonCodecTest {
         encoded.trim() shouldBe golden.trim()
         decoded.rule.actions shouldBe actions
         decoded.rule.actions.map { it.getBroadcastConfig() } shouldBe listOf(ntfy, automation)
+        decoded.skippedActions shouldBe emptyList()
+    }
+
+    @Test
+    fun `open notification round-trips against its golden export`() {
+        val action = RuleAction.createOpenNotification("open", LockedBehavior.SKIP)
+        val openRule = createTestRule(id = "open-rule", name = "Open the notification", actions = listOf(action))
+        val golden = checkNotNull(javaClass.getResource("/rule-export-open-notification.json")).readText()
+
+        RuleJsonCodec.encode(openRule).trim() shouldBe golden.trim()
+
+        val decoded = RuleJsonCodec.decode(golden).getOrThrow().single()
+        decoded.rule.actions shouldBe listOf(action)
+        decoded.rule.actions.single().getLockedBehavior() shouldBe LockedBehavior.SKIP
         decoded.skippedActions shouldBe emptyList()
     }
 

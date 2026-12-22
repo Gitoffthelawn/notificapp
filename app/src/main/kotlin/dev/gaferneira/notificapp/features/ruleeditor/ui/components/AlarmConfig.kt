@@ -564,28 +564,41 @@ internal fun FullScreenIntentPermissionHint(modifier: Modifier = Modifier) {
 }
 
 /**
- * A labeled switch row used for the alarm's on/off options (full-screen).
+ * A labeled switch row for action sheets. The whole row handles the toggle.
  */
 @Composable
 internal fun AlarmToggleRow(
+    modifier: Modifier = Modifier,
     label: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier,
+    supportingText: String? = null,
+    contentModifier: Modifier = Modifier,
 ) {
+    val tokens = NotificappTheme.tokens
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = NotificappTheme.tokens.sizes.minTouchTarget)
-            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
-        horizontalArrangement = Arrangement.SpaceBetween,
+            .heightIn(min = tokens.sizes.minTouchTarget)
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
+            .then(contentModifier),
+        horizontalArrangement = Arrangement.spacedBy(tokens.spacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = NotificappTheme.tokens.colors.textPrimary,
-        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyMedium,
+                color = tokens.colors.textPrimary,
+            )
+            if (supportingText != null) {
+                Text(
+                    text = supportingText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = tokens.colors.textSecondary,
+                )
+            }
+        }
         Switch(
             checked = checked,
             onCheckedChange = null,

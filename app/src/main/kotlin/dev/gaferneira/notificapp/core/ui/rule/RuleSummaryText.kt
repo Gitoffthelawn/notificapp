@@ -10,6 +10,7 @@ import androidx.compose.ui.text.TextStyle
 import dev.gaferneira.notificapp.R
 import dev.gaferneira.notificapp.core.ui.mapping.ui
 import dev.gaferneira.notificapp.core.ui.text.displayText
+import dev.gaferneira.notificapp.core.ui.text.openNotificationActionText
 import dev.gaferneira.notificapp.core.ui.text.quickActionsSummaryText
 import dev.gaferneira.notificapp.core.ui.text.summaryText
 import dev.gaferneira.notificapp.domain.model.RuleSummary
@@ -59,7 +60,7 @@ private fun RuleSummary.sentence(): String {
 
 @Composable
 private fun RuleSummary.Action.text(): String {
-    val actionText = tapTarget?.summaryText() ?: quickActionButtons.quickActionsSummaryText() ?: stringResource(type.ui().labelRes)
+    val actionText = tapTarget?.summaryText() ?: quickActionButtons.quickActionsSummaryText() ?: lockedBehavior?.openNotificationActionText() ?: stringResource(type.ui().labelRes)
     val label = actionText.replaceFirstChar(Char::lowercase)
     return if (isEnabled) label else stringResource(R.string.rule_summary_action_disabled, label)
 }

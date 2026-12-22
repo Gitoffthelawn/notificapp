@@ -322,7 +322,7 @@ private fun releaseUriPermissionQuietly(context: Context, uri: String) {
  * otherwise they race the still-open system dialog.
  */
 @Composable
-private fun rememberNotificationPermissionRequest(): suspend () -> Unit {
+internal fun rememberNotificationPermissionRequest(): suspend () -> Unit {
     val context = LocalContext.current
     var pendingResult by remember { mutableStateOf<CancellableContinuation<Unit>?>(null) }
     val launcher = rememberLauncherForActivityResult(

@@ -214,6 +214,30 @@ class NotificationDetailScreenContentTest {
         chip(str(R.string.notification_detail_action_with_outcome, dismiss, str(R.string.notification_detail_outcome_success))).assertIsDisplayed()
     }
 
+    @Test
+    fun successfulOpenRequestsExplainTheOutcomeOnce() {
+        val actions = listOf(ActionType.OPEN_NOTIFICATION to ActionOutcome.SUCCESS)
+        setContent(loaded(listOf(details("r1", actions = actions), details("r2", actions = actions))))
+
+        chip(
+            str(
+                R.string.notification_detail_action_with_outcome,
+                str(R.string.action_type_open_notification_label),
+                str(R.string.open_notification_outcome_requested),
+            ),
+        ).assertIsDisplayed()
+        composeRule.onAllNodesWithText(str(R.string.open_notification_history_note)).assertCountEquals(1)
+        composeRule.onNodeWithText(str(R.string.open_notification_history_note)).assertIsDisplayed()
+    }
+
+    @Test
+    fun skippedOpenDoesNotShowTheRequestExplanation() {
+        val actions = listOf(ActionType.OPEN_NOTIFICATION to ActionOutcome.SKIPPED)
+        setContent(loaded(listOf(details("r1", actions = actions))))
+
+        composeRule.onNodeWithText(str(R.string.open_notification_history_note)).assertDoesNotExist()
+    }
+
     // endregion
 
     // region data saved

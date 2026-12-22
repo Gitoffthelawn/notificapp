@@ -29,6 +29,19 @@ class OutcomeSummaryMapperTest {
     )
 
     @Test
+    fun `a successful open request is recorded even if another attempt failed`() {
+        val summary = summarizeOutcome(
+            listOf(
+                details("A", actions = listOf(ActionType.OPEN_NOTIFICATION to ActionOutcome.SUCCESS)),
+                details("B", actions = listOf(ActionType.OPEN_NOTIFICATION to ActionOutcome.FAILED)),
+            ),
+        )
+
+        summary.openNotificationRequested shouldBe true
+        summary.actions shouldBe listOf(ActionResultChip(ActionType.OPEN_NOTIFICATION, ActionOutcome.FAILED))
+    }
+
+    @Test
     fun `no executions is an empty summary`() {
         summarizeOutcome(emptyList()).let {
             it.handledCount shouldBe 0

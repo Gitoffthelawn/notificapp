@@ -18,6 +18,7 @@ import dev.gaferneira.notificapp.domain.model.Rule
 import dev.gaferneira.notificapp.domain.model.RuleExecution
 import dev.gaferneira.notificapp.domain.model.RuleSummary
 import dev.gaferneira.notificapp.domain.model.appScope
+import dev.gaferneira.notificapp.domain.model.getLockedBehavior
 import dev.gaferneira.notificapp.domain.model.getQuickActionButtons
 import dev.gaferneira.notificapp.domain.model.getTapActionTarget
 import dev.gaferneira.notificapp.domain.repository.NotificationRepository
@@ -231,6 +232,7 @@ class TraceRuleUseCase @Inject constructor(
                     outcome = null,
                     tapTarget = it.getTapActionTarget(),
                     quickActionButtons = if (it.type == ActionType.QUICK_ACTIONS) it.getQuickActionButtons() else emptyList(),
+                    lockedBehavior = if (it.type == ActionType.OPEN_NOTIFICATION) it.getLockedBehavior() else null,
                 )
             }
             val outcome = when {

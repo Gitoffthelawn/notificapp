@@ -36,6 +36,14 @@ import dev.gaferneira.notificapp.core.notification.action.alarm.AlarmPlayer
 import dev.gaferneira.notificapp.core.notification.action.alarm.AlarmUiIntentFactory
 import dev.gaferneira.notificapp.core.notification.action.alarm.AndroidAlarmController
 import dev.gaferneira.notificapp.core.notification.action.alarm.AndroidAlarmPlayer
+import dev.gaferneira.notificapp.core.notification.action.opennotification.AndroidOpenNotificationCapability
+import dev.gaferneira.notificapp.core.notification.action.opennotification.AndroidOpenNotificationPlatform
+import dev.gaferneira.notificapp.core.notification.action.opennotification.AndroidOpenNotificationPromptNotifier
+import dev.gaferneira.notificapp.core.notification.action.opennotification.OpenNotificationActionExecutor
+import dev.gaferneira.notificapp.core.notification.action.opennotification.OpenNotificationCapability
+import dev.gaferneira.notificapp.core.notification.action.opennotification.OpenNotificationDirectLauncher
+import dev.gaferneira.notificapp.core.notification.action.opennotification.OpenNotificationPlatform
+import dev.gaferneira.notificapp.core.notification.action.opennotification.OpenNotificationPromptNotifier
 import dev.gaferneira.notificapp.core.notification.action.quickactions.AndroidCompanionNotifier
 import dev.gaferneira.notificapp.core.notification.action.quickactions.AndroidQuickActionHandlerResolver
 import dev.gaferneira.notificapp.core.notification.action.quickactions.CompanionNotifier
@@ -44,6 +52,7 @@ import dev.gaferneira.notificapp.domain.action.ActionExecutor
 import dev.gaferneira.notificapp.domain.action.WebhookRetryScheduler
 import dev.gaferneira.notificapp.domain.model.ActionType
 import dev.gaferneira.notificapp.features.alarm.AlarmUiIntentFactoryImpl
+import dev.gaferneira.notificapp.features.opennotification.OpenNotificationDirectLauncherImpl
 import javax.inject.Singleton
 
 /**
@@ -201,6 +210,23 @@ internal abstract class ActionModule {
     @IntoMap
     @ActionTypeKey(ActionType.TAP_NOTIFICATION_ACTION)
     abstract fun bindTapNotificationAction(impl: TapNotificationActionExecutor): ActionExecutor
+
+    @Binds
+    @IntoMap
+    @ActionTypeKey(ActionType.OPEN_NOTIFICATION)
+    abstract fun bindOpenNotification(impl: OpenNotificationActionExecutor): ActionExecutor
+
+    @Binds
+    abstract fun bindOpenNotificationCapability(impl: AndroidOpenNotificationCapability): OpenNotificationCapability
+
+    @Binds
+    abstract fun bindOpenNotificationPlatform(impl: AndroidOpenNotificationPlatform): OpenNotificationPlatform
+
+    @Binds
+    abstract fun bindOpenNotificationDirectLauncher(impl: OpenNotificationDirectLauncherImpl): OpenNotificationDirectLauncher
+
+    @Binds
+    abstract fun bindOpenNotificationPromptNotifier(impl: AndroidOpenNotificationPromptNotifier): OpenNotificationPromptNotifier
 
     /** Binds the executor for [ActionType.QUICK_ACTIONS]. */
     @Binds

@@ -1,11 +1,13 @@
 package dev.gaferneira.notificapp.features.ruledetails.domain
 
+import dev.gaferneira.notificapp.core.notification.action.opennotification.OpenNotificationAvailability
 import dev.gaferneira.notificapp.domain.model.ActionType
 import dev.gaferneira.notificapp.domain.model.AppInfo
 import dev.gaferneira.notificapp.domain.model.ConditionCombinator
 import dev.gaferneira.notificapp.domain.model.MatchingCondition
 import dev.gaferneira.notificapp.domain.model.MatchingOperator
 import dev.gaferneira.notificapp.domain.model.Rule
+import dev.gaferneira.notificapp.domain.model.RuleAction
 import dev.gaferneira.notificapp.domain.model.RuleCondition
 import dev.gaferneira.notificapp.domain.model.RuleField
 import dev.gaferneira.notificapp.testutil.createTestAction
@@ -29,6 +31,8 @@ class RuleHealthCheckerTest {
         matches30d: Int? = null,
         recent: Boolean = false,
     ) = RuleHealthChecker.check(RuleHealthInput(rule, monitored, paused, matches30d, recent, now))
+
+    private fun checkOpenNotification(rule: Rule, availability: OpenNotificationAvailability?) = RuleHealthChecker.check(RuleHealthInput(rule = rule, now = now, openNotificationAvailability = availability))
 
     private fun regexCondition(pattern: String) = RuleCondition.ContentMatchCondition(
         id = "c",
@@ -139,6 +143,49 @@ class RuleHealthCheckerTest {
     }
 
     @Test
+    fun `open notification is flagged after configuration issues and before idle`() {
+        val field = createTestField(method = RuleField.ExtractionMethod.TextBetweenAnchors("", "end"))
+        val rule = createTestRule(
+            conditions = listOf(regexCondition("[")),
+            actions = listOf(saveData(field), RuleAction.createOpenNotification("open")),
+        )
+
+        RuleHealthChecker.check(
+            RuleHealthInput(
+                rule = rule,
+                matchesLast30Days = 0,
+                hasRecentScopeNotifications = true,
+                now = now,
+                openNotificationAvailability = OpenNotificationAvailability.BLOCKED,
+            ),
+        ) shouldBe listOf(
+            RuleHealthIssue.InvalidPattern,
+            RuleHealthIssue.EmptyAnchors,
+            RuleHealthIssue.CannotOpenNotifications,
+            RuleHealthIssue.Idle,
+        )
+    }
+
+    @Test
+    fun `open notification is healthy with automatic access or an alert and skipped if unknown`() {
+        val rule = createTestRule(actions = listOf(RuleAction.createOpenNotification("open")))
+
+        checkOpenNotification(rule, OpenNotificationAvailability.AUTOMATIC) shouldBe emptyList()
+        checkOpenNotification(rule, OpenNotificationAvailability.ALERT) shouldBe emptyList()
+        checkOpenNotification(rule, null) shouldBe emptyList()
+    }
+
+    @Test
+    fun `blocked availability does not flag inactive rules or disabled or absent open actions`() {
+        val inactive = createTestRule(isActive = false, actions = listOf(RuleAction.createOpenNotification("open")))
+        val disabled = createTestRule(actions = listOf(RuleAction.createOpenNotification("open", isEnabled = false)))
+
+        checkOpenNotification(inactive, OpenNotificationAvailability.BLOCKED) shouldBe emptyList()
+        checkOpenNotification(disabled, OpenNotificationAvailability.BLOCKED) shouldBe emptyList()
+        checkOpenNotification(oldRule, OpenNotificationAvailability.BLOCKED) shouldBe emptyList()
+    }
+
+    @Test
     fun `an old active rule with no matches but captured notifications is idle`() {
         check(matches30d = 0, recent = true) shouldBe listOf(RuleHealthIssue.Idle)
     }
@@ -174,6 +221,7 @@ class RuleHealthCheckerTest {
         RuleHealthIssue.UnmonitoredApps(listOf("A")).action shouldBe RuleHealthAction.OPEN_APP_SELECTION
         RuleHealthIssue.InvalidPattern.action shouldBe RuleHealthAction.EDIT_RULE
         RuleHealthIssue.EmptyAnchors.action shouldBe RuleHealthAction.EDIT_RULE
+        RuleHealthIssue.CannotOpenNotifications.action shouldBe RuleHealthAction.EDIT_RULE
         RuleHealthIssue.Idle.action shouldBe RuleHealthAction.TEST_AGAINST_NOTIFICATION
     }
 }

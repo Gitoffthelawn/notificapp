@@ -1,6 +1,7 @@
 package dev.gaferneira.notificapp.features.notificationdetail.viewmodel
 
 import dev.gaferneira.notificapp.domain.model.ActionOutcome
+import dev.gaferneira.notificapp.domain.model.ActionType
 import dev.gaferneira.notificapp.features.notificationdetail.contract.NotificationDetailContract.ActionResultChip
 import dev.gaferneira.notificapp.features.notificationdetail.contract.NotificationDetailContract.ExecutionWithDetails
 import dev.gaferneira.notificapp.features.notificationdetail.contract.NotificationDetailContract.OutcomeSummary
@@ -16,8 +17,8 @@ private val outcomePriority = listOf(ActionOutcome.FAILED, ActionOutcome.SUCCESS
  */
 internal fun summarizeOutcome(executions: List<ExecutionWithDetails>): OutcomeSummary {
     val real = executions.filterNot { it.execution.wasDryRun }
-    val chips = real
-        .flatMap { it.triggeredActions }
+    val actions = real.flatMap { it.triggeredActions }
+    val chips = actions
         .filter { it.outcome != null }
         .groupBy { it.type }
         .map { (type, actions) ->
@@ -29,6 +30,7 @@ internal fun summarizeOutcome(executions: List<ExecutionWithDetails>): OutcomeSu
         dryRunCount = executions.size - real.size,
         actions = chips,
         savedData = mergeSavedData(executions),
+        openNotificationRequested = actions.any { it.type == ActionType.OPEN_NOTIFICATION && it.outcome == ActionOutcome.SUCCESS },
     )
 }
 

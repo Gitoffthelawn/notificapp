@@ -68,6 +68,9 @@ object RuleDetailsContract {
     sealed class UiEvent {
         data class DeviceCredentialResult(val granted: Boolean) : UiEvent()
 
+        /** The screen resumed - permissions behind the health checks may have changed elsewhere */
+        data object OnResume : UiEvent()
+
         /** User clicked the back button */
         data object OnBackClicked : UiEvent()
 

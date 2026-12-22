@@ -10,6 +10,7 @@ import dev.gaferneira.notificapp.domain.model.ActionOutcome
 import dev.gaferneira.notificapp.domain.model.ActionType
 import dev.gaferneira.notificapp.domain.model.AlarmBackgroundType
 import dev.gaferneira.notificapp.domain.model.ConditionCombinator
+import dev.gaferneira.notificapp.domain.model.LockedBehavior
 import dev.gaferneira.notificapp.domain.model.MatchingCondition
 import dev.gaferneira.notificapp.domain.model.MatchingOperator
 import dev.gaferneira.notificapp.domain.model.RuleCondition
@@ -29,6 +30,7 @@ import dev.gaferneira.notificapp.domain.model.getAlarmVibrationPattern
 import dev.gaferneira.notificapp.domain.model.getFlashCooldownSeconds
 import dev.gaferneira.notificapp.domain.model.getFlashCount
 import dev.gaferneira.notificapp.domain.model.getFlashDurationMs
+import dev.gaferneira.notificapp.domain.model.getLockedBehavior
 import dev.gaferneira.notificapp.domain.model.getReadAloudTemplate
 import dev.gaferneira.notificapp.domain.model.getSendReplyTemplate
 import dev.gaferneira.notificapp.domain.model.getSnoozeMode
@@ -210,6 +212,15 @@ class FrozenStoragePayloadTest {
     }
 
     @Test
+    fun `open notification lock behavior storage defaults to ask`() {
+        val type = ActionType.OPEN_NOTIFICATION
+        action(type, """{"locked_behavior":"skip"}""").getLockedBehavior() shouldBe LockedBehavior.SKIP
+        action(type, """{"locked_behavior":"ask"}""").getLockedBehavior() shouldBe LockedBehavior.ASK
+        action(type, """{"locked_behavior":"future"}""").getLockedBehavior() shouldBe LockedBehavior.ASK
+        action(type, "{}").getLockedBehavior() shouldBe LockedBehavior.ASK
+    }
+
+    @Test
     fun `webhook action config keys`() {
         action(ActionType.SEND_WEBHOOK, """{"webhook_id":"wh-1","webhook_payload_mode":"fields","webhook_selected_fields":"title,content,field.f-amount"}""").let {
             it.getWebhookId() shouldBe "wh-1"
@@ -299,6 +310,7 @@ class FrozenStoragePayloadTest {
             "TAP_NOTIFICATION_ACTION",
             "QUICK_ACTIONS",
             "SEND_BROADCAST",
+            "OPEN_NOTIFICATION",
         )
         ActionOutcome.entries.map { it.name } shouldContainExactly listOf("SUCCESS", "FAILED", "SKIPPED", "SUPPRESSED")
     }

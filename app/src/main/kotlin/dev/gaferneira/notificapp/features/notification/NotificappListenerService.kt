@@ -28,6 +28,7 @@ import dev.gaferneira.notificapp.core.notification.action.SystemNotificationCont
 import dev.gaferneira.notificapp.core.notification.action.SystemNotificationControllerHolder
 import dev.gaferneira.notificapp.core.notification.action.TapResult
 import dev.gaferneira.notificapp.core.notification.action.alarm.AlarmController
+import dev.gaferneira.notificapp.core.notification.action.opennotification.OpenNotificationPromptNotifier
 import dev.gaferneira.notificapp.core.notification.action.quickactions.AndroidOriginalContentIntent
 import dev.gaferneira.notificapp.core.notification.action.quickactions.CompanionNotifier
 import dev.gaferneira.notificapp.core.notification.action.quickactions.CompanionRemovalPolicy
@@ -78,6 +79,9 @@ class NotificappListenerService :
 
     @Inject
     lateinit var companionNotifier: CompanionNotifier
+
+    @Inject
+    lateinit var openNotificationPromptNotifier: OpenNotificationPromptNotifier
 
     @Inject
     lateinit var networkRetryDebouncer: NetworkRetryDebouncer
@@ -297,7 +301,10 @@ class NotificappListenerService :
         val sbnKey = sbn.key
         Timber.d("Notification removed: ${sbn.packageName}_$sbnKey (reason=$reason)")
 
-        if (CompanionRemovalPolicy.shouldCancel(reason)) companionNotifier.cancel(sbnKey)
+        if (CompanionRemovalPolicy.shouldCancel(reason)) {
+            companionNotifier.cancel(sbnKey)
+            openNotificationPromptNotifier.cancel(sbnKey)
+        }
         if (reason != REASON_SNOOZED) {
             // Start clearing now so a subsequent same-key post cannot overtake the removal.
             serviceScope.launch(start = CoroutineStart.UNDISPATCHED) {
