@@ -179,6 +179,9 @@ class RuleTemplateGoldenSamplesTest {
             Sample("send-to-home-assistant.json", "sensor event", "Garage", "The garage door is open", none),
             // forward-to-another-device
             Sample("forward-to-another-device.json", "any notification", "Delivery update", "Your package has shipped", none),
+            // hold-until-5pm (later notifications are not held until the next day)
+            Sample("hold-until-5pm.json", "before 5 PM", "Weekend deals", "New offers for you", none),
+            Sample("hold-until-5pm.json", "after 5 PM", "Weekend deals", "New offers for you", null, THURSDAY_NIGHT),
             // throttle-chatty-group
             Sample("throttle-chatty-group.json", "sample group name", "Group name", "Mia: who's bringing snacks?", none),
             Sample("throttle-chatty-group.json", "other chat", "Family", "Mia: who's bringing snacks?", null),

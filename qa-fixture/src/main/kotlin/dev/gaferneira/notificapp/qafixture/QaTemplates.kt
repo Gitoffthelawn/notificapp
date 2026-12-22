@@ -30,6 +30,7 @@ object QaTemplates {
         Sample("delivery-updates", "Delivery update", "Tracking number: 1Z999AA10{code}", Kind.ACT),
         Sample("device-alert-sound-vibration", "Battery", "Your device is fully charged", Kind.ALERT),
         Sample("flash-verification-codes", "Acme", "Your verification code is {code}", Kind.ALERT),
+        Sample("hold-until-5pm", "Weekend deals", "New offers for you", Kind.QUIET),
         Sample("large-purchase-alert", "Card alert", "Purchase of \$250.00 at Electro Store", Kind.ALERT),
         Sample("mute-promotions", "Weekend offer", "Get 40% off everything today only", Kind.QUIET),
         Sample("package-delivery-tracker", "Order 1Z999AA10123456784", "Your package was delivered to the front door", Kind.TRACK),

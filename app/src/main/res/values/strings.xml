@@ -1361,7 +1361,9 @@
     <string name="template_batch_news_description">Holds back news notifications and delivers them together every 2 hours, from 8:00 to 22:00. Pick your news apps in the next step.</string>
     <string name="template_copy_codes_name">Copy verification codes</string>
     <string name="template_copy_codes_description">Copies the one-time code from verification notifications to the clipboard and dismisses the notification, so you can paste it straight away. Each code is also saved to this rule\'s data; delete the rule\'s data if you don\'t want to keep them.</string>
-    <string name="template_throttle_chat_name">Throttle a chatty chat</string>
+    <string name="template_hold_until_5pm_name">Hold until 5 PM</string>
+    <string name="template_hold_until_5pm_description">Holds back notifications that can wait and delivers them together at 5 PM. After 5 PM they arrive as usual. Pick your non-urgent apps in the next step.</string>
+    <string name="template_throttle_chat_name">Cooldown for a noisy group chat</string>
     <string name="template_throttle_chat_description">Lets one notification through, then drops the rest for 2 minutes, so a busy group chat does not buzz you constantly. Replace the sample text with the group or sender name in the condition.</string>
     <string name="template_device_alert_name">Device alert with sound and vibration</string>
     <string name="template_device_alert_description">Plays the alarm sound and vibrates when a notification says your device is fully charged. Pick the app that sends it, or edit the text to match another alert.</string>

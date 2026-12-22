@@ -1185,7 +1185,9 @@
     <string name="template_batch_news_description">Retiene las notificaciones de noticias y las entrega juntas cada 2 horas, de 8:00 a 22:00. Elige tus apps de noticias en el siguiente paso.</string>
     <string name="template_copy_codes_name">Copiar códigos de verificación</string>
     <string name="template_copy_codes_description">Copia al portapapeles el código de un solo uso de las notificaciones de verificación y descarta la notificación, para que puedas pegarlo de inmediato. Cada código también se guarda en los datos de esta regla; borra los datos de la regla si no quieres conservarlos.</string>
-    <string name="template_throttle_chat_name">Limitar un chat muy activo</string>
+    <string name="template_hold_until_5pm_name">Retener hasta las 17:00</string>
+    <string name="template_hold_until_5pm_description">Retiene las notificaciones que pueden esperar y las entrega juntas a las 17:00. Después de esa hora llegan con normalidad. Elige tus apps no urgentes en el siguiente paso.</string>
+    <string name="template_throttle_chat_name">Pausa para un grupo muy activo</string>
     <string name="template_throttle_chat_description">Deja pasar una notificación y descarta el resto durante 2 minutos, para que un grupo muy activo no te interrumpa sin parar. Cambia el texto de ejemplo por el nombre del grupo o del remitente en la condición.</string>
     <string name="template_device_alert_name">Alerta del dispositivo con sonido y vibración</string>
     <string name="template_device_alert_description">Reproduce el sonido de alarma y vibra cuando una notificación dice que tu dispositivo está completamente cargado. Elige la app que la envía o edita el texto para otra alerta.</string>

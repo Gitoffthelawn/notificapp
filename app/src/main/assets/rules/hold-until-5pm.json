@@ -1,0 +1,26 @@
+{
+  "format": "notificapp-rules",
+  "schemaVersion": 1,
+  "webhooks": [],
+  "rules": [
+  {
+    "id": "template-hold-until-5pm",
+    "name": "Hold until 5 PM",
+    "description": "Holds back notifications that can wait and delivers them together at 5 PM. After 5 PM they arrive as usual. Pick your non-urgent apps in the next step.",
+    "category": "Noise control",
+    "isActive": true,
+    "isDryRun": false,
+    "targetApps": null,
+    "isIncludeMode": true,
+    "conditionLogic": "ALL",
+    "conditions": [
+      { "type": "time_range", "id": "cond-1", "start": "00:00", "end": "16:59" }
+    ],
+    "actions": [
+      { "id": "action-1", "type": "snooze_notification", "isEnabled": true, "config": { "snooze_mode": "SCHEDULED", "snooze_schedule_start_hour": "17", "snooze_schedule_start_minute": "0" }, "fields": [] }
+    ],
+    "createdAt": 0,
+    "updatedAt": 0
+  }
+  ]
+}

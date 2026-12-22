@@ -29,6 +29,11 @@ Tapping a card SHALL open the rule editor pre-populated and unsaved; "Create rul
 - **THEN** the editor opens with tracking-number extraction and a Quick actions action with Share followed by Copy
 - **AND** both buttons reference the extracted tracking number
 
+#### Scenario: Hold until 5 PM starter template
+- **WHEN** a notification from the rule's apps arrives before 17:00
+- **THEN** it is snoozed until 17:00 the same day
+- **AND** a notification that arrives at 17:00 or later is delivered normally instead of being held until the next day
+
 #### Scenario: Send to another app starter templates
 - **WHEN** the user opens Send to Tasker or MacroDroid, Push to my other devices with ntfy, or Send to Home Assistant from Alerts
 - **THEN** the rule starts in dry run with the corresponding broadcast preset and no source apps chosen

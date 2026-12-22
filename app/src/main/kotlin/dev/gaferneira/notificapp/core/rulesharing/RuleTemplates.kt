@@ -148,8 +148,17 @@ object RuleTemplates {
             categoryRes = R.string.template_category_noise,
         ),
         RuleTemplateInfo(
+            assetFileName = "hold-until-5pm.json",
+            name = "Hold until 5 PM",
+            description = "Holds back notifications that can wait and delivers them together at 5 PM.",
+            category = "Noise control",
+            nameRes = R.string.template_hold_until_5pm_name,
+            descriptionRes = R.string.template_hold_until_5pm_description,
+            categoryRes = R.string.template_category_noise,
+        ),
+        RuleTemplateInfo(
             assetFileName = "throttle-chatty-group.json",
-            name = "Throttle a chatty chat",
+            name = "Cooldown for a noisy group chat",
             description = "Lets one notification through, then drops the rest for 2 minutes. Set the group name in the condition.",
             category = "Noise control",
             nameRes = R.string.template_throttle_chat_name,

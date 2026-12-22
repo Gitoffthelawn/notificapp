@@ -5,7 +5,7 @@
   "rules": [
   {
     "id": "template-throttle-chatty-group",
-    "name": "Throttle a chatty chat",
+    "name": "Cooldown for a noisy group chat",
     "description": "Lets one notification through, then drops the rest for 2 minutes, so a busy group chat does not buzz you constantly. Pick the app and replace the sample text with the group or sender name in the condition.",
     "category": "Noise control",
     "isActive": true,
