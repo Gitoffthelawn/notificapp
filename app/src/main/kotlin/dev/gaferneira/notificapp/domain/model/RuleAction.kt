@@ -50,6 +50,23 @@ data class RuleAction(
             config = mapOf(LOCKED_BEHAVIOR_KEY to lockedBehavior.configValue),
         )
 
+        /** Open the launcher screen of [app]. */
+        fun createOpenApp(
+            id: String,
+            app: AppInfo,
+            lockedBehavior: LockedBehavior = LockedBehavior.ASK,
+            isEnabled: Boolean = true,
+        ): RuleAction = RuleAction(
+            id = id,
+            type = ActionType.OPEN_APP,
+            isEnabled = isEnabled,
+            config = mapOf(
+                OPEN_APP_PACKAGE_KEY to app.packageName,
+                OPEN_APP_LABEL_KEY to app.name,
+                LOCKED_BEHAVIOR_KEY to lockedBehavior.configValue,
+            ),
+        )
+
         /**
          * Create a `SAVE_DATA` ("Extract data") action carrying the given fields.
          */
@@ -382,6 +399,9 @@ enum class ActionType {
 
     @SerialName("open_notification")
     OPEN_NOTIFICATION,
+
+    @SerialName("open_app")
+    OPEN_APP,
 }
 
 /**
@@ -391,7 +411,11 @@ enum class ActionType {
  * the starter-template curation exemption (`RuleTemplatesTest`) - a beta action type never forces
  * a curated starter template just to satisfy "every action type is covered somewhere".
  */
-val BETA_ACTION_TYPES: Set<ActionType> = setOf(ActionType.SEND_REPLY, ActionType.TAP_NOTIFICATION_ACTION, ActionType.OPEN_NOTIFICATION)
+val BETA_ACTION_TYPES: Set<ActionType> = setOf(ActionType.SEND_REPLY, ActionType.TAP_NOTIFICATION_ACTION, ActionType.OPEN_NOTIFICATION, ActionType.OPEN_APP)
+
+/** True for the actions that open a screen, automatically or through a one-tap alert (ADR 018). */
+val ActionType.opensScreen: Boolean
+    get() = this == ActionType.OPEN_NOTIFICATION || this == ActionType.OPEN_APP
 
 /** True if this action type is marked BETA - see [BETA_ACTION_TYPES]. */
 val ActionType.isBeta: Boolean

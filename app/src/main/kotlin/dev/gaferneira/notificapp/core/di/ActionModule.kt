@@ -36,9 +36,12 @@ import dev.gaferneira.notificapp.core.notification.action.alarm.AlarmPlayer
 import dev.gaferneira.notificapp.core.notification.action.alarm.AlarmUiIntentFactory
 import dev.gaferneira.notificapp.core.notification.action.alarm.AndroidAlarmController
 import dev.gaferneira.notificapp.core.notification.action.alarm.AndroidAlarmPlayer
+import dev.gaferneira.notificapp.core.notification.action.opennotification.AndroidAppLaunchTargets
 import dev.gaferneira.notificapp.core.notification.action.opennotification.AndroidOpenNotificationCapability
 import dev.gaferneira.notificapp.core.notification.action.opennotification.AndroidOpenNotificationPlatform
 import dev.gaferneira.notificapp.core.notification.action.opennotification.AndroidOpenNotificationPromptNotifier
+import dev.gaferneira.notificapp.core.notification.action.opennotification.AppLaunchTargets
+import dev.gaferneira.notificapp.core.notification.action.opennotification.OpenAppActionExecutor
 import dev.gaferneira.notificapp.core.notification.action.opennotification.OpenNotificationActionExecutor
 import dev.gaferneira.notificapp.core.notification.action.opennotification.OpenNotificationCapability
 import dev.gaferneira.notificapp.core.notification.action.opennotification.OpenNotificationDirectLauncher
@@ -215,6 +218,15 @@ internal abstract class ActionModule {
     @IntoMap
     @ActionTypeKey(ActionType.OPEN_NOTIFICATION)
     abstract fun bindOpenNotification(impl: OpenNotificationActionExecutor): ActionExecutor
+
+    /** Binds the executor for [ActionType.OPEN_APP] (BETA). */
+    @Binds
+    @IntoMap
+    @ActionTypeKey(ActionType.OPEN_APP)
+    abstract fun bindOpenApp(impl: OpenAppActionExecutor): ActionExecutor
+
+    @Binds
+    abstract fun bindAppLaunchTargets(impl: AndroidAppLaunchTargets): AppLaunchTargets
 
     @Binds
     abstract fun bindOpenNotificationCapability(impl: AndroidOpenNotificationCapability): OpenNotificationCapability

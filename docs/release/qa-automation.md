@@ -97,6 +97,14 @@ Fixtures must be deterministic: no `System.currentTimeMillis()` or other wall-cl
 
     The class skips devices with an existing secure lock. Cleanup clears the temporary PIN, wakes and dismisses keyguard, resets the overlay app-op to its default, and cancels any remaining open-notification alerts.
 
+12. **Open an app (`OpenAppE2ETest`).** Have the fixture post from the background after pressing Home or locking the phone.
+
+    - With overlay access allowed, create the rule in the editor, choosing the QA fixture in the app picker. Verify that the fixture's launcher screen appears without a tap, and not the notification's target.
+    - With overlay access denied, verify that nothing opens until you tap the alert.
+    - With **Do nothing** selected, post while locked with a temporary PIN. Verify that nothing opens and that the notification detail records **Skipped**.
+
+    Same device requirements and cleanup as check 11.
+
 Settings navigation (hub, Data & storage, About, licenses, theme sheet) is no longer an end-to-end check: it needs no second app or system UI, so it is covered by the Compose UI tests (`SettingsScreenContentTest` and siblings) and the Settings hub screenshot test (`ShotSettingsHubFitsPixel7`, proving the About row fits without scrolling). The rule check is folded into check 2 because both share the same setup.
 
 ## Writing reliable checks

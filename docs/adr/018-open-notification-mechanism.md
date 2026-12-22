@@ -27,6 +27,10 @@ On API 29+ this requires Display over other apps (`SYSTEM_ALERT_WINDOW`). On API
 
 The alert's `contentIntent` is the notification's original `PendingIntent`. SystemUI handles the tap and unlock. If the app or the alert channel cannot post notifications, the action skips. On API 31+ a known broadcast or service tap target can be sent without launching an activity or posting an alert.
 
+### 3. Open an app uses the same two routes
+
+The Open an app action reuses this mechanism with a different target: an immutable activity `PendingIntent` for the chosen package's launch intent, resolved when the rule runs. Both actions share the planner, capability, lock options and alert channel. The app alert's tag includes the chosen package, so one notification can keep an alert per destination. A package that is missing or has no launcher activity skips. On the automatic route the newest request replaces the previous one, because both actions share one activity, so a rule with both open actions ends on a single screen. The alert route shows both.
+
 ## Consequences
 
 **Positive**

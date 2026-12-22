@@ -1,45 +1,24 @@
 package dev.gaferneira.notificapp.features.ruleeditor.ui
 
-import android.content.ActivityNotFoundException
-import android.content.Context
-import android.content.Intent
 import android.content.res.Configuration
-import android.net.Uri
 import android.os.Build
-import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Block
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.LockOpen
-import androidx.compose.material.icons.filled.NotificationsOff
-import androidx.compose.material.icons.filled.TouchApp
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.gaferneira.notificapp.R
-import dev.gaferneira.notificapp.core.designsystem.component.AdvisoryCard
-import dev.gaferneira.notificapp.core.designsystem.component.AdvisoryTone
 import dev.gaferneira.notificapp.core.designsystem.component.BetaBadge
 import dev.gaferneira.notificapp.core.designsystem.component.HowItWorksSection
 import dev.gaferneira.notificapp.core.designsystem.component.SheetAction
-import dev.gaferneira.notificapp.core.designsystem.component.SheetOptionRow
 import dev.gaferneira.notificapp.core.designsystem.component.SheetScaffold
 import dev.gaferneira.notificapp.core.designsystem.theme.NotificappTheme
 import dev.gaferneira.notificapp.core.notification.action.opennotification.OpenNotificationAvailability
@@ -47,16 +26,19 @@ import dev.gaferneira.notificapp.core.notification.action.opennotification.OpenN
 import dev.gaferneira.notificapp.core.notification.action.opennotification.OpenNotificationAvailability.AUTOMATIC
 import dev.gaferneira.notificapp.core.notification.action.opennotification.OpenNotificationAvailability.BLOCKED
 import dev.gaferneira.notificapp.core.ui.mvi.CollectOneOffEffects
-import dev.gaferneira.notificapp.domain.model.LockedBehavior
 import dev.gaferneira.notificapp.domain.model.RuleAction
 import dev.gaferneira.notificapp.features.ruleeditor.contract.OpenNotificationContract.UiEffect
 import dev.gaferneira.notificapp.features.ruleeditor.contract.OpenNotificationContract.UiEvent
 import dev.gaferneira.notificapp.features.ruleeditor.contract.OpenNotificationContract.UiState
 import dev.gaferneira.notificapp.features.ruleeditor.ui.components.ActionConfigSheet
-import dev.gaferneira.notificapp.features.ruleeditor.ui.components.AlarmToggleRow
 import dev.gaferneira.notificapp.features.ruleeditor.ui.components.confirmLabelFor
 import dev.gaferneira.notificapp.features.ruleeditor.viewmodel.OpenNotificationViewModel
-import timber.log.Timber
+
+private val openNotificationTexts = OpenTargetTexts(
+    automaticMessage = R.string.open_notification_automatic_message,
+    blockedTitle = R.string.open_notification_blocked_title,
+    askAutomatic = R.string.open_notification_ask_automatic,
+)
 
 /** Configures the lock behavior and explains the current permission state (rule-action-authoring spec). */
 @Composable
@@ -76,16 +58,12 @@ fun OpenNotificationBottomSheet(
     CollectOneOffEffects(viewModel.effect) { effect ->
         when (effect) {
             is UiEffect.Save -> onSave(effect.action)
-            UiEffect.OpenAutomaticSettings -> context.openSettings(
-                Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, context.packageSettingsUri()),
-            )
+            UiEffect.OpenAutomaticSettings -> context.openOverlaySettings()
             UiEffect.RequestNotificationPermission -> {
                 requestNotificationPermission()
                 viewModel.onEvent(UiEvent.NotificationPermissionReturned)
             }
-            UiEffect.OpenNotificationSettings -> context.openSettings(
-                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
-            )
+            UiEffect.OpenNotificationSettings -> context.openAppNotificationSettings()
         }
     }
 
@@ -117,113 +95,27 @@ internal fun OpenNotificationContent(
     val tokens = NotificappTheme.tokens
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(tokens.spacing.md)) {
         BetaBadge()
-        AvailabilityCard(availability = state.availability, onEvent = onEvent)
-        if (automaticPermissionApplies) {
-            val automatic = state.availability == AUTOMATIC
-            AlarmToggleRow(
-                modifier = Modifier.testTag(RuleEditorTestTags.OPEN_NOTIFICATION_AUTOMATIC_SWITCH),
-                label = stringResource(R.string.open_notification_automatic_switch),
-                supportingText = stringResource(
-                    if (automatic) R.string.open_notification_automatic_allowed else R.string.open_notification_automatic_permission,
-                ),
-                checked = automatic,
-                onCheckedChange = { onEvent(UiEvent.OpenAutomaticPermissionSettings) },
-                contentModifier = Modifier.padding(horizontal = tokens.spacing.md, vertical = tokens.spacing.xs),
-            )
-        }
-        Text(
-            text = stringResource(R.string.open_notification_locked_title),
-            style = MaterialTheme.typography.titleSmall,
-            modifier = Modifier.semantics { heading() },
+        OpenAvailabilityCard(
+            availability = state.availability,
+            texts = openNotificationTexts,
+            onEnableNotifications = { onEvent(UiEvent.EnableNotifications) },
         )
-        LockedBehaviorOptions(state = state, onSelect = { onEvent(UiEvent.SelectLockedBehavior(it)) })
+        if (automaticPermissionApplies) {
+            OpenAutomaticallyRow(availability = state.availability, onOpenSettings = { onEvent(UiEvent.OpenAutomaticPermissionSettings) })
+        }
+        LockedBehaviorTitle()
+        LockedBehaviorOptions(
+            selected = state.lockedBehavior,
+            availability = state.availability,
+            texts = openNotificationTexts,
+            onSelect = { onEvent(UiEvent.SelectLockedBehavior(it)) },
+        )
         HowItWorksSection(
             paragraphs = listOfNotNull(
                 if (state.availability != AUTOMATIC) stringResource(R.string.open_notification_help_tap) else null,
                 stringResource(R.string.open_notification_help_requested),
             ),
         )
-    }
-}
-
-@Composable
-private fun AvailabilityCard(
-    modifier: Modifier = Modifier,
-    availability: OpenNotificationAvailability,
-    onEvent: (UiEvent) -> Unit,
-) {
-    val cardModifier = modifier.testTag(RuleEditorTestTags.OPEN_NOTIFICATION_AVAILABILITY)
-    when (availability) {
-        AUTOMATIC -> AdvisoryCard(
-            modifier = cardModifier,
-            icon = Icons.Default.CheckCircle,
-            title = stringResource(R.string.open_notification_automatic_title),
-            message = stringResource(R.string.open_notification_automatic_message),
-            tone = AdvisoryTone.Info,
-        )
-        ALERT -> AdvisoryCard(
-            modifier = cardModifier,
-            icon = Icons.Default.TouchApp,
-            title = stringResource(R.string.open_notification_alert_title),
-            message = stringResource(R.string.open_notification_alert_message),
-            tone = AdvisoryTone.Info,
-        )
-        BLOCKED -> AdvisoryCard(
-            modifier = cardModifier,
-            icon = Icons.Default.NotificationsOff,
-            title = stringResource(R.string.open_notification_blocked_title),
-            message = stringResource(R.string.open_notification_blocked_message),
-            tone = AdvisoryTone.Warning,
-            actionLabel = stringResource(R.string.open_notification_enable_alerts),
-            onAction = { onEvent(UiEvent.EnableNotifications) },
-            actionModifier = Modifier.testTag(RuleEditorTestTags.OPEN_NOTIFICATION_ENABLE_NOTIFICATIONS),
-        )
-    }
-}
-
-@Composable
-private fun LockedBehaviorOptions(
-    modifier: Modifier = Modifier,
-    state: UiState,
-    onSelect: (LockedBehavior) -> Unit,
-) {
-    Column(modifier = modifier.selectableGroup()) {
-        SheetOptionRow(
-            modifier = Modifier.testTag(RuleEditorTestTags.OPEN_NOTIFICATION_ASK),
-            icon = Icons.Default.LockOpen,
-            title = stringResource(R.string.open_notification_locked_ask),
-            supportingText = null,
-            selected = state.lockedBehavior == LockedBehavior.ASK,
-            onClick = { onSelect(LockedBehavior.ASK) },
-            supportingContent = {
-                Text(
-                    text = stringResource(
-                        if (state.availability == AUTOMATIC) R.string.open_notification_ask_automatic else R.string.open_notification_ask_alert,
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = NotificappTheme.tokens.colors.textSecondary,
-                )
-            },
-        )
-        SheetOptionRow(
-            modifier = Modifier.testTag(RuleEditorTestTags.OPEN_NOTIFICATION_SKIP),
-            icon = Icons.Default.Block,
-            title = stringResource(R.string.open_notification_locked_skip),
-            supportingText = stringResource(R.string.open_notification_skip_message),
-            selected = state.lockedBehavior == LockedBehavior.SKIP,
-            onClick = { onSelect(LockedBehavior.SKIP) },
-        )
-    }
-}
-
-private fun Context.packageSettingsUri(): Uri = Uri.fromParts("package", packageName, null)
-
-private fun Context.openSettings(intent: Intent) {
-    try {
-        startActivity(intent)
-    } catch (_: ActivityNotFoundException) {
-        runCatching { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageSettingsUri())) }
-            .onFailure { Timber.w(it, "Could not open app details settings") }
     }
 }
 

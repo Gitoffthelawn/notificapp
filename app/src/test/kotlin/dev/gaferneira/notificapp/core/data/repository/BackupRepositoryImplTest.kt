@@ -19,6 +19,7 @@ import dev.gaferneira.notificapp.core.data.local.entity.SelectedAppEntity
 import dev.gaferneira.notificapp.core.data.local.entity.WebhookEntity
 import dev.gaferneira.notificapp.core.data.local.mapper.RuleActionMapper
 import dev.gaferneira.notificapp.core.data.preferences.UserPreferencesLocalDataSource
+import dev.gaferneira.notificapp.domain.model.AppInfo
 import dev.gaferneira.notificapp.domain.model.BackupEnvelope
 import dev.gaferneira.notificapp.domain.model.BackupManifest
 import dev.gaferneira.notificapp.domain.model.BackupProtection
@@ -145,6 +146,20 @@ class BackupRepositoryImplTest {
     fun `backup restores open notification lock behavior and enabled state`() = runBlocking<Unit> {
         seed()
         val action = RuleAction.createOpenNotification("open", LockedBehavior.SKIP, isEnabled = false)
+        val dao = database.backupDao()
+        dao.insertRuleActions(listOf(RuleActionMapper.toEntity(action, RULE.id, position = 1)))
+        val file = backup(includeHistory = false)
+        wipeAndSeedSomethingElse()
+
+        repository.restoreBackup(ByteArrayInputStream(file), PASSWORD, restoreHistory = false).getOrThrow()
+
+        RuleActionMapper.toDomainList(dao.ruleActions()).single { it.id == action.id } shouldBe action
+    }
+
+    @Test
+    fun `backup restores the app an Open an app action opens`() = runBlocking<Unit> {
+        seed()
+        val action = RuleAction.createOpenApp("open-app", AppInfo("com.example.auth", "Authenticator"), LockedBehavior.SKIP)
         val dao = database.backupDao()
         dao.insertRuleActions(listOf(RuleActionMapper.toEntity(action, RULE.id, position = 1)))
         val file = backup(includeHistory = false)

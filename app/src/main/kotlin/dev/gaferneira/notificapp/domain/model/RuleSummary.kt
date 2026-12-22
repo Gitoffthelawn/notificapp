@@ -24,6 +24,7 @@ data class RuleSummary(
         val tapTarget: TapActionTarget? = null,
         val quickActionButtons: List<QuickActionButton> = emptyList(),
         val lockedBehavior: LockedBehavior? = null,
+        val openAppName: String? = null,
     )
 
     sealed interface AppScope {
@@ -95,12 +96,18 @@ fun Rule.toSummary(includeDisabledActions: Boolean = false): RuleSummary {
                 isEnabled = it.isEnabled,
                 tapTarget = if (it.type == ActionType.TAP_NOTIFICATION_ACTION) it.getTapActionTarget() else null,
                 quickActionButtons = if (it.type == ActionType.QUICK_ACTIONS) it.getQuickActionButtons() else emptyList(),
-                lockedBehavior = if (it.type == ActionType.OPEN_NOTIFICATION) it.getLockedBehavior() else null,
+                lockedBehavior = it.summaryLockedBehavior(),
+                openAppName = if (it.type == ActionType.OPEN_APP) it.getOpenAppName() else null,
             )
         },
         actionRun = actionRun,
         fieldNames = actions.filter { it.type == ActionType.SAVE_DATA }.flatMap { it.fields }.associate { it.id to it.name },
     )
+}
+
+/** The lock option to describe; an Open an app action without an app has nothing to qualify. */
+internal fun RuleAction.summaryLockedBehavior(): LockedBehavior? = getLockedBehavior().takeIf {
+    type == ActionType.OPEN_NOTIFICATION || (type == ActionType.OPEN_APP && getOpenAppName() != null)
 }
 
 /** This rule's app scope: null or empty [Rule.targetApps] is [RuleSummary.AppScope.AllApps] whatever the mode. */

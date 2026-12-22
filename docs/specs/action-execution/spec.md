@@ -350,6 +350,18 @@ With `"skip"`, the direct activity SHALL check the lock again and close without 
 
 A successful send, direct handoff, or prompt post SHALL record `SUCCESS`. A dispatch exception SHALL record `FAILED`, and coroutine cancellation SHALL propagate. Keyguard cancellation after a direct handoff is logged without changing the recorded outcome.
 
+### Requirement: Open an app
+
+`OPEN_APP` (BETA, not outbound) SHALL open the launcher activity of the app chosen in its config (`open_app_package`, with `open_app_label` as the display name). The target SHALL be an immutable activity `PendingIntent` built from the package's launch intent when the rule runs. It SHALL use the same capture phase, direct or one-tap-alert planning, lock options and `locked_behavior` key as Open the notification, and SHALL NOT need the notification to have a tap target. A missing package, an app that is not installed or has no launcher activity, or a source without a notification key SHALL yield `SKIPPED`. A dispatch exception SHALL record `FAILED`, and coroutine cancellation SHALL propagate.
+
+The alert and the unlock screen SHALL name the chosen app, not the source app. The alert's tag SHALL include the chosen package, so a rule with both open actions, or rules opening different apps for one notification, keep an alert each, and the companion removal policy SHALL cancel all of them under the same conditions. On the automatic route the newest request SHALL replace the previous one, so a rule with both open actions ends on a single screen; the alert route shows both.
+
+#### Scenario: The chosen app is not installed
+
+- **GIVEN** an imported rule whose app is not installed
+- **WHEN** the rule runs
+- **THEN** the action records `SKIPPED` and nothing opens
+
 ### Requirement: Quick actions companion notification
 
 An enabled `QUICK_ACTIONS` action SHALL post a companion for the matched source notification before any terminal action. The companion SHALL use the source app name and nonblank title, the original body or the resolved body template, and up to three configured buttons in order. Templates SHALL resolve with the same built-in and extracted-field tokens as Read aloud. The action SHALL omit buttons whose required values do not resolve or whose target has no available handler. It SHALL record `SKIPPED` when no button remains or there is no source notification key, and `FAILED` when posting is blocked by notification permissions or channel settings.

@@ -526,4 +526,26 @@ class RuleDetailsScreenContentTest {
     )
 
     // endregion
+
+    // region open an app
+
+    @Test
+    fun openAppChipNamesTheChosenApp() {
+        setContent(UiState(rule = openAppRule(), isLoading = false))
+
+        composeRule.onNodeWithText(str(R.string.open_app_action_name, "Authenticator"), useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun goLiveDialogNamesTheChosenApp() {
+        composeRule.setContent { NotificappTheme { GoLiveDialogContent(rule = openAppRule()) } }
+
+        composeRule.onNodeWithText(str(R.string.open_app_action_name, "Authenticator"), useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    private fun openAppRule() = rule().copy(
+        actions = persistentListOf(RuleAction.createOpenApp("open-app", AppInfo("com.example.auth", "Authenticator"))),
+    )
+
+    // endregion
 }

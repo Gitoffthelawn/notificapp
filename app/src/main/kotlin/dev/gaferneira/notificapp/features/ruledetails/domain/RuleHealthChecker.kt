@@ -2,11 +2,11 @@ package dev.gaferneira.notificapp.features.ruledetails.domain
 
 import dev.gaferneira.notificapp.core.extraction.UserRegex
 import dev.gaferneira.notificapp.core.notification.action.opennotification.OpenNotificationAvailability
-import dev.gaferneira.notificapp.domain.model.ActionType
 import dev.gaferneira.notificapp.domain.model.MatchingOperator
 import dev.gaferneira.notificapp.domain.model.Rule
 import dev.gaferneira.notificapp.domain.model.RuleCondition
 import dev.gaferneira.notificapp.domain.model.RuleField
+import dev.gaferneira.notificapp.domain.model.opensScreen
 import dev.gaferneira.notificapp.domain.model.saveDataFields
 import java.util.concurrent.TimeUnit
 
@@ -42,6 +42,11 @@ sealed interface RuleHealthIssue {
         override val action = RuleHealthAction.EDIT_RULE
     }
 
+    /** The app an enabled Open an app action would open is not installed. */
+    data class OpenAppMissing(val appName: String) : RuleHealthIssue {
+        override val action = RuleHealthAction.EDIT_RULE
+    }
+
     /** Active for a while, no matches in 30 days although notifications from its apps were captured. */
     data object Idle : RuleHealthIssue {
         override val action = RuleHealthAction.TEST_AGAINST_NOTIFICATION
@@ -60,6 +65,8 @@ data class RuleHealthInput(
     val now: Long,
     /** Null until the phone's availability has been read. */
     val openNotificationAvailability: OpenNotificationAvailability? = null,
+    /** Names of the apps that enabled Open an app actions point to and that can't be launched. */
+    val missingOpenApps: List<String> = emptyList(),
 )
 
 /** Pure, I/O-free rule health checks shown as attention rows on Rule details. */
@@ -74,6 +81,7 @@ object RuleHealthChecker {
         RuleHealthIssue.InvalidPattern.takeIf { hasInvalidPattern(input.rule) },
         RuleHealthIssue.EmptyAnchors.takeIf { hasEmptyAnchors(input.rule) },
         RuleHealthIssue.CannotOpenNotifications.takeIf { cannotOpenNotifications(input) },
+        input.missingOpenApps.firstOrNull()?.takeIf { input.rule.isActive }?.let(RuleHealthIssue::OpenAppMissing),
         RuleHealthIssue.Idle.takeIf { isIdle(input) },
     )
 
@@ -85,7 +93,7 @@ object RuleHealthChecker {
 
     private fun cannotOpenNotifications(input: RuleHealthInput): Boolean = input.openNotificationAvailability == OpenNotificationAvailability.BLOCKED &&
         input.rule.isActive &&
-        input.rule.actions.any { it.isEnabled && it.type == ActionType.OPEN_NOTIFICATION }
+        input.rule.actions.any { it.isEnabled && it.type.opensScreen }
 
     private fun isIdle(input: RuleHealthInput) = input.hasRecentScopeNotifications &&
         isIdleCandidate(input.rule, input.matchesLast30Days, input.now)

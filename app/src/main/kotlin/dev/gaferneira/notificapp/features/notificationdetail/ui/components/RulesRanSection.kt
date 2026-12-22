@@ -135,7 +135,7 @@ private fun ActionIcons(actions: List<TriggeredActionDisplay>) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(tokens.spacing.sm), verticalArrangement = Arrangement.spacedBy(tokens.spacing.xs)) {
         actions.forEach { action ->
             val ui = action.type.ui()
-            val label = stringResource(ui.labelRes)
+            val label = actionName(action.type, action.appName)
             val description = action.outcome
                 ?.let { stringResource(R.string.notification_detail_action_with_outcome, label, stringResource(it.labelRes(action.type))) }
                 ?: label

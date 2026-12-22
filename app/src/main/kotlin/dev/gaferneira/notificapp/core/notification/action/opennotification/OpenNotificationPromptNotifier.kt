@@ -12,8 +12,20 @@ import dev.gaferneira.notificapp.core.notification.action.quickactions.AndroidOr
 import dev.gaferneira.notificapp.core.notification.action.quickactions.OriginalContentIntent
 import javax.inject.Inject
 
+/** What an alert opens. It decides the tag, so one notification carries its own alert per destination. */
+sealed interface OpenAlertKind {
+    data object Notification : OpenAlertKind
+
+    data class App(val packageName: String) : OpenAlertKind
+}
+
+private const val NOTIFICATION_TAG_PREFIX = "open_notification:"
+private const val APP_TAG_PREFIX = "open_app:"
+
 interface OpenNotificationPromptNotifier {
-    fun post(sbnKey: String, appName: String, sourceTitle: String?, target: OriginalContentIntent): Boolean
+    fun post(sbnKey: String, appName: String, sourceTitle: String?, target: OriginalContentIntent, kind: OpenAlertKind): Boolean
+
+    /** Cancels every alert posted for the notification, whatever it opens. */
     fun cancel(sbnKey: String)
 }
 
@@ -24,7 +36,7 @@ internal class AndroidOpenNotificationPromptNotifier @Inject constructor(
     private val manager = NotificationManagerCompat.from(context)
 
     @SuppressLint("MissingPermission") // canPrompt checks permission and notification settings.
-    override fun post(sbnKey: String, appName: String, sourceTitle: String?, target: OriginalContentIntent): Boolean {
+    override fun post(sbnKey: String, appName: String, sourceTitle: String?, target: OriginalContentIntent, kind: OpenAlertKind): Boolean {
         manager.createNotificationChannel(
             NotificationChannel(
                 OPEN_NOTIFICATION_CHANNEL,
@@ -44,15 +56,25 @@ internal class AndroidOpenNotificationPromptNotifier @Inject constructor(
             .setPublicVersion(builder(title).build())
             .build()
 
-        manager.notify(tag(sbnKey), 0, notification)
+        manager.notify(tag(kind, sbnKey), 0, notification)
         return true
     }
 
-    override fun cancel(sbnKey: String) = manager.cancel(tag(sbnKey), 0)
+    override fun cancel(sbnKey: String) {
+        manager.cancel(tag(OpenAlertKind.Notification, sbnKey), 0)
+        // App alerts are tagged "open_app:<package>:<sbnKey>". Packages have no ':', so the key is compared whole.
+        context.getSystemService(NotificationManager::class.java).activeNotifications
+            .mapNotNull { it.tag }
+            .filter { it.startsWith(APP_TAG_PREFIX) && it.removePrefix(APP_TAG_PREFIX).substringAfter(':') == sbnKey }
+            .forEach { manager.cancel(it, 0) }
+    }
 
     private fun builder(title: String) = NotificationCompat.Builder(context, OPEN_NOTIFICATION_CHANNEL)
         .setSmallIcon(R.drawable.ic_notificapp_glyph)
         .setContentTitle(title)
 
-    private fun tag(sbnKey: String) = "open_notification:$sbnKey"
+    private fun tag(kind: OpenAlertKind, sbnKey: String) = when (kind) {
+        OpenAlertKind.Notification -> "$NOTIFICATION_TAG_PREFIX$sbnKey"
+        is OpenAlertKind.App -> "$APP_TAG_PREFIX${kind.packageName}:$sbnKey"
+    }
 }

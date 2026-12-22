@@ -25,6 +25,7 @@ class ActionTypeSectionsTest {
                 ActionType.SNOOZE_NOTIFICATION,
                 ActionType.TAP_NOTIFICATION_ACTION,
                 ActionType.OPEN_NOTIFICATION,
+                ActionType.OPEN_APP,
                 ActionType.SEND_REPLY,
             ),
             ActionTypeGroup.GET_ATTENTION to listOf(

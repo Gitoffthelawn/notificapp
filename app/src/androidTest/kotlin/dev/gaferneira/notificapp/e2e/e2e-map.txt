@@ -18,17 +18,18 @@ app/src/main/kotlin/*/features/ruleeditor/ui/WebhookConfigBottomSheet.kt  Webhoo
 app/src/main/kotlin/*/core/notification/action/*Broadcast*.kt  SendBroadcastE2ETest
 app/src/main/kotlin/*/features/ruleeditor/ui/*Broadcast*.kt  SendBroadcastE2ETest
 app/src/main/kotlin/*/core/notification/outbound/*  SendBroadcastE2ETest,WebhookDeliveryE2ETest
-app/src/main/kotlin/*/core/notification/action/opennotification/*  OpenNotificationE2ETest
-app/src/main/kotlin/*/features/opennotification/*  OpenNotificationE2ETest
+app/src/main/kotlin/*/core/notification/action/opennotification/*  OpenNotificationE2ETest,OpenAppE2ETest
+app/src/main/kotlin/*/features/opennotification/*  OpenNotificationE2ETest,OpenAppE2ETest
+app/src/main/kotlin/*/features/ruleeditor/ui/Open*.kt  OpenNotificationE2ETest,OpenAppE2ETest
 app/src/main/kotlin/*/core/notification/action/quickactions/*  QuickActionsE2ETest
 app/src/main/kotlin/*/core/notification/action/QuickActionsActionExecutor.kt  QuickActionsE2ETest
-app/src/main/kotlin/*/core/rulesharing/*  OpenNotificationE2ETest,QuickActionsE2ETest
+app/src/main/kotlin/*/core/rulesharing/*  OpenNotificationE2ETest,OpenAppE2ETest,QuickActionsE2ETest
 app/src/main/kotlin/*/core/notification/action/SaveDataActionExecutor.kt  BankAlertToTypedRecordE2ETest
 app/src/main/kotlin/*/features/databrowser/*  BankAlertToTypedRecordE2ETest
 app/src/main/kotlin/*/features/ruleeditor/ui/extractdata/*  @smoke
 app/src/main/kotlin/*/features/ruletrace/*  DismissWithEvidenceE2ETest,SnoozeE2ETest
-app/src/main/kotlin/*/features/rules/*  DismissWithEvidenceE2ETest,OpenNotificationE2ETest,QuickActionsE2ETest
-app/src/main/kotlin/*/features/ruledetails/*  DismissWithEvidenceE2ETest,OpenNotificationE2ETest,QuickActionsE2ETest
+app/src/main/kotlin/*/features/rules/*  DismissWithEvidenceE2ETest,OpenNotificationE2ETest,OpenAppE2ETest,QuickActionsE2ETest
+app/src/main/kotlin/*/features/ruledetails/*  DismissWithEvidenceE2ETest,OpenNotificationE2ETest,OpenAppE2ETest,QuickActionsE2ETest
 
 # Shared runtime, UI and test infrastructure.
 app/src/main/kotlin/*/core/notification/*  @smoke

@@ -1,8 +1,10 @@
 package dev.gaferneira.notificapp.features.notificationdetail.viewmodel
 
+import dev.gaferneira.notificapp.domain.model.ActionType
 import dev.gaferneira.notificapp.domain.model.Rule
 import dev.gaferneira.notificapp.domain.model.RuleExecution
 import dev.gaferneira.notificapp.domain.model.RuleField
+import dev.gaferneira.notificapp.domain.model.getOpenAppName
 import dev.gaferneira.notificapp.features.notificationdetail.contract.NotificationDetailContract.ExecutionWithDetails
 import dev.gaferneira.notificapp.features.notificationdetail.contract.NotificationDetailContract.ExtractedFieldDisplay
 import dev.gaferneira.notificapp.features.notificationdetail.contract.NotificationDetailContract.TriggeredActionDisplay
@@ -43,7 +45,13 @@ internal fun buildExecutionDetails(
             )
         },
         triggeredActions = execution.actionResults.map { result ->
-            TriggeredActionDisplay(actionId = result.actionId, type = result.type, outcome = result.outcome)
+            val action = rule?.actions?.firstOrNull { it.id == result.actionId }
+            TriggeredActionDisplay(
+                actionId = result.actionId,
+                type = result.type,
+                outcome = result.outcome,
+                appName = action?.takeIf { result.type == ActionType.OPEN_APP }?.getOpenAppName(),
+            )
         },
         wasRedactionSource = isRedactionSource,
     )

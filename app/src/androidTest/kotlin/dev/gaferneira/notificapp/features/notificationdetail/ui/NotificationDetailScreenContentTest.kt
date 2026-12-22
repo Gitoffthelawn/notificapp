@@ -238,6 +238,20 @@ class NotificationDetailScreenContentTest {
         composeRule.onNodeWithText(str(R.string.open_notification_history_note)).assertDoesNotExist()
     }
 
+    @Test
+    fun anOpenedAppIsNamedInItsChip() {
+        val execution = details("r1", actions = listOf(ActionType.OPEN_APP to ActionOutcome.SKIPPED))
+        setContent(loaded(listOf(execution.copy(triggeredActions = execution.triggeredActions.map { it.copy(appName = "Authenticator") }))))
+
+        chip(
+            str(
+                R.string.notification_detail_action_with_outcome,
+                str(R.string.open_app_action_name, "Authenticator"),
+                str(R.string.notification_detail_outcome_skipped),
+            ),
+        ).assertIsDisplayed()
+    }
+
     // endregion
 
     // region data saved

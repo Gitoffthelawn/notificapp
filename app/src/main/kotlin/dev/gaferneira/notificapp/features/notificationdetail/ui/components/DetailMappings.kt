@@ -20,7 +20,7 @@ import dev.gaferneira.notificapp.domain.model.ActionType
 internal fun ActionOutcome.labelRes(type: ActionType): Int = when (this) {
     ActionOutcome.SUCCESS -> when (type) {
         ActionType.SEND_WEBHOOK -> R.string.notification_detail_outcome_accepted
-        ActionType.OPEN_NOTIFICATION -> R.string.open_notification_outcome_requested
+        ActionType.OPEN_NOTIFICATION, ActionType.OPEN_APP -> R.string.open_notification_outcome_requested
         else -> R.string.notification_detail_outcome_success
     }
     ActionOutcome.FAILED -> R.string.notification_detail_outcome_failed

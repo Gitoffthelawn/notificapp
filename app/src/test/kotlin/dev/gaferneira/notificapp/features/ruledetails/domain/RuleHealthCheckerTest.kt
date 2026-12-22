@@ -186,6 +186,23 @@ class RuleHealthCheckerTest {
     }
 
     @Test
+    fun `blocked availability also flags an Open an app action`() {
+        val rule = createTestRule(actions = listOf(RuleAction.createOpenApp("open-app", AppInfo("com.a", "A"))))
+
+        checkOpenNotification(rule, OpenNotificationAvailability.BLOCKED) shouldBe listOf(RuleHealthIssue.CannotOpenNotifications)
+    }
+
+    @Test
+    fun `a missing app is flagged on an active rule only`() {
+        val active = createTestRule()
+        val inactive = createTestRule(isActive = false)
+
+        RuleHealthChecker.check(RuleHealthInput(rule = active, now = now, missingOpenApps = listOf("A"))) shouldBe
+            listOf(RuleHealthIssue.OpenAppMissing("A"))
+        RuleHealthChecker.check(RuleHealthInput(rule = inactive, now = now, missingOpenApps = listOf("A"))) shouldBe emptyList()
+    }
+
+    @Test
     fun `an old active rule with no matches but captured notifications is idle`() {
         check(matches30d = 0, recent = true) shouldBe listOf(RuleHealthIssue.Idle)
     }

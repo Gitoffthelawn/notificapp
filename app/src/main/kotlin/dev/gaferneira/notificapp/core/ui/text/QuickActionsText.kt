@@ -11,6 +11,7 @@ import dev.gaferneira.notificapp.domain.model.RuleAction
 import dev.gaferneira.notificapp.domain.model.getBroadcastAction
 import dev.gaferneira.notificapp.domain.model.getBroadcastPackage
 import dev.gaferneira.notificapp.domain.model.getLockedBehavior
+import dev.gaferneira.notificapp.domain.model.getOpenAppName
 import dev.gaferneira.notificapp.domain.model.getQuickActionButtons
 import dev.gaferneira.notificapp.domain.model.getTapActionTarget
 
@@ -26,6 +27,7 @@ internal fun RuleAction.configuredActionText(): String? = when (type) {
     ActionType.TAP_NOTIFICATION_ACTION -> getTapActionTarget()?.summaryText()
     ActionType.QUICK_ACTIONS -> getQuickActionButtons().quickActionsSummaryText()
     ActionType.OPEN_NOTIFICATION -> getLockedBehavior().summaryText()
+    ActionType.OPEN_APP -> openAppActionText(getOpenAppName(), getLockedBehavior())
     ActionType.SEND_BROADCAST -> stringResource(R.string.action_type_broadcast_summary, getBroadcastPackage() ?: getBroadcastAction())
     else -> null
 }
@@ -34,5 +36,6 @@ internal fun RuleAction.configuredActionText(): String? = when (type) {
 @Composable
 internal fun RuleAction.standaloneActionText(): String = when (type) {
     ActionType.OPEN_NOTIFICATION -> null
+    ActionType.OPEN_APP -> openAppActionText(getOpenAppName(), behavior = null)
     else -> configuredActionText()
 } ?: stringResource(type.ui().labelRes)

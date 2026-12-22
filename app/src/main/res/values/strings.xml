@@ -760,7 +760,7 @@
     <string name="open_notification_locked_skip">Do nothing</string>
     <string name="open_notification_skip_message">Nothing opens. The notification stays where it is.</string>
     <string name="open_notification_history_note">Android doesn\'t tell Notificapp whether the app really opened.</string>
-    <string name="open_notification_help_tap">Why the tap? Android doesn\'t let an app in the background open another one. If you allow “Display over other apps”, Notificapp can open it for you. It only uses that permission for this.</string>
+    <string name="open_notification_help_tap">Why the tap? Android doesn\'t let an app in the background open another one. If you allow “Display over other apps”, Notificapp can open it for you. It only uses that permission to open apps and notifications for your rules.</string>
     <string name="open_notification_help_requested">Android doesn\'t tell Notificapp whether the app really opened, so the history shows “Requested”.</string>
     <string name="open_notification_summary_ask">Asks you to unlock if locked</string>
     <string name="open_notification_summary_skip">Does nothing if locked</string>
@@ -771,6 +771,17 @@
     <string name="open_notification_unlock">Unlock</string>
     <string name="open_notification_not_now">Not now</string>
     <string name="open_notification_outcome_requested">Requested</string>
+    <string name="action_type_open_app_label">Open an app</string>
+    <string name="action_type_open_app_description">Opens the main screen of an app you choose</string>
+    <string name="open_app_action_name">Open %1$s</string>
+    <string name="open_app_chooser_title">App to open</string>
+    <string name="open_app_chooser_empty">Choose an app</string>
+    <string name="open_app_picker_title">Choose an app to open</string>
+    <string name="open_app_missing_title">%1$s isn\'t installed</string>
+    <string name="open_app_missing_message">Nothing opens until it is installed. You can also choose another app.</string>
+    <string name="open_app_automatic_message">When the rule matches, the app opens by itself, even if you\'re using another app.</string>
+    <string name="open_app_blocked_title">Can\'t open the app yet</string>
+    <string name="open_app_ask_automatic">The screen turns on and asks you to unlock, then the app opens.</string>
     <string name="action_type_broadcast_label">Send to another app</string>
     <string name="action_type_broadcast_summary">Send to another app (%1$s)</string>
     <string name="action_type_broadcast_description">Pass the notification to Tasker, Home Assistant, ntfy or another app on this phone.</string>
@@ -1957,7 +1968,8 @@
     </plurals>
     <string name="rule_details_health_invalid_pattern">A regex in this rule is invalid</string>
     <string name="rule_details_health_empty_anchors">A field has an empty start or end anchor</string>
-    <string name="rule_details_health_cannot_open_notifications">It can\'t open notifications: Notificapp\'s own notifications are off</string>
+    <string name="rule_details_health_cannot_open_notifications">It can\'t open anything: Notificapp\'s own notifications are off</string>
+    <string name="rule_details_health_open_app_missing">%1$s isn\'t installed, so it can\'t be opened</string>
     <string name="rule_details_health_idle">No matches in 30 days — check why</string>
     <string name="rule_details_health_sheet_title">Things to check</string>
     <string name="rule_details_health_action_apps">Choose monitored apps</string>

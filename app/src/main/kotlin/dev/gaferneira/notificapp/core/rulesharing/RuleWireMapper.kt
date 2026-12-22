@@ -32,6 +32,7 @@ import dev.gaferneira.notificapp.domain.model.WEBHOOK_REF_KEY
 import dev.gaferneira.notificapp.domain.model.Webhook
 import dev.gaferneira.notificapp.domain.model.WebhookAuth
 import dev.gaferneira.notificapp.domain.model.extractedValueConditions
+import dev.gaferneira.notificapp.domain.model.getOpenAppPackage
 import dev.gaferneira.notificapp.domain.model.getWebhookId
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.serialization.KSerializer
@@ -478,7 +479,12 @@ private fun RuleAction.needsSetupAfterImport(): Boolean = type == ActionType.SEN
 private fun ActionDto.toDomainOrNull(): RuleAction? {
     val actionType = type.fromWireStringOrNull(ActionType.serializer()) ?: return null
     val action = RuleAction(id = id, type = actionType, isEnabled = isEnabled, config = config, fields = fields.mapNotNull { it.toDomainOrNull() }.toImmutableList())
-    return if (action.needsSetupAfterImport()) action.copy(isEnabled = false) else action
+    return when {
+        // Open an app without an app can never run: drop it as an unsupported action would be.
+        actionType == ActionType.OPEN_APP && action.getOpenAppPackage() == null -> null
+        action.needsSetupAfterImport() -> action.copy(isEnabled = false)
+        else -> action
+    }
 }
 
 /** Swaps the database webhook id for its file-local ref (or drops the target when it isn't exported). */

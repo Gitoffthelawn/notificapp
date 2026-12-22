@@ -1,7 +1,7 @@
 package dev.gaferneira.notificapp.features.notificationdetail.viewmodel
 
 import dev.gaferneira.notificapp.domain.model.ActionOutcome
-import dev.gaferneira.notificapp.domain.model.ActionType
+import dev.gaferneira.notificapp.domain.model.opensScreen
 import dev.gaferneira.notificapp.features.notificationdetail.contract.NotificationDetailContract.ActionResultChip
 import dev.gaferneira.notificapp.features.notificationdetail.contract.NotificationDetailContract.ExecutionWithDetails
 import dev.gaferneira.notificapp.features.notificationdetail.contract.NotificationDetailContract.OutcomeSummary
@@ -20,17 +20,18 @@ internal fun summarizeOutcome(executions: List<ExecutionWithDetails>): OutcomeSu
     val actions = real.flatMap { it.triggeredActions }
     val chips = actions
         .filter { it.outcome != null }
-        .groupBy { it.type }
-        .map { (type, actions) ->
+        .groupBy { it.type to it.appName }
+        .map { (key, actions) ->
+            val (type, appName) = key
             val outcomes = actions.mapNotNull { it.outcome }
-            ActionResultChip(type, outcomePriority.first { it in outcomes })
+            ActionResultChip(type, outcomePriority.first { it in outcomes }, appName)
         }
     return OutcomeSummary(
         handledCount = executions.size,
         dryRunCount = executions.size - real.size,
         actions = chips,
         savedData = mergeSavedData(executions),
-        openNotificationRequested = actions.any { it.type == ActionType.OPEN_NOTIFICATION && it.outcome == ActionOutcome.SUCCESS },
+        openNotificationRequested = actions.any { it.type.opensScreen && it.outcome == ActionOutcome.SUCCESS },
     )
 }
 

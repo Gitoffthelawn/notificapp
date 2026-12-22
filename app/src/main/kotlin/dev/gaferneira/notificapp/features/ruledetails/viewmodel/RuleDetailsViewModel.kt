@@ -5,6 +5,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.gaferneira.notificapp.R
 import dev.gaferneira.notificapp.core.di.Dispatcher
 import dev.gaferneira.notificapp.core.di.DispatcherType
+import dev.gaferneira.notificapp.core.notification.action.opennotification.AppLaunchTargets
 import dev.gaferneira.notificapp.core.notification.action.opennotification.OpenNotificationCapability
 import dev.gaferneira.notificapp.core.notification.action.opennotification.availability
 import dev.gaferneira.notificapp.core.rulesharing.PendingRuleExport
@@ -19,7 +20,10 @@ import dev.gaferneira.notificapp.core.ui.navigation.NavigationHandler
 import dev.gaferneira.notificapp.core.ui.navigation.Routes
 import dev.gaferneira.notificapp.core.ui.security.OutboundAuthorization
 import dev.gaferneira.notificapp.core.ui.security.outboundAuthorizationDenied
+import dev.gaferneira.notificapp.domain.model.ActionType
 import dev.gaferneira.notificapp.domain.model.Rule
+import dev.gaferneira.notificapp.domain.model.getOpenAppName
+import dev.gaferneira.notificapp.domain.model.getOpenAppPackage
 import dev.gaferneira.notificapp.domain.model.needsOutboundAuthorization
 import dev.gaferneira.notificapp.domain.repository.NotificationRepository
 import dev.gaferneira.notificapp.domain.repository.RuleExecutionRepository
@@ -68,6 +72,7 @@ class RuleDetailsViewModel @Inject constructor(
     private val navigationHandler: NavigationHandler,
     @Dispatcher(DispatcherType.IO) private val ioDispatcher: CoroutineDispatcher,
     private val openNotificationCapability: OpenNotificationCapability,
+    private val appLaunchTargets: AppLaunchTargets,
 ) : MviViewModel<UiState, UiEvent, UiEffect>(UiState()) {
 
     private var ruleId: String? = null
@@ -235,12 +240,19 @@ class RuleDetailsViewModel @Inject constructor(
                         hasRecentScopeNotifications = hasRecent,
                         now = now,
                         openNotificationAvailability = openNotificationCapability.availability(),
+                        missingOpenApps = missingOpenApps(rule),
                     ),
                 )
             }
             setState { copy(healthIssues = issues) }
         }
     }
+
+    private fun missingOpenApps(rule: Rule): List<String> = rule.actions
+        .filter { it.isEnabled && it.type == ActionType.OPEN_APP }
+        .mapNotNull { action ->
+            action.getOpenAppPackage()?.takeUnless(appLaunchTargets::canLaunch)?.let { action.getOpenAppName() }
+        }
 
     private suspend fun hasRecentScopeNotification(rule: Rule, now: Long): Boolean {
         val since = now - TimeUnit.DAYS.toMillis(RuleHealthChecker.IDLE_WINDOW_DAYS)

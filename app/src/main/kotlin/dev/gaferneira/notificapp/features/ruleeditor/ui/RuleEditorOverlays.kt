@@ -98,6 +98,7 @@ internal fun RuleEditorBottomSheets(
 }
 
 /** Routes to the type-scoped sheet for the action being added (`pendingActionType`) or edited (`editingAction`). */
+@Suppress("CyclomaticComplexMethod") // flat exhaustive when over the action types
 @Composable
 private fun ActionSheetForType(
     type: ActionType?,
@@ -152,11 +153,10 @@ private fun ActionSheetForType(
                 onSave = onSave,
                 onDismiss = onSheetDismiss,
             )
-        ActionType.OPEN_NOTIFICATION -> OpenNotificationBottomSheet(
-            initial = editing,
-            onSave = onSave,
-            onDismiss = onSheetDismiss,
-        )
+        ActionType.OPEN_NOTIFICATION ->
+            OpenNotificationBottomSheet(initial = editing, onSave = onSave, onDismiss = onSheetDismiss)
+        ActionType.OPEN_APP ->
+            OpenAppBottomSheet(initial = editing, onSave = onSave, onDismiss = onSheetDismiss)
         ActionType.DISMISS_NOTIFICATION, null -> Unit
     }
 }

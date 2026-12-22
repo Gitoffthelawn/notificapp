@@ -15,12 +15,14 @@ import dev.gaferneira.notificapp.domain.model.ActionType
 import dev.gaferneira.notificapp.domain.model.MatchingCondition
 import dev.gaferneira.notificapp.domain.model.Notification
 import dev.gaferneira.notificapp.domain.model.Rule
+import dev.gaferneira.notificapp.domain.model.RuleAction
 import dev.gaferneira.notificapp.domain.model.RuleExecution
 import dev.gaferneira.notificapp.domain.model.RuleSummary
 import dev.gaferneira.notificapp.domain.model.appScope
-import dev.gaferneira.notificapp.domain.model.getLockedBehavior
+import dev.gaferneira.notificapp.domain.model.getOpenAppName
 import dev.gaferneira.notificapp.domain.model.getQuickActionButtons
 import dev.gaferneira.notificapp.domain.model.getTapActionTarget
+import dev.gaferneira.notificapp.domain.model.summaryLockedBehavior
 import dev.gaferneira.notificapp.domain.repository.NotificationRepository
 import dev.gaferneira.notificapp.domain.repository.RuleExecutionRepository
 import dev.gaferneira.notificapp.domain.repository.RuleRepository
@@ -216,7 +218,7 @@ class TraceRuleUseCase @Inject constructor(
     }
 
     private fun actionsStep(rule: Rule, trace: RuleTrace, recorded: RuleExecution?, blockedBy: TraceStepKind?): TraceStep.Actions = when {
-        recorded != null -> recordedActions(recorded)
+        recorded != null -> recordedActions(recorded, rule)
         !trace.matched -> TraceStep.Actions(ActionsBasis.NOT_MATCHED, emptyList(), StepOutcome.NOT_EVALUATED, blockedBy)
         rule.isDryRun -> TraceStep.Actions(
             ActionsBasis.RECORD_ONLY,
@@ -232,7 +234,8 @@ class TraceRuleUseCase @Inject constructor(
                     outcome = null,
                     tapTarget = it.getTapActionTarget(),
                     quickActionButtons = if (it.type == ActionType.QUICK_ACTIONS) it.getQuickActionButtons() else emptyList(),
-                    lockedBehavior = if (it.type == ActionType.OPEN_NOTIFICATION) it.getLockedBehavior() else null,
+                    lockedBehavior = it.summaryLockedBehavior(),
+                    openAppName = it.openAppNameOrNull(),
                 )
             }
             val outcome = when {
@@ -245,8 +248,12 @@ class TraceRuleUseCase @Inject constructor(
     }
 
     /** What really happened: never blocked, whatever the rule's state is now. */
-    private fun recordedActions(recorded: RuleExecution): TraceStep.Actions {
-        val lines = recorded.actionResults.map { ActionLine(it.actionId, it.type, it.outcome, it.reason) }
+    private fun recordedActions(recorded: RuleExecution, rule: Rule): TraceStep.Actions {
+        // History keeps no app name: it comes from the action as the rule has it now.
+        val appNames = rule.actions.associate { it.id to it.openAppNameOrNull() }
+        val lines = recorded.actionResults.map {
+            ActionLine(it.actionId, it.type, it.outcome, it.reason, openAppName = appNames[it.actionId])
+        }
         val failed = lines.any { it.outcome == ActionOutcome.FAILED }
         return TraceStep.Actions(
             basis = if (recorded.wasDryRun) ActionsBasis.RECORD_ONLY else ActionsBasis.RECORDED,
@@ -255,6 +262,8 @@ class TraceRuleUseCase @Inject constructor(
             blockedBy = null,
         )
     }
+
+    private fun RuleAction.openAppNameOrNull(): String? = if (type == ActionType.OPEN_APP) getOpenAppName() else null
 
     private fun ConditionTrace.leaves(): List<ConditionTrace.Leaf> = when (this) {
         is ConditionTrace.Leaf -> listOf(this)

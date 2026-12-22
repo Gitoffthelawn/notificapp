@@ -45,7 +45,7 @@ The top bar SHALL read "Notification". Under it a compact card SHALL show the so
 ### Requirement: Outcome summary
 Below the header a card SHALL state in one sentence what happened: "No rule handled this notification", "Handled by N rules" or, when some executions were dry runs, "Handled by N rules · M in dry run" (all dry runs: "N rules matched in dry run: nothing was executed"). N SHALL equal the number of rows in "Rules that ran" (every execution, deleted rules and dry runs included). Under it, one chip per action type that really ran, merged across executions: the label with a check on success, "<label>, <outcome>" with its icon for Failed, Skipped or Suppressed. A failure SHALL win over a success of the same type, and dry runs SHALL add no chip. A successful Send webhook action SHALL show "Accepted for delivery" rather than implying the later network delivery succeeded; the same wording SHALL be used in its action icon description. Icons and words SHALL carry the outcome, never color alone.
 
-A successful Open the notification action SHALL use “Requested” as its outcome. If any real execution recorded that outcome, the summary SHALL display “Android doesn't tell Notificapp whether the app really opened.” once below the outcome chips.
+An Open an app action SHALL be labelled “Open <app name>” in chips and rows, with one chip per chosen app. A successful Open the notification or Open an app action SHALL use “Requested” as its outcome. If any real execution recorded that outcome, the summary SHALL display “Android doesn't tell Notificapp whether the app really opened.” once below the outcome chips.
 
 #### Scenario: Merged chips
 - GIVEN two rules ran Dismiss, one succeeded and one failed

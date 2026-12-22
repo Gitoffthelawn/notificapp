@@ -22,14 +22,14 @@ The Rule Editor SHALL let the user add an action by first choosing its type from
 - **AND** the action is added to the rule with no bottom sheet shown
 
 ### Requirement: Each action type owns its configuration surface
-Each action type SHALL own its own configuration surface so per-type logic is isolated, rather than sharing one bottom sheet that branches by type. Types with no configuration (dismiss) SHALL NOT present a bottom sheet. Snooze, alarm, flash, read aloud, copy to clipboard, send reply, tap a notification button, Open the notification, and Quick actions SHALL each present their own type-scoped sheet. Editing an action SHALL open (or, for no-config types, not open) the same surface used when adding it.
+Each action type SHALL own its own configuration surface so per-type logic is isolated, rather than sharing one bottom sheet that branches by type. Types with no configuration (dismiss) SHALL NOT present a bottom sheet. Snooze, alarm, flash, read aloud, copy to clipboard, send reply, tap a notification button, Open the notification, Open an app, and Quick actions SHALL each present their own type-scoped sheet. Editing an action SHALL open (or, for no-config types, not open) the same surface used when adding it.
 
 #### Scenario: Dismiss has no configuration sheet
 - **WHEN** the user adds or taps a dismiss action
 - **THEN** no configuration bottom sheet is shown
 
 #### Scenario: Configurable types present their own sheet
-- **WHEN** the user adds a snooze, alarm, flash, read aloud, copy to clipboard, send reply, tap a notification button, Open the notification, or Quick actions action
+- **WHEN** the user adds a snooze, alarm, flash, read aloud, copy to clipboard, send reply, tap a notification button, Open the notification, Open an app, or Quick actions action
 - **THEN** a bottom sheet dedicated to that type is shown
 
 ### Requirement: Action sheets keep in-progress edits across recreation
@@ -407,6 +407,15 @@ The sheet SHALL show “How this works” below the lock options and above the a
 - **THEN** the system permission screen opens
 - **AND** the switch and card reflect the current permission when the user returns with their draft intact
 
+### Requirement: Open an app configuration sheet
+
+The BETA sheet SHALL start with the app chooser, which opens the single-app picker without an “Any app” choice. Below it SHALL come the same availability card, “Open without tapping” switch, “If the phone is locked” options and collapsed “How this works” section as Open the notification, worded for an app. Add and Update SHALL be disabled until an app is chosen, and available in every permission state after that. When the chosen app is not installed or has no screen to open, the sheet SHALL say so under the chooser and let the user choose another; the saved choice SHALL be kept until then. An action without a package SHALL NOT be saved, and SHALL be skipped and reported on import.
+
+#### Scenario: An imported rule names an app that is not installed
+
+- **WHEN** the user opens its Open an app action
+- **THEN** the sheet shows the app's saved name and says it is not installed
+
 ### Requirement: Quick actions configuration sheet
 
 The Quick actions sheet SHALL start with no buttons and require one to three to confirm. Users can add, remove and reorder buttons and choose Calendar, Share, Copy, Maps, Call, Open link or Details for each. A new button starts as Share. Each kind has a default label that the user can override. Changing kind keeps the label and any parameters that apply to both kinds.
@@ -441,7 +450,7 @@ The rule summary and action descriptions in the editor and Rule details SHALL pr
 - **AND** the Dismiss change is part of the rule draft even if the user cancels the Quick actions sheet
 
 ### Requirement: Action sheets share one layout and single-choice settings are chip selectors
-Every action configuration sheet (snooze, alarm, flash, extract data, webhook, read aloud, copy to clipboard, send reply, tap a notification button, Open the notification, quick actions) SHALL use the same layout: a heading, an optional one-line description, a scrolling body and a pinned Cancel / Add (Update when editing) button row that stays reachable above the keyboard. Single-choice duration settings SHALL be a labelled chip row announced as one radio group: the snooze duration (5 min, 10 min, 15 min, 30 min, 1 h), the throttle window (5 min, 10 min, 30 min, 1 h) and the alarm cooldown ("Cooldown window"), each with a trailing "Custom" chip that reveals a slider when the current value is not a preset. Selecting a chip SHALL change the committed value exactly as before; this is a presentation requirement and does not alter what is stored.
+Every action configuration sheet (snooze, alarm, flash, extract data, webhook, read aloud, copy to clipboard, send reply, tap a notification button, Open the notification, Open an app, quick actions) SHALL use the same layout: a heading, an optional one-line description, a scrolling body and a pinned Cancel / Add (Update when editing) button row that stays reachable above the keyboard. Single-choice duration settings SHALL be a labelled chip row announced as one radio group: the snooze duration (5 min, 10 min, 15 min, 30 min, 1 h), the throttle window (5 min, 10 min, 30 min, 1 h) and the alarm cooldown ("Cooldown window"), each with a trailing "Custom" chip that reveals a slider when the current value is not a preset. Selecting a chip SHALL change the committed value exactly as before; this is a presentation requirement and does not alter what is stored.
 
 #### Scenario: Snooze duration presets
 - **WHEN** the user opens the snooze sheet in Duration mode

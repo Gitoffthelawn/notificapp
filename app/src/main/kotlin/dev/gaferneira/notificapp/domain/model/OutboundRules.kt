@@ -18,6 +18,7 @@ val ActionType.isOutbound: Boolean
         ActionType.TAP_NOTIFICATION_ACTION,
         ActionType.QUICK_ACTIONS,
         ActionType.OPEN_NOTIFICATION,
+        ActionType.OPEN_APP,
         -> false
     }
 

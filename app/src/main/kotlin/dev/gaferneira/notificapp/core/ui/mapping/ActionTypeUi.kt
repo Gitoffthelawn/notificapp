@@ -6,6 +6,7 @@ import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.automirrored.filled.Reply
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Alarm
+import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
@@ -33,6 +34,7 @@ data class ActionTypeUi(
     val icon: ImageVector,
 )
 
+@Suppress("CyclomaticComplexMethod") // flat exhaustive when over the action types
 fun ActionType.ui(): ActionTypeUi = when (this) {
     ActionType.SAVE_DATA -> actionTypeUi(R.string.action_type_save_data_label, R.string.action_type_save_data_description, Icons.Default.Save)
     ActionType.CREATE_ALARM -> actionTypeUi(R.string.action_type_create_alarm_label, R.string.action_type_create_alarm_description, Icons.Default.Alarm)
@@ -45,6 +47,7 @@ fun ActionType.ui(): ActionTypeUi = when (this) {
     ActionType.SEND_REPLY -> actionTypeUi(R.string.action_type_send_reply_label, R.string.action_type_send_reply_description, Icons.AutoMirrored.Filled.Reply)
     ActionType.TAP_NOTIFICATION_ACTION -> actionTypeUi(R.string.action_type_tap_notification_action_label, R.string.action_type_tap_notification_action_description, Icons.Default.TouchApp)
     ActionType.OPEN_NOTIFICATION -> actionTypeUi(R.string.action_type_open_notification_label, R.string.action_type_open_notification_description, Icons.AutoMirrored.Filled.OpenInNew)
+    ActionType.OPEN_APP -> actionTypeUi(R.string.action_type_open_app_label, R.string.action_type_open_app_description, Icons.Default.Apps)
     ActionType.QUICK_ACTIONS -> actionTypeUi(R.string.action_type_quick_actions_label, R.string.action_type_quick_actions_description, Icons.Default.Bolt)
     ActionType.COPY_TO_CLIPBOARD -> actionTypeUi(R.string.action_type_copy_to_clipboard_label, R.string.action_type_copy_to_clipboard_description, Icons.Default.ContentCopy)
 }
@@ -67,6 +70,7 @@ fun ActionType.group(): ActionTypeGroup = when (this) {
     ActionType.SNOOZE_NOTIFICATION,
     ActionType.TAP_NOTIFICATION_ACTION,
     ActionType.OPEN_NOTIFICATION,
+    ActionType.OPEN_APP,
     ActionType.SEND_REPLY,
     -> ActionTypeGroup.HANDLE_NOTIFICATION
 
@@ -88,6 +92,7 @@ fun actionTypeSections(): List<Pair<ActionTypeGroup, List<ActionType>>> = listOf
     ActionType.SNOOZE_NOTIFICATION,
     ActionType.TAP_NOTIFICATION_ACTION,
     ActionType.OPEN_NOTIFICATION,
+    ActionType.OPEN_APP,
     ActionType.SEND_REPLY,
     ActionType.CREATE_ALARM,
     ActionType.FLASH_ALERT,

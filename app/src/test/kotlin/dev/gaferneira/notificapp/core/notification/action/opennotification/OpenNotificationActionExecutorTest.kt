@@ -107,7 +107,7 @@ class OpenNotificationActionExecutorTest {
     @Test
     fun `prompt handoff succeeds with the original handle`() = runTest {
         every { capability.canPrompt() } returns true
-        every { prompt.post(key, notification.appName, notification.title, target) } returns true
+        every { prompt.post(key, notification.appName, notification.title, target, OpenAlertKind.Notification) } returns true
 
         execute() shouldBe ActionOutcome.SUCCESS
     }
@@ -118,7 +118,7 @@ class OpenNotificationActionExecutorTest {
         verify { prompt wasNot Called }
 
         every { capability.canPrompt() } returns true
-        every { prompt.post(key, notification.appName, notification.title, target) } returns false
+        every { prompt.post(key, notification.appName, notification.title, target, OpenAlertKind.Notification) } returns false
         execute() shouldBe ActionOutcome.SKIPPED
     }
 

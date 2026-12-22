@@ -212,6 +212,7 @@ class RuleJsonCodecGoldenFileTest {
         ActionType.QUICK_ACTIONS,
         ActionType.SEND_BROADCAST,
         ActionType.OPEN_NOTIFICATION,
+        ActionType.OPEN_APP,
     )
 
     @Test

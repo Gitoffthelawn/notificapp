@@ -129,7 +129,7 @@ private fun List<AppInfo>.matchingSearch(query: String): List<AppInfo> = sortedB
     app.name.contains(query, ignoreCase = true) || app.packageName.contains(query, ignoreCase = true)
 }
 
-/** A single tap selects the receiver; Any app clears the package restriction. */
+/** A single tap selects the app; with [allowAny], Any app clears the package restriction. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SingleAppSelectionPicker(
@@ -139,6 +139,8 @@ internal fun SingleAppSelectionPicker(
     isLoading: Boolean,
     onPick: (AppInfo?) -> Unit,
     onDismiss: () -> Unit,
+    title: String = stringResource(R.string.broadcast_only_deliver_to),
+    allowAny: Boolean = true,
 ) {
     var search by rememberSaveable { mutableStateOf("") }
     val apps = remember(search, availableApps) { availableApps.matchingSearch(search) }
@@ -148,17 +150,19 @@ internal fun SingleAppSelectionPicker(
         modifier = modifier.statusBarsPadding().fillMaxSize(),
     ) {
         Column(modifier = Modifier.fillMaxWidth().sheetInsetsPadding()) {
-            PickerHeader(onDismiss = onDismiss, title = stringResource(R.string.broadcast_only_deliver_to))
+            PickerHeader(onDismiss = onDismiss, title = title)
             PickerSearchField(value = search, onValueChange = { search = it })
             LazyColumn(modifier = Modifier.weight(1f).selectableGroup()) {
-                item {
-                    SheetOptionRow(
-                        icon = Icons.Default.Apps,
-                        title = stringResource(R.string.broadcast_any_app),
-                        supportingText = null,
-                        selected = selectedPackage == null,
-                        onClick = { onPick(null) },
-                    )
+                if (allowAny) {
+                    item {
+                        SheetOptionRow(
+                            icon = Icons.Default.Apps,
+                            title = stringResource(R.string.broadcast_any_app),
+                            supportingText = null,
+                            selected = selectedPackage == null,
+                            onClick = { onPick(null) },
+                        )
+                    }
                 }
                 if (isLoading) item { CircularProgressIndicator() }
                 items(apps, key = { it.packageName }) { app ->

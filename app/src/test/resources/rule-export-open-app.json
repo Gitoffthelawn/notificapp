@@ -1,0 +1,35 @@
+{
+    "format": "notificapp-rules",
+    "schemaVersion": 1,
+    "webhooks": [],
+    "rules": [
+        {
+            "id": "open-app-rule",
+            "name": "Open an app",
+            "description": null,
+            "category": null,
+            "isActive": true,
+            "isDryRun": false,
+            "deleteRawContentAfterExtraction": false,
+            "targetApps": null,
+            "isIncludeMode": true,
+            "conditionLogic": "ALL",
+            "conditions": [],
+            "actions": [
+                {
+                    "id": "open-app",
+                    "type": "open_app",
+                    "isEnabled": true,
+                    "config": {
+                        "open_app_package": "com.example.auth",
+                        "open_app_label": "Authenticator",
+                        "locked_behavior": "skip"
+                    },
+                    "fields": []
+                }
+            ],
+            "createdAt": 0,
+            "updatedAt": 0
+        }
+    ]
+}

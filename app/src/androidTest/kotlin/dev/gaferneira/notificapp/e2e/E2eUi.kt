@@ -66,6 +66,12 @@ internal class E2eUi(val device: UiDevice, val targetContext: Context) {
 
     fun has(selector: BySelector): Boolean = device.hasObject(selector)
 
+    /** Like [has], reading the real screen: a click may have worked while the cache still serves the previous one. */
+    private fun hasUncached(selector: BySelector): Boolean {
+        dropCachedNodes()
+        return device.hasObject(selector)
+    }
+
     /** Finds and clicks; a node recycled by a recomposition between find and click (stale) is simply re-found. */
     fun click(selector: BySelector, description: String, timeoutMs: Long = DEFAULT_TIMEOUT_MS) {
         repeat(MAX_CLICK_ATTEMPTS - 1) {
@@ -93,7 +99,7 @@ internal class E2eUi(val device: UiDevice, val targetContext: Context) {
                 if (attempt > 0 && device.hasObject(expected)) return
                 throw e
             }
-            if (device.wait(Until.hasObject(expected), CLICK_RESULT_TIMEOUT_MS)) return
+            if (device.wait(Until.hasObject(expected), CLICK_RESULT_TIMEOUT_MS) || hasUncached(expected)) return
         }
         throw AssertionError("Clicking did not produce $description after $MAX_CLICK_ATTEMPTS attempts")
     }

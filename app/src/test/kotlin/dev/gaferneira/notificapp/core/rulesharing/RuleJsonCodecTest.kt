@@ -508,6 +508,29 @@ class RuleJsonCodecTest {
     }
 
     @Test
+    fun `open app round-trips against its golden export`() {
+        val action = RuleAction.createOpenApp("open-app", AppInfo("com.example.auth", "Authenticator"), LockedBehavior.SKIP)
+        val openRule = createTestRule(id = "open-app-rule", name = "Open an app", actions = listOf(action))
+        val golden = checkNotNull(javaClass.getResource("/rule-export-open-app.json")).readText()
+
+        RuleJsonCodec.encode(openRule).trim() shouldBe golden.trim()
+
+        val decoded = RuleJsonCodec.decode(golden).getOrThrow().single()
+        decoded.rule.actions shouldBe listOf(action)
+        decoded.skippedActions shouldBe emptyList()
+    }
+
+    @Test
+    fun `open app without a package is skipped on import`() {
+        val action = RuleAction.createOpenApp("open-app", AppInfo("", "Nothing"))
+
+        val decoded = RuleJsonCodec.decode(RuleJsonCodec.encode(createTestRule(actions = listOf(action)))).getOrThrow().single()
+
+        decoded.rule.actions shouldBe emptyList()
+        decoded.skippedActions shouldBe listOf("open_app")
+    }
+
+    @Test
     fun `Quick actions round-trips against its golden export`() {
         val buttons = listOf(
             QuickActionButton(QuickActionKind.SHARE, "Share title", mapOf(QUICK_ACTION_TEXT_KEY to "{{title}}")),

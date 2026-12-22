@@ -501,7 +501,7 @@
     <string name="open_notification_locked_skip">No hacer nada</string>
     <string name="open_notification_skip_message">No se abre nada. Se conserva la notificación.</string>
     <string name="open_notification_history_note">Android no le dice a Notificapp si la app se abrió de verdad.</string>
-    <string name="open_notification_help_tap">¿Por qué hay que tocar? Android no permite que una app en segundo plano abra otra. Si permites «Mostrar sobre otras apps», Notificapp puede abrirla por ti. Solo usa ese permiso para esto.</string>
+    <string name="open_notification_help_tap">¿Por qué hay que tocar? Android no permite que una app en segundo plano abra otra. Si permites «Mostrar sobre otras apps», Notificapp puede abrirla por ti. Solo usa ese permiso para abrir apps y notificaciones según tus reglas.</string>
     <string name="open_notification_help_requested">Android no le dice a Notificapp si la app se abrió de verdad, por eso el historial muestra «Solicitado».</string>
     <string name="open_notification_summary_ask">Te pide que desbloquees el dispositivo si está bloqueado</string>
     <string name="open_notification_summary_skip">No hace nada si el dispositivo está bloqueado</string>
@@ -512,6 +512,17 @@
     <string name="open_notification_unlock">Desbloquear</string>
     <string name="open_notification_not_now">Ahora no</string>
     <string name="open_notification_outcome_requested">Solicitado</string>
+    <string name="action_type_open_app_label">Abrir una app</string>
+    <string name="action_type_open_app_description">Abre la pantalla principal de la app que elijas</string>
+    <string name="open_app_action_name">Abrir %1$s</string>
+    <string name="open_app_chooser_title">App que se abre</string>
+    <string name="open_app_chooser_empty">Elige una app</string>
+    <string name="open_app_picker_title">Elige la app que se abrirá</string>
+    <string name="open_app_missing_title">%1$s no está instalada</string>
+    <string name="open_app_missing_message">No se abrirá nada hasta que la instales. También puedes elegir otra app.</string>
+    <string name="open_app_automatic_message">Cuando se cumple la regla, la app se abre sola, aunque estés usando otra app.</string>
+    <string name="open_app_blocked_title">Aún no puede abrir la app</string>
+    <string name="open_app_ask_automatic">La pantalla se enciende y te pide que desbloquees el teléfono. Luego se abre la app.</string>
     <string name="action_type_broadcast_label">Enviar a otra app</string>
     <string name="action_type_broadcast_summary">Enviar a otra app (%1$s)</string>
     <string name="action_type_broadcast_description">Pasa la notificación a Tasker, Home Assistant, ntfy u otra app de este teléfono.</string>
@@ -1989,7 +2000,8 @@
     </plurals>
     <string name="rule_details_health_invalid_pattern">Una expresión regular de esta regla no es válida</string>
     <string name="rule_details_health_empty_anchors">Un campo tiene el ancla inicial o final vacía</string>
-    <string name="rule_details_health_cannot_open_notifications">No puede abrir notificaciones: las de Notificapp están desactivadas</string>
+    <string name="rule_details_health_cannot_open_notifications">No puede abrir nada: las notificaciones de Notificapp están desactivadas</string>
+    <string name="rule_details_health_open_app_missing">%1$s no está instalada, así que no se puede abrir</string>
     <string name="rule_details_health_idle">Sin coincidencias en 30 días: revisa por qué</string>
     <string name="rule_details_health_sheet_title">Cosas por revisar</string>
     <string name="rule_details_health_action_apps">Elegir apps monitoreadas</string>

@@ -14,7 +14,7 @@ Notificapp needs it for one purpose: reading the text of notifications **from th
 
 **Display over other apps** (`SYSTEM_ALERT_WINDOW`) is optional and off by default. Notificapp works without it, and only you can turn it on, by allowing it manually in Android's settings.
 
-It is used for one thing: on Android 10 and later, it lets a rule with the "Open the notification" action open the matched notification automatically. Without it, Notificapp shows an alert that you tap instead.
+It is used by two actions, "Open the notification" and "Open an app": on Android 10 and later, it lets a rule open the matched notification, or the app you chose, automatically. Without it, Notificapp shows an alert that you tap instead.
 
 Notificapp does not use it to draw over other apps, read your screen, or collect any data. You can turn it off at any time in Android's settings.
 

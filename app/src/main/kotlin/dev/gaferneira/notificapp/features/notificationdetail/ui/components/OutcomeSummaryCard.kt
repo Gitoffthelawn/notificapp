@@ -24,6 +24,7 @@ import dev.gaferneira.notificapp.core.designsystem.component.StatusPillTone
 import dev.gaferneira.notificapp.core.designsystem.theme.NotificappTheme
 import dev.gaferneira.notificapp.core.ui.mapping.ui
 import dev.gaferneira.notificapp.domain.model.ActionOutcome
+import dev.gaferneira.notificapp.domain.model.ActionType
 import dev.gaferneira.notificapp.features.notificationdetail.contract.NotificationDetailContract.ActionResultChip
 import dev.gaferneira.notificapp.features.notificationdetail.contract.NotificationDetailContract.OutcomeSummary
 import dev.gaferneira.notificapp.features.notificationdetail.ui.NotificationDetailTestTags
@@ -88,7 +89,7 @@ private fun OutcomeSummary.summaryText(): String = when {
 /** "Dismiss" with a check when it worked; "Dismiss, Failed" in red when it did not. Icon and words, never color alone. */
 @Composable
 private fun ActionChip(chip: ActionResultChip, modifier: Modifier = Modifier) {
-    val label = stringResource(chip.type.ui().labelRes)
+    val label = actionName(chip.type, chip.appName)
     val outcomeRes = chip.outcome.labelRes(chip.type)
     val full = stringResource(R.string.notification_detail_action_with_outcome, label, stringResource(outcomeRes))
     StatusPill(
@@ -102,3 +103,7 @@ private fun ActionChip(chip: ActionResultChip, modifier: Modifier = Modifier) {
         modifier = modifier.clearAndSetSemantics { contentDescription = full },
     )
 }
+
+/** The action's name, naming the chosen app for Open an app. */
+@Composable
+internal fun actionName(type: ActionType, appName: String?): String = appName?.let { stringResource(R.string.open_app_action_name, it) } ?: stringResource(type.ui().labelRes)

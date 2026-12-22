@@ -42,6 +42,25 @@ class OutcomeSummaryMapperTest {
     }
 
     @Test
+    fun `opening two different apps gives one chip per app and the requested note`() {
+        val first = details("A", actions = listOf(ActionType.OPEN_APP to ActionOutcome.SUCCESS))
+        val second = details("B", actions = listOf(ActionType.OPEN_APP to ActionOutcome.SKIPPED))
+
+        val summary = summarizeOutcome(
+            listOf(
+                first.copy(triggeredActions = first.triggeredActions.map { it.copy(appName = "Maps") }),
+                second.copy(triggeredActions = second.triggeredActions.map { it.copy(appName = "Mail") }),
+            ),
+        )
+
+        summary.openNotificationRequested shouldBe true
+        summary.actions shouldBe listOf(
+            ActionResultChip(ActionType.OPEN_APP, ActionOutcome.SUCCESS, "Maps"),
+            ActionResultChip(ActionType.OPEN_APP, ActionOutcome.SKIPPED, "Mail"),
+        )
+    }
+
+    @Test
     fun `no executions is an empty summary`() {
         summarizeOutcome(emptyList()).let {
             it.handledCount shouldBe 0

@@ -106,7 +106,7 @@ object NotificationDetailContract {
     )
 
     /** An action type with its merged outcome (failure wins over success over suppressed over skipped). */
-    data class ActionResultChip(val type: ActionType, val outcome: ActionOutcome)
+    data class ActionResultChip(val type: ActionType, val outcome: ActionOutcome, val appName: String? = null)
 
     /** A saved field shown once; several [values] only when rules saved different values under the same name. */
     data class SavedField(val name: String, val values: List<SavedValue>)
@@ -219,6 +219,8 @@ object NotificationDetailContract {
         val actionId: String,
         val type: ActionType,
         val outcome: ActionOutcome?,
+        /** The app an Open an app action is set to open, from the rule as it is now. */
+        val appName: String? = null,
     )
 
     /**

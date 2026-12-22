@@ -19,3 +19,11 @@ internal fun LockedBehavior.openNotificationActionText(): String = stringResourc
     stringResource(R.string.action_type_open_notification_label),
     summaryText(),
 )
+
+/** "Open Maps (Asks you to unlock if locked)", or without the lock option when [behavior] is null; null without an app. */
+@Composable
+internal fun openAppActionText(appName: String?, behavior: LockedBehavior?): String? {
+    if (appName == null) return null
+    val action = stringResource(R.string.open_app_action_name, appName)
+    return behavior?.let { stringResource(R.string.open_notification_action_summary, action, it.summaryText()) } ?: action
+}
