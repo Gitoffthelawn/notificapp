@@ -10,7 +10,7 @@
 Rules that act on your notifications automatically: dismiss the noise, snooze things until later, get alerted for what matters. And unlike other notification tools, Notificapp can also **read** them: it extracts the data inside (amounts, tracking numbers, dates) into a structured dataset you own. **If this notification, then that.** All on your device.
 
 <a href="https://f-droid.org/packages/dev.gaferneira.notificapp/"><img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png" alt="Get it on F-Droid" height="80"></a>
-<a href="https://github.com/gaferneira/notificapp/releases/latest"><img src="https://img.shields.io/badge/Download-APK-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Download the APK from GitHub Releases" height="40"></a>
+<a href="https://github.com/gaferneira/notificapp/releases/latest"><img src="docs/media/download-apk.png" alt="Download the APK from GitHub Releases" height="80"></a>
 
 | Rule details | Extracted data | Rule templates | Insights |
 |:---:|:---:|:---:|:---:|
@@ -23,7 +23,7 @@ Rules that act on your notifications automatically: dismiss the noise, snooze th
 - **Track spending from your bank's notifications**: every *"You paid €12.50 at…"* becomes a row (amount, merchant, date). No bank API, no third-party finance app.
 - **Keep every tracking number**: carrier, code and status from delivery notifications, in one searchable place.
 - **Silence the noise**: auto-dismiss promo spam, snooze the group chat until after work.
-- **Bridge notifications to your smart home**: send extracted data to Home Assistant or any server via webhooks.
+- **Bridge notifications to other tools**: send extracted data to Home Assistant or any server with a webhook, or to Tasker and other apps on your phone.
 - **Never miss a critical alert**: flash the camera light or ring an alarm, even on silent.
 - **Own your data**: browse, filter and export it as CSV or JSON anytime.
 
@@ -31,8 +31,34 @@ Rules that act on your notifications automatically: dismiss the noise, snooze th
 
 1. **Select apps to monitor**: only notifications from apps you enable are captured.
 2. **Create a rule from a real notification**: match on app, text, or a detected amount (e.g. "amount > 500"), or start from a template.
-3. **Choose what happens**: dismiss, snooze, alarm, flash, read aloud, copy to clipboard, post a companion notification with quick actions, webhook, or extract data fields.
+3. **Choose what happens**: pick one or more of the [14 actions](#actions).
 4. **Rules run automatically** as notifications arrive. Test them against past notifications or in dry-run mode first.
+
+## Actions
+
+A rule can run one or more of these when a notification matches:
+
+| Action | What it does |
+|--------|--------------|
+| **Handle the notification** | |
+| Dismiss notification | Removes it from the notification shade |
+| Snooze notification | Hides it and brings it back after a delay or at set times, or lets one through and holds the rest for a while |
+| Tap a notification button (beta) | Presses one of its buttons, such as "Mark as read" or "Archive" |
+| Open the notification (beta) | Opens what you'd get by tapping it, automatically or with one tap |
+| Open an app (beta) | Opens the main screen of an app you choose, automatically or with one tap |
+| Send reply (beta) | Replies with your text, in apps that support direct reply |
+| **Get my attention** | |
+| Create alarm | Rings and vibrates, with an optional full-screen alarm, its own snooze and repeat reminders |
+| Flash alert | Blinks the camera flash |
+| Read aloud | Speaks a message built from the notification's data, using on-device text-to-speech |
+| Quick actions | Posts a notification with up to 3 buttons: copy, share, call, open a link, open in maps, add to calendar or details |
+| **Capture & share** | |
+| Extract data | Saves amounts, dates, codes and other fields as structured records you can search, total and export |
+| Copy to clipboard | Copies text from the notification, such as a one-time code |
+| Send webhook | Sends the data to your own server or service with an HTTP POST |
+| Send to another app | Passes the data to Tasker, Home Assistant, ntfy or any app that receives Android broadcasts |
+
+**Rules match on** the app, title, text (including regular expressions), a number or amount, an extracted value, the day of the week or the time of day. See [Capabilities](docs/capabilities.md) for every option and limit.
 
 ## Install
 
