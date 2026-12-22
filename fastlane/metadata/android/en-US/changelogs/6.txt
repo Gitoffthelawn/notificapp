@@ -1,0 +1,3 @@
+New: open a matched notification or any app, automatically or with one tap (beta). Send notification data to Tasker, Home Assistant or another app. Quick actions adds buttons such as Copy or Share. "Hold until 5 PM" template. Sending data off the phone asks for your screen lock.
+Improved: tidier action list with help, Inbox search in the top bar, a "Quiet" mark on rules that stopped matching.
+Fixed: imported rules keep their apps even if you don't monitor them.
