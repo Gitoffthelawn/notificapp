@@ -790,14 +790,15 @@
     <string name="action_type_copy_to_clipboard_label">Copy to clipboard</string>
     <string name="action_type_copy_to_clipboard_description">Copy text built from the notification\'s data, such as a verification code</string>
     <string name="action_type_send_reply_label">Send reply</string>
-    <string name="action_type_send_reply_description">Reply to the notification directly. Best effort: only works on apps that support it</string>
+    <string name="action_type_send_reply_description">Reply directly, in apps that support it</string>
     <string name="action_type_quick_actions_label">Quick actions</string>
     <string name="action_type_quick_actions_description">Show a notification with up to 3 action buttons</string>
     <string name="action_type_tap_notification_action_label">Tap a notification button</string>
     <string name="action_type_tap_notification_action_description">Press one of the notification\'s buttons, such as \"Mark as read\"</string>
 
     <!-- Tap notification button configuration -->
-    <string name="tap_action_limitations_note">Only taps buttons that work in the background. Buttons that need typing or open a screen are skipped, and buttons that require unlocking are skipped while the phone is locked. Check the notification\'s per-action outcomes to see whether it fired.</string>
+    <string name="tap_action_help_buttons">Only buttons that work in the background can be tapped. Buttons that need typing or open a screen are skipped.</string>
+    <string name="tap_action_help_locked">Buttons that require unlocking are skipped while the phone is locked.</string>
     <string name="tap_action_by_label">By label</string>
     <string name="tap_action_by_type">By type</string>
     <string name="tap_action_by_position">By position</string>
@@ -1219,9 +1220,11 @@
     <string name="copy_to_clipboard_source_label">Text to copy</string>
     <string name="copy_to_clipboard_source_custom">Custom text</string>
     <string name="copy_to_clipboard_toast">Copied to clipboard</string>
+    <string name="copy_to_clipboard_help_blank">If there\'s no text to copy, your clipboard stays as it was.</string>
+    <string name="copy_to_clipboard_help_sensitive">Android hides the copied text in its preview, because it may be a code or something private.</string>
     <string name="send_reply_text">Reply text</string>
     <string name="send_reply_text_hint">Got it, thanks {{field.&lt;id>}}</string>
-    <string name="send_reply_best_effort_note">Only works on apps that support direct reply. If they don\'t, this action quietly does nothing. Check the notification\'s per-action outcomes to see whether it fired.</string>
+    <string name="send_reply_help_support">The notification must have a reply button you can type in. If it doesn\'t, nothing is sent.</string>
     <string name="webhook_get_notice">This webhook uses GET — no payload is sent. Use query parameters on the webhook to pass data.</string>
     <string name="webhook_section_title">Webhook</string>
     <string name="webhook_new">New webhook</string>
@@ -1271,6 +1274,7 @@
     <string name="flash_options_title">Flash options</string>
     <string name="flash_count_label">Number of flashes: %1$d</string>
     <string name="flash_speed_label">Flash speed: %1$dms per phase</string>
+    <string name="flash_help_skipped">The flash stays off while Battery Saver is on, and on phones without a camera flash.</string>
     <string name="snooze_delivery_times">Delivery times</string>
     <string name="snooze_remove_time">Remove</string>
     <string name="snooze_add_time">+ Add time</string>
@@ -1315,6 +1319,7 @@
     <string name="how_it_works_title">How this works</string>
     <string name="how_it_works_expand_cd">Expand How this works</string>
     <string name="how_it_works_collapse_cd">Collapse How this works</string>
+    <string name="action_help_check_history">To see whether it worked, open the notification in your inbox and check the result of each action.</string>
     <string name="notification_preview_no_content">(no content)</string>
     <string name="notification_preview_field_chip">%1$s: %2$s</string>
     <string name="template_bank_payment_name">Bank payment tracker</string>
@@ -2092,6 +2097,8 @@
     <string name="quick_actions_dismiss_original">Dismiss the original notification</string>
     <string name="quick_actions_dismiss_off">Both notifications stay in your notification shade.</string>
     <string name="quick_actions_dismiss_locked">Added by this rule\'s Dismiss action. Remove that action to undo.</string>
+    <string name="quick_actions_help_removed">This notification goes away after 24 hours, or when you or the app remove the original. If the rule dismisses the original, it stays.</string>
+    <string name="quick_actions_help_buttons">A button is left out when the notification doesn\'t have the data it needs. If no button is left, nothing is shown.</string>
     <string name="quick_actions_button_label">Button label</string>
     <string name="quick_actions_button_label_helper">Leave empty to use the default label</string>
     <string name="quick_actions_kind_calendar_description">Creates a calendar event from a date in the notification</string>

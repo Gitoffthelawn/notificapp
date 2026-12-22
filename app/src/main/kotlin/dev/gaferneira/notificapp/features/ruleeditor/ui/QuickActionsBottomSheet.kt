@@ -36,6 +36,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.gaferneira.notificapp.R
+import dev.gaferneira.notificapp.core.designsystem.component.HowItWorksSection
 import dev.gaferneira.notificapp.core.designsystem.component.NotificappCard
 import dev.gaferneira.notificapp.core.designsystem.theme.NotificappTheme
 import dev.gaferneira.notificapp.core.ui.mvi.CollectOneOffEffects
@@ -119,6 +120,12 @@ internal fun QuickActionsContent(
         ButtonsSection(state = state, ruleFields = ruleFields, onEvent = onEvent)
         HorizontalDivider()
         DismissOriginalRow(checked = hasEnabledDismiss, onAlsoDismiss = onAlsoDismiss)
+        HowItWorksSection(
+            paragraphs = listOf(
+                stringResource(R.string.quick_actions_help_removed),
+                stringResource(R.string.quick_actions_help_buttons),
+            ),
+        )
     }
 }
 

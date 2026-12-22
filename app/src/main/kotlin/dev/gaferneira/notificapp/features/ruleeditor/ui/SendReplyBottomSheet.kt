@@ -2,11 +2,7 @@ package dev.gaferneira.notificapp.features.ruleeditor.ui
 
 import android.content.res.Configuration
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -19,6 +15,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.tooling.preview.Preview
 import dev.gaferneira.notificapp.R
 import dev.gaferneira.notificapp.core.designsystem.component.BetaBadge
+import dev.gaferneira.notificapp.core.designsystem.component.HowItWorksSection
 import dev.gaferneira.notificapp.core.designsystem.component.SheetAction
 import dev.gaferneira.notificapp.core.designsystem.component.SheetScaffold
 import dev.gaferneira.notificapp.core.designsystem.theme.NotificappTheme
@@ -91,20 +88,19 @@ private fun ColumnScope.SendReplySheetContent(
     onValueChange: (TextFieldValue) -> Unit,
     ruleFields: ImmutableList<RuleField>,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(NotificappTheme.tokens.spacing.sm)) {
-        BetaBadge()
-        Text(
-            text = stringResource(R.string.send_reply_best_effort_note),
-            style = MaterialTheme.typography.bodySmall,
-            color = NotificappTheme.tokens.colors.textSecondary,
-        )
-    }
+    BetaBadge()
     TemplateTextEditor(
         value = fieldValue,
         onValueChange = onValueChange,
         ruleFields = ruleFields,
         label = stringResource(R.string.send_reply_text),
         placeholder = stringResource(R.string.send_reply_text_hint),
+    )
+    HowItWorksSection(
+        paragraphs = listOf(
+            stringResource(R.string.send_reply_help_support),
+            stringResource(R.string.action_help_check_history),
+        ),
     )
 }
 

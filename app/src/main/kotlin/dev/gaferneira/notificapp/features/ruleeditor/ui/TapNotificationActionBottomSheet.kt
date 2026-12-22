@@ -33,6 +33,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.gaferneira.notificapp.R
 import dev.gaferneira.notificapp.core.designsystem.component.BetaBadge
+import dev.gaferneira.notificapp.core.designsystem.component.HowItWorksSection
 import dev.gaferneira.notificapp.core.designsystem.component.QuickFilterChip
 import dev.gaferneira.notificapp.core.designsystem.component.SheetAction
 import dev.gaferneira.notificapp.core.designsystem.component.SheetScaffold
@@ -101,11 +102,6 @@ private fun TapNotificationActionContent(
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(NotificappTheme.tokens.spacing.md)) {
         BetaBadge()
-        Text(
-            text = stringResource(R.string.tap_action_limitations_note),
-            style = MaterialTheme.typography.bodySmall,
-            color = NotificappTheme.tokens.colors.textSecondary,
-        )
         TapChoiceRow(
             choices = Mode.entries,
             selected = state.mode,
@@ -122,6 +118,13 @@ private fun TapNotificationActionContent(
                 onSelect = { onEvent(UiEvent.SelectPosition(it)) },
             )
         }
+        HowItWorksSection(
+            paragraphs = listOf(
+                stringResource(R.string.tap_action_help_buttons),
+                stringResource(R.string.tap_action_help_locked),
+                stringResource(R.string.action_help_check_history),
+            ),
+        )
     }
 }
 

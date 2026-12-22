@@ -531,14 +531,15 @@
     <string name="action_type_copy_to_clipboard_description">Copia un texto creado con los datos de la notificación, como un código de verificación</string>
     <string name="action_type_read_aloud_description">Dice un mensaje breve creado con los datos de la notificación</string>
     <string name="action_type_send_reply_label">Enviar respuesta</string>
-    <string name="action_type_send_reply_description">Responde directamente a la notificación. Puede fallar: solo funciona en apps compatibles</string>
+    <string name="action_type_send_reply_description">Responde directamente, en apps compatibles</string>
     <string name="action_type_quick_actions_label">Acciones rápidas</string>
     <string name="action_type_quick_actions_description">Muestra una notificación con hasta 3 botones de acción</string>
     <string name="action_type_tap_notification_action_label">Pulsar un botón de la notificación</string>
     <string name="action_type_tap_notification_action_description">Pulsa uno de los botones de la notificación, como \"Marcar como leído\"</string>
 
     <!-- Tap notification button configuration -->
-    <string name="tap_action_limitations_note">Solo pulsa botones que funcionan en segundo plano. Se omiten los botones que requieren escribir o abren una pantalla, y los que requieren desbloquear se omiten mientras el teléfono está bloqueado. Revisa los resultados por acción de la notificación para ver si se ejecutó.</string>
+    <string name="tap_action_help_buttons">Solo se pueden pulsar botones que funcionan en segundo plano. Se omiten los que requieren escribir o abren una pantalla.</string>
+    <string name="tap_action_help_locked">Los botones que requieren desbloquear se omiten mientras el teléfono está bloqueado.</string>
     <string name="tap_action_by_label">Por etiqueta</string>
     <string name="tap_action_by_type">Por tipo</string>
     <string name="tap_action_by_position">Por posición</string>
@@ -1037,11 +1038,13 @@
     <string name="copy_to_clipboard_source_label">Texto a copiar</string>
     <string name="copy_to_clipboard_source_custom">Texto personalizado</string>
     <string name="copy_to_clipboard_toast">Copiado al portapapeles</string>
+    <string name="copy_to_clipboard_help_blank">Si no hay texto que copiar, tu portapapeles se queda como estaba.</string>
+    <string name="copy_to_clipboard_help_sensitive">Android oculta el texto copiado en su vista previa, porque puede ser un código o algo privado.</string>
     <string name="read_aloud_spoken_text">Texto hablado</string>
     <string name="read_aloud_spoken_hint">Recibido {{field.&lt;id>}} de {{field.&lt;id>}}</string>
     <string name="send_reply_text">Texto de la respuesta</string>
     <string name="send_reply_text_hint">Entendido, gracias {{field.&lt;id>}}</string>
-    <string name="send_reply_best_effort_note">Solo funciona en apps que admiten respuesta directa. Si no la admiten, esta acción no hace nada en silencio: revisa los resultados por acción de la notificación para ver si se ejecutó.</string>
+    <string name="send_reply_help_support">La notificación debe tener un botón de respuesta en el que se pueda escribir. Si no lo tiene, no se envía nada.</string>
     <string name="webhook_get_notice">Este webhook usa GET: no se envía ninguna carga. Usa parámetros de consulta en el webhook para pasar datos.</string>
     <string name="webhook_section_title">Webhook</string>
     <string name="webhook_new">Nuevo webhook</string>
@@ -1093,6 +1096,7 @@
     <string name="flash_options_title">Opciones del flash</string>
     <string name="flash_count_label">Cantidad de destellos: %1$d</string>
     <string name="flash_speed_label">Velocidad del flash: %1$d ms por fase</string>
+    <string name="flash_help_skipped">El flash no se enciende con el ahorro de batería activado ni en teléfonos sin flash de cámara.</string>
     <string name="snooze_delivery_times">Horas de entrega</string>
     <string name="snooze_remove_time">Quitar</string>
     <string name="snooze_add_time">+ Añadir hora</string>
@@ -1139,6 +1143,7 @@
     <string name="how_it_works_title">Cómo funciona</string>
     <string name="how_it_works_expand_cd">Expandir Cómo funciona</string>
     <string name="how_it_works_collapse_cd">Contraer Cómo funciona</string>
+    <string name="action_help_check_history">Para saber si funcionó, abre la notificación en tu bandeja y revisa el resultado de cada acción.</string>
     <string name="notification_preview_no_content">(sin contenido)</string>
     <string name="notification_preview_field_chip">%1$s: %2$s</string>
     <string name="template_bank_payment_name">Seguimiento de pagos bancarios</string>
@@ -2124,6 +2129,8 @@
     <string name="quick_actions_dismiss_original">Descartar la notificación original</string>
     <string name="quick_actions_dismiss_off">Ambas notificaciones permanecen en tu panel de notificaciones.</string>
     <string name="quick_actions_dismiss_locked">Añadido por la acción Descartar de esta regla. Quita esa acción para deshacerlo.</string>
+    <string name="quick_actions_help_removed">Esta notificación desaparece a las 24 horas, o cuando tú o la app quitáis la original. Si la regla descarta la original, se queda.</string>
+    <string name="quick_actions_help_buttons">Se omite un botón cuando la notificación no tiene los datos que necesita. Si no queda ningún botón, no se muestra nada.</string>
     <string name="quick_actions_button_label">Etiqueta del botón</string>
     <string name="quick_actions_button_label_helper">Déjalo vacío para usar la etiqueta predeterminada</string>
     <string name="quick_actions_kind_calendar_description">Crea un evento de calendario a partir de una fecha de la notificación</string>

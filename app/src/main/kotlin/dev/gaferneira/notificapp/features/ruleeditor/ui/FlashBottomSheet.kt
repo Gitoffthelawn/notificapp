@@ -8,6 +8,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import dev.gaferneira.notificapp.R
+import dev.gaferneira.notificapp.core.designsystem.component.HowItWorksSection
 import dev.gaferneira.notificapp.core.ui.mapping.ui
 import dev.gaferneira.notificapp.domain.model.ActionType
 import dev.gaferneira.notificapp.domain.model.DEFAULT_FLASH_COOLDOWN_SECONDS
@@ -66,6 +67,12 @@ fun FlashBottomSheet(
             onFlashCountChange = { flashCount = it },
             onFlashDurationChange = { flashDurationMs = it },
             onCooldownSecondsChange = { cooldownSeconds = it },
+        )
+        HowItWorksSection(
+            paragraphs = listOf(
+                stringResource(R.string.flash_help_skipped),
+                stringResource(R.string.action_help_check_history),
+            ),
         )
     }
 }

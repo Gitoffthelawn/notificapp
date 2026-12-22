@@ -1,6 +1,7 @@
 package dev.gaferneira.notificapp.features.ruleeditor.ui
 
 import android.content.res.Configuration
+import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -26,6 +27,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.tooling.preview.Preview
 import dev.gaferneira.notificapp.R
+import dev.gaferneira.notificapp.core.designsystem.component.HowItWorksSection
 import dev.gaferneira.notificapp.core.designsystem.component.SheetAction
 import dev.gaferneira.notificapp.core.designsystem.component.SheetScaffold
 import dev.gaferneira.notificapp.core.designsystem.theme.NotificappTheme
@@ -106,6 +108,12 @@ fun CopyToClipboardBottomSheet(
                 placeholder = stringResource(R.string.copy_to_clipboard_hint),
             )
         }
+        HowItWorksSection(
+            paragraphs = listOfNotNull(
+                stringResource(R.string.copy_to_clipboard_help_blank),
+                stringResource(R.string.copy_to_clipboard_help_sensitive).takeIf { Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU },
+            ),
+        )
     }
 }
 

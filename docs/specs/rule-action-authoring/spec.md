@@ -346,12 +346,19 @@ The alarm sheet SHALL offer a "Repeat reminder" option with interval chips (30 s
 - **WHEN** the user taps an existing `CREATE_ALARM` card saved with interval `900`
 - **THEN** the sheet opens with repeat reminder on and the "15 min" chip selected
 
+### Requirement: How this works section
+The Tap a notification button, Send reply, Flash alert, Copy to clipboard and Quick actions sheets SHALL end their content with a "How this works" section that starts collapsed. It SHALL explain when the action is skipped or its result goes away. Anything the user must fix before the action can work SHALL stay visible outside the section. The Copy to clipboard text about Android's hidden preview SHALL only show on API 33 or later.
+
+#### Scenario: Limits are one tap away
+- **WHEN** the user opens the Flash alert sheet and expands "How this works"
+- **THEN** it says that the flash stays off in Battery Saver and on phones without a camera flash
+
 ### Requirement: Send-reply configuration sheet
-The Send reply sheet SHALL present a Beta badge, a notice that the action is best-effort (it only works on apps whose notifications expose a reply action), and a reply-text template editor with the same placeholder chip row as Read aloud. The confirm button SHALL be disabled while the template is blank, and the template SHALL be committed as `send_reply_template` only on confirm.
+The Send reply sheet SHALL present a Beta badge, a description saying that it only works with apps that support direct reply, a collapsed "How this works" section, and a reply-text template editor with the same placeholder chip row as Read aloud. The confirm button SHALL be disabled while the template is blank, and the template SHALL be committed as `send_reply_template` only on confirm.
 
 #### Scenario: Beta notice shown
 - **WHEN** the user adds a Send reply action
-- **THEN** the sheet shows the Beta badge and the best-effort notice
+- **THEN** the sheet shows the Beta badge and says that it only works with apps that support direct reply
 
 #### Scenario: Confirm disabled for a blank template
 - **GIVEN** the Send reply sheet with an empty text field
@@ -359,7 +366,7 @@ The Send reply sheet SHALL present a Beta badge, a notice that the action is bes
 
 ### Requirement: Tap a notification button configuration sheet
 
-The sheet SHALL show a Beta badge with a limitations note underneath and offer By label, By type, and By position. By label SHALL support multiple label values, the condition text operators with negated operators omitted, and an Ignore case switch. By type SHALL offer Android semantic types and an optional label fallback. A fallback entered in the sheet SHALL use case-insensitive Contains matching. By position SHALL offer 1, 2, and 3, counting only eligible buttons. Add or Update SHALL require a valid target for the selected mode. Label mode requires at least one added non-blank value, and a blank fallback is omitted in type mode.
+The sheet SHALL show a Beta badge, explain its limitations in a collapsed "How this works" section, and offer By label, By type, and By position. By label SHALL support multiple label values, the condition text operators with negated operators omitted, and an Ignore case switch. By type SHALL offer Android semantic types and an optional label fallback. A fallback entered in the sheet SHALL use case-insensitive Contains matching. By position SHALL offer 1, 2, and 3, counting only eligible buttons. Add or Update SHALL require a valid target for the selected mode. Label mode requires at least one added non-blank value, and a blank fallback is omitted in type mode.
 
 #### Scenario: Confirm a label target
 - **GIVEN** By label is selected with no added values
