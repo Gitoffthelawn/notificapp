@@ -124,11 +124,7 @@ internal class RuleRepositoryImpl @Inject constructor(
 
         val targetPackagesByRule = ruleDao.getTargetAppsForRules(ruleIds).groupBy({ it.ruleId }, { it.packageName })
         val allTargetPackages = targetPackagesByRule.values.flatten().distinct()
-        val appInfoByPackage = if (allTargetPackages.isEmpty()) {
-            emptyMap()
-        } else {
-            selectedAppDao.getByPackageNames(allTargetPackages).associate { it.packageName to AppInfo(it.packageName, it.appName) }
-        }
+        val appInfoByPackage = loadAppInfo(allTargetPackages).associateBy { it.packageName }
 
         return entities.map { entity ->
             val actions = actionsByRule[entity.id].orEmpty()
@@ -192,17 +188,16 @@ internal class RuleRepositoryImpl @Inject constructor(
         }
     }
 
+    /** Load target apps for a rule, or null when it applies to all apps. */
+    private suspend fun loadTargetApps(ruleId: String): List<AppInfo>? = loadAppInfo(ruleDao.getTargetAppsForRule(ruleId)).takeIf { it.isNotEmpty() }
+
     /**
-     * Load target apps for a rule.
+     * An app that is not monitored (common in imported rules) has no stored name, so its package name stands in.
+     * Leaving it out would turn the rule into an all-apps rule the next time it is saved.
      */
-    private suspend fun loadTargetApps(ruleId: String): List<AppInfo>? {
-        val packageNames = ruleDao.getTargetAppsForRule(ruleId).takeIf { it.isNotEmpty() } ?: return null
-        val entities = selectedAppDao.getByPackageNames(packageNames)
-        return entities.map { entity ->
-            AppInfo(
-                packageName = entity.packageName,
-                name = entity.appName,
-            )
-        }.takeIf { it.isNotEmpty() }
+    private suspend fun loadAppInfo(packageNames: List<String>): List<AppInfo> {
+        if (packageNames.isEmpty()) return emptyList()
+        val names = selectedAppDao.getByPackageNames(packageNames).associate { it.packageName to it.appName }
+        return packageNames.map { AppInfo(packageName = it, name = names[it] ?: it) }
     }
 }

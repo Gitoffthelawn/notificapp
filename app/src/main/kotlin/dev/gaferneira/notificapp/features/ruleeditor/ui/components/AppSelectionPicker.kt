@@ -88,7 +88,8 @@ fun AppSelectionPicker(
     var searchQuery by remember { mutableStateOf("") }
     var tempSelectedPackages by remember { mutableStateOf(selectedApps.map { it.packageName }.toSet()) }
 
-    val filteredApps = remember(searchQuery, availableApps) { availableApps.matchingSearch(searchQuery) }
+    val apps = remember(availableApps, selectedApps) { availableApps.includingSelected(selectedApps) }
+    val filteredApps = remember(searchQuery, apps) { apps.matchingSearch(searchQuery) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -119,11 +120,14 @@ fun AppSelectionPicker(
             PickerBottomBar(
                 selectedCount = tempSelectedPackages.size,
                 onClearAll = { tempSelectedPackages = emptySet() },
-                onConfirm = { onConfirm(availableApps.filter { it.packageName in tempSelectedPackages }) },
+                onConfirm = { onConfirm(apps.filter { it.packageName in tempSelectedPackages }) },
             )
         }
     }
 }
+
+/** Keeps the rule's apps that are not monitored in the list, so confirming the picker does not drop them silently. */
+internal fun List<AppInfo>.includingSelected(selected: List<AppInfo>): List<AppInfo> = (this + selected).distinctBy { it.packageName }
 
 private fun List<AppInfo>.matchingSearch(query: String): List<AppInfo> = sortedBy { it.name.lowercase() }.filter { app ->
     app.name.contains(query, ignoreCase = true) || app.packageName.contains(query, ignoreCase = true)

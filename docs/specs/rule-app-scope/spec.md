@@ -77,6 +77,14 @@ The rule-sharing wire format (`RuleExportDto` / `RuleWireMapper`) SHALL carry `i
 - **THEN** the golden fixture includes the `isIncludeMode` field in its expected JSON
 - **AND** `schemaVersion` in the fixture is `1`
 
+### Requirement: Target apps that are not monitored are kept
+A rule SHALL keep every target app when it is loaded, shown, edited, taken live or exported, even when the app is not in the monitored list. Such an app SHALL be shown by its package name when no app name is stored. The rule editor's app picker SHALL list the rule's current target apps next to the monitored ones, so they are only removed when the user deselects them.
+
+#### Scenario: Imported rule for an app that is not monitored goes live
+- **GIVEN** an imported dry-run rule with `targetApps = [AppA]` and AppA is not monitored
+- **WHEN** the user turns dry run off or saves the rule without changing its apps
+- **THEN** the rule still targets only AppA and does not become an all-apps rule
+
 ### Requirement: One installed-apps source with a hard block list
 Both the monitored-apps screen and the rule editor's app-scope picker SHALL list apps from the same source (`InstalledAppsRepository`): apps with a launcher activity (including preinstalled system apps such as an OEM SMS app), plus `com.android.shell` in debug builds only. The rule editor SHALL offer only monitored apps that this source still reports, so a rule cannot target an app that cannot be monitored. The packages `com.google.android.cellbroadcastreceiver`, `com.android.cellbroadcastreceiver` (emergency alerts), `com.android.systemui` and the app's own package SHALL never be listed, and the capture path (listener and `ProcessNotificationUseCase`) SHALL ignore notifications from them even if they were selected through an imported rule or restored backup.
 

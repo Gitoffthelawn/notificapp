@@ -84,6 +84,35 @@ class RuleRepositoryImplTest {
     }
 
     @Test
+    fun `target apps that are not monitored stay in the rule`() = runTest(testDispatcher) {
+        coEvery { ruleDao.getAll() } returns listOf(ruleEntity(id = "r1"))
+        coEvery { ruleDao.getConditionsForRules(listOf("r1")) } returns emptyList()
+        coEvery { ruleDao.getActionsForRules(listOf("r1")) } returns emptyList()
+        coEvery { ruleDao.getFieldsForActions(emptyList()) } returns emptyList()
+        coEvery { ruleDao.getTargetAppsForRules(listOf("r1")) } returns
+            listOf(RuleTargetAppEntity("r1", "com.bank"), RuleTargetAppEntity("r1", "com.other"))
+        coEvery { selectedAppDao.getByPackageNames(listOf("com.bank", "com.other")) } returns
+            listOf(SelectedAppEntity(packageName = "com.bank", appName = "Bank"))
+
+        val rule = repository.getAllRules().getOrThrow().single()
+
+        rule.targetApps!!.map { it.packageName to it.name } shouldBe listOf("com.bank" to "Bank", "com.other" to "com.other")
+    }
+
+    @Test
+    fun `getRule keeps target apps that are not monitored`() = runTest(testDispatcher) {
+        coEvery { ruleDao.getById("r1") } returns ruleEntity(id = "r1")
+        coEvery { ruleDao.getConditionsForRule("r1") } returns emptyList()
+        coEvery { ruleDao.getActionsForRule("r1") } returns emptyList()
+        coEvery { ruleDao.getTargetAppsForRule("r1") } returns listOf("com.other")
+        coEvery { selectedAppDao.getByPackageNames(listOf("com.other")) } returns emptyList()
+
+        val rule = repository.getRule("r1").getOrThrow()
+
+        rule!!.targetApps!!.map { it.packageName } shouldBe listOf("com.other")
+    }
+
+    @Test
     fun `rule with no target-app rows yields null targetApps`() = runTest(testDispatcher) {
         coEvery { ruleDao.getAll() } returns listOf(ruleEntity(id = "g"))
         coEvery { ruleDao.getConditionsForRules(listOf("g")) } returns emptyList()
