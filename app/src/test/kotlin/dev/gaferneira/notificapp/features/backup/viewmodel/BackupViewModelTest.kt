@@ -17,6 +17,7 @@ import dev.gaferneira.notificapp.features.backup.contract.BackupContract.UiEffec
 import dev.gaferneira.notificapp.features.backup.contract.BackupContract.UiEvent
 import dev.gaferneira.notificapp.testutil.fakes.FakeBackupFileStore
 import dev.gaferneira.notificapp.testutil.fakes.FakeBackupRepository
+import dev.gaferneira.notificapp.testutil.fakes.FakeDeviceCredentialStatus
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldEndWith
 import io.kotest.matchers.string.shouldStartWith
@@ -41,6 +42,7 @@ class BackupViewModelTest {
     private val fileStore = FakeBackupFileStore()
     private val navigationHandler = NavigationHandler()
     private val messenger = AppMessenger()
+    private val credentialStatus = FakeDeviceCredentialStatus()
     private val inbox = ExternalBackupFileInbox()
     private lateinit var viewModel: BackupViewModel
 
@@ -51,7 +53,7 @@ class BackupViewModelTest {
         Dispatchers.setMain(testDispatcher)
         fileStore.documents["content://backup"] = validBackupBytes
         fileStore.documents["content://other"] = "{\"format\":\"notificapp-rules\"}".toByteArray()
-        viewModel = BackupViewModel(repository, fileStore, navigationHandler, messenger, inbox, testDispatcher)
+        viewModel = BackupViewModel(credentialStatus, repository, fileStore, navigationHandler, messenger, inbox, testDispatcher)
         testDispatcher.scheduler.advanceUntilIdle()
     }
 
@@ -557,6 +559,28 @@ class BackupViewModelTest {
             send(UiEvent.OnBackClicked)
 
             awaitItem() shouldBe NavigationCommand.GoBack
+        }
+    }
+
+    @Test
+    fun `secure restore waits for approval and cancellation keeps the backup preview`() = runTest(testDispatcher) {
+        credentialStatus.secure = true
+        chooseAndUnlock()
+
+        viewModel.effect.test {
+            send(UiEvent.OnRestoreClicked, UiEvent.OnRestoreConfirmed)
+            awaitItem() shouldBe UiEffect.RequestDeviceCredential
+            repository.restoreCalls shouldBe emptyList()
+
+            send(UiEvent.DeviceCredentialResult(false))
+            repository.restoreCalls shouldBe emptyList()
+            viewModel.uiState.value.preview shouldBe FakeBackupRepository.MANIFEST
+            viewModel.uiState.value.restoreError shouldBe null
+
+            send(UiEvent.OnRestoreClicked, UiEvent.OnRestoreConfirmed)
+            awaitItem() shouldBe UiEffect.RequestDeviceCredential
+            send(UiEvent.DeviceCredentialResult(true))
+            repository.restoreCalls.size shouldBe 1
         }
     }
 }

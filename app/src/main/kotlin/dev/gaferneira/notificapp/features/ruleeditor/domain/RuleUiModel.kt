@@ -28,6 +28,10 @@ data class RuleUiModel(
     val description: String = "",
     /** Rule category */
     val category: String = "",
+    /** Whether the stored rule is switched on. Editing never changes it; ignored for new rules, which start active. */
+    val isActive: Boolean = true,
+    /** When the stored rule was created - null for new rules */
+    val createdAt: Long? = null,
     /**
      * When true, matches are logged but no actions execute. Defaults to false: rules the user
      * builds (from scratch, a notification or a bundled template) act right away. Only rules
@@ -61,11 +65,12 @@ data class RuleUiModel(
         conditionLogic = conditionLogic,
         conditions = triggers,
         actions = actionsWithFieldsAttached(),
-        isActive = true,
+        isActive = id == null || isActive,
         isDryRun = isDryRun,
         deleteRawContentAfterExtraction = deleteRawContentAfterExtraction,
         targetApps = targetApps,
         isIncludeMode = isIncludeMode,
+        createdAt = createdAt?.takeIf { id != null } ?: System.currentTimeMillis(),
     )
 
     /** Plain-language summary of the draft (enabled actions only), built by the shared domain builder. */
@@ -93,6 +98,8 @@ data class RuleUiModel(
             name = rule.name,
             description = rule.description ?: "",
             category = rule.category.orEmpty(),
+            isActive = rule.isActive,
+            createdAt = rule.createdAt,
             isDryRun = rule.isDryRun,
             deleteRawContentAfterExtraction = rule.deleteRawContentAfterExtraction,
             targetApps = rule.targetApps?.toPersistentList() ?: persistentListOf(),

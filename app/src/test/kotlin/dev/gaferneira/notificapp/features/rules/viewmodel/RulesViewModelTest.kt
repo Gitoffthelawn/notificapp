@@ -2,6 +2,8 @@ package dev.gaferneira.notificapp.features.rules.viewmodel
 
 import app.cash.turbine.test
 import dev.gaferneira.notificapp.R
+import dev.gaferneira.notificapp.core.notification.outbound.ForwardingNotificationStatus
+import dev.gaferneira.notificapp.core.notification.outbound.OutboundReviewNotifier
 import dev.gaferneira.notificapp.core.rulesharing.ExportedWebhook
 import dev.gaferneira.notificapp.core.rulesharing.ExternalRuleFileInbox
 import dev.gaferneira.notificapp.core.rulesharing.RuleExportAction
@@ -11,8 +13,11 @@ import dev.gaferneira.notificapp.core.rulesharing.RuleImportResolver
 import dev.gaferneira.notificapp.core.rulesharing.RuleJsonCodec
 import dev.gaferneira.notificapp.core.ui.Resource
 import dev.gaferneira.notificapp.core.ui.UiText
+import dev.gaferneira.notificapp.core.ui.security.OutboundAuthorization
+import dev.gaferneira.notificapp.core.ui.security.OutboundDestinationLabel
 import dev.gaferneira.notificapp.domain.model.ActionType
 import dev.gaferneira.notificapp.domain.model.AppInfo
+import dev.gaferneira.notificapp.domain.model.Rule
 import dev.gaferneira.notificapp.domain.model.RuleExecution
 import dev.gaferneira.notificapp.domain.model.RuleField
 import dev.gaferneira.notificapp.domain.model.RuleMatchActivity
@@ -25,6 +30,7 @@ import dev.gaferneira.notificapp.domain.model.preferences.RulesStatusFilter
 import dev.gaferneira.notificapp.domain.model.preferences.UserPreferences
 import dev.gaferneira.notificapp.domain.repository.RuleRepository
 import dev.gaferneira.notificapp.features.rules.contract.CategoryCount
+import dev.gaferneira.notificapp.features.rules.contract.ForwardingCard
 import dev.gaferneira.notificapp.features.rules.contract.RuleFilter
 import dev.gaferneira.notificapp.features.rules.contract.RuleFilterChip
 import dev.gaferneira.notificapp.features.rules.contract.RulesEffect
@@ -32,6 +38,8 @@ import dev.gaferneira.notificapp.features.rules.contract.RulesEvent
 import dev.gaferneira.notificapp.testutil.createTestAction
 import dev.gaferneira.notificapp.testutil.createTestField
 import dev.gaferneira.notificapp.testutil.createTestRule
+import dev.gaferneira.notificapp.testutil.fakes.FakeDeviceCredentialStatus
+import dev.gaferneira.notificapp.testutil.fakes.FakeOutboundReviewRepository
 import dev.gaferneira.notificapp.testutil.fakes.FakeRuleExecutionRepository
 import dev.gaferneira.notificapp.testutil.fakes.FakeRuleFileStore
 import dev.gaferneira.notificapp.testutil.fakes.FakeRuleRepository
@@ -45,6 +53,7 @@ import io.mockk.mockk
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -58,6 +67,13 @@ import org.junit.jupiter.api.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class RulesViewModelTest {
+    private val reviews = FakeOutboundReviewRepository()
+    private val credentialStatus = FakeDeviceCredentialStatus()
+    private val reviewNotifier: OutboundReviewNotifier = mockk(relaxed = true)
+    private fun outboundAuthorization() = OutboundAuthorization(credentialStatus, OutboundDestinationLabel(webhookRepository), reviews, reviewNotifier)
+
+    private var forwardingAvailability = ForwardingNotificationStatus.Availability.ENABLED
+    private val forwardingStatus = ForwardingNotificationStatus { forwardingAvailability }
 
     private val testDispatcher = StandardTestDispatcher()
 
@@ -82,7 +98,7 @@ class RulesViewModelTest {
         testDispatcher.scheduler.advanceUntilIdle()
     }
 
-    private fun newViewModel(prefs: FakeUserPreferencesRepository) = RulesViewModel(ruleRepository, executionRepository, prefs, RuleImportResolver(webhookRepository), RuleExporter(webhookRepository), fileStore, inbox, testDispatcher)
+    private fun newViewModel(prefs: FakeUserPreferencesRepository) = RulesViewModel(ruleRepository, executionRepository, prefs, RuleImportResolver(webhookRepository), RuleExporter(webhookRepository), fileStore, outboundAuthorization(), reviews, forwardingStatus, inbox, testDispatcher)
 
     @AfterEach
     fun tearDown() {
@@ -1129,11 +1145,31 @@ class RulesViewModelTest {
     inner class LoadErrorTests {
 
         @Test
+        fun `the list stays loading until the rules arrive`() = runTest(testDispatcher) {
+            // Given: a database that has not answered yet
+            val stored = MutableSharedFlow<List<Rule>>()
+            val repository = mockk<RuleRepository>()
+            every { repository.observeAllRules() } returns stored
+            val vm = RulesViewModel(repository, executionRepository, FakeUserPreferencesRepository(), RuleImportResolver(webhookRepository), RuleExporter(webhookRepository), fileStore, outboundAuthorization(), reviews, forwardingStatus, inbox, testDispatcher)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            // Then: it does not claim there are no rules
+            vm.uiState.value.rules.shouldBeInstanceOf<Resource.Loading<*>>()
+
+            // When: the rules arrive
+            stored.emit(listOf(createTestRule(id = "a")))
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            // Then
+            vm.uiState.value.rules.getDataOrThrow().map { it.id } shouldBe listOf("a")
+        }
+
+        @Test
         fun `a failing rules stream surfaces an error state and retry recovers`() = runTest(testDispatcher) {
             // Given: a repository whose stream fails
             val repository = mockk<RuleRepository>()
             every { repository.observeAllRules() } returns flow { throw IllegalStateException("boom") }
-            val vm = RulesViewModel(repository, executionRepository, FakeUserPreferencesRepository(), RuleImportResolver(webhookRepository), RuleExporter(webhookRepository), fileStore, inbox, testDispatcher)
+            val vm = RulesViewModel(repository, executionRepository, FakeUserPreferencesRepository(), RuleImportResolver(webhookRepository), RuleExporter(webhookRepository), fileStore, outboundAuthorization(), reviews, forwardingStatus, inbox, testDispatcher)
             testDispatcher.scheduler.advanceUntilIdle()
             vm.uiState.value.rules.shouldBeInstanceOf<Resource.Error<*>>()
 
@@ -1144,6 +1180,94 @@ class RulesViewModelTest {
 
             // Then
             vm.uiState.value.rules.getDataOrThrow().map { it.id } shouldBe listOf("a")
+        }
+    }
+
+    @Nested
+    inner class OutboundRulesTests {
+        private fun outboundRule(isActive: Boolean = false) = createTestRule(
+            id = "outbound",
+            name = "Forward orders",
+            isActive = isActive,
+            actions = listOf(createTestAction(type = ActionType.SEND_WEBHOOK, config = mapOf(WEBHOOK_ID_KEY to "orders"))),
+        )
+
+        @Test
+        fun `outbound switch waits for approval and is marked for review on success`() = runTest(testDispatcher) {
+            credentialStatus.secure = true
+            val rule = outboundRule()
+            ruleRepository.setRules(listOf(rule))
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            viewModel.effect.test {
+                viewModel.onEvent(RulesEvent.OnRuleToggleActive(rule.id))
+                awaitItem().shouldBeInstanceOf<RulesEffect.RequestDeviceCredential>()
+                ruleRepository.currentRules().single().isActive shouldBe false
+
+                viewModel.onEvent(RulesEvent.DeviceCredentialResult(true))
+                testDispatcher.scheduler.advanceUntilIdle()
+                ruleRepository.currentRules().single().isActive shouldBe true
+                reviews.pendingIds shouldBe setOf(rule.id)
+            }
+        }
+
+        @Test
+        fun `ordinary switch enables immediately on a secure device`() = runTest(testDispatcher) {
+            credentialStatus.secure = true
+            val rule = createTestRule(isActive = false)
+            ruleRepository.setRules(listOf(rule))
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            viewModel.effect.test {
+                viewModel.onEvent(RulesEvent.OnRuleToggleActive(rule.id))
+                testDispatcher.scheduler.advanceUntilIdle()
+                ruleRepository.currentRules().single().isActive shouldBe true
+                reviews.pendingIds shouldBe emptySet()
+                expectNoEvents()
+            }
+        }
+
+        @Test
+        fun `denying a bulk prompt enables only ordinary rules`() = runTest(testDispatcher) {
+            credentialStatus.secure = true
+            val safe = createTestRule(id = "safe", isActive = false)
+            val outbound = outboundRule()
+            ruleRepository.setRules(listOf(safe, outbound))
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            viewModel.effect.test {
+                viewModel.onEvent(RulesEvent.OnSelectAllClicked)
+                viewModel.onEvent(RulesEvent.OnEnableSelectedClicked)
+                awaitItem() shouldBe RulesEffect.RequestBulkDeviceCredential(1)
+                ruleRepository.currentRules().none { it.isActive } shouldBe true
+
+                viewModel.onEvent(RulesEvent.DeviceCredentialResult(false))
+                testDispatcher.scheduler.advanceUntilIdle()
+                ruleRepository.currentRules().filter { it.isActive }.map { it.id } shouldBe listOf(safe.id)
+                reviews.pendingIds shouldBe emptySet()
+                awaitItem() shouldBe RulesEffect.ShowError(UiText.PluralResource(R.plurals.outbound_bulk_denied, 1, arrayOf(1)))
+            }
+        }
+
+        @Test
+        fun `blocked forwarding takes precedence and acknowledging the explainer hides it on subsequent visits`() = runTest(testDispatcher) {
+            forwardingAvailability = ForwardingNotificationStatus.Availability.CHANNEL_BLOCKED
+            ruleRepository.setRules(listOf(outboundRule(isActive = true)))
+            viewModel.onEvent(RulesEvent.OnResume)
+            testDispatcher.scheduler.advanceUntilIdle()
+            viewModel.uiState.value.forwardingCard shouldBe ForwardingCard.BLOCKED
+
+            forwardingAvailability = ForwardingNotificationStatus.Availability.ENABLED
+            viewModel.onEvent(RulesEvent.OnResume)
+            testDispatcher.scheduler.advanceUntilIdle()
+            viewModel.uiState.value.forwardingCard shouldBe ForwardingCard.EXPLAINER
+
+            viewModel.onEvent(RulesEvent.OnForwardingExplainerDismissed)
+            testDispatcher.scheduler.advanceUntilIdle()
+            viewModel.uiState.value.forwardingCard shouldBe null
+            val reopened = newViewModel(preferences)
+            testDispatcher.scheduler.advanceUntilIdle()
+            reopened.uiState.value.forwardingCard shouldBe null
         }
     }
 }

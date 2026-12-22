@@ -9,6 +9,7 @@ import dev.gaferneira.notificapp.core.ui.UiText
 import dev.gaferneira.notificapp.core.ui.messaging.AppMessenger
 import dev.gaferneira.notificapp.core.ui.navigation.NavigationHandler
 import dev.gaferneira.notificapp.core.ui.navigation.Routes
+import dev.gaferneira.notificapp.core.ui.security.OutboundAuthorization
 import dev.gaferneira.notificapp.domain.repository.RuleRepository
 import dev.gaferneira.notificapp.domain.repository.SelectedAppRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,6 +33,7 @@ import javax.inject.Inject
  * repositories directly from Composables"); they observe [appFlowState] and call
  * [recheckFlowState] instead.
  */
+@Suppress("LongParameterList") // App-level ViewModel: each argument is a distinct injected collaborator
 @HiltViewModel
 class MainViewModel @Inject constructor(
     private val repository: SelectedAppRepository,
@@ -40,6 +42,7 @@ class MainViewModel @Inject constructor(
     private val externalRuleFileInbox: ExternalRuleFileInbox,
     private val externalBackupFileInbox: ExternalBackupFileInbox,
     ruleRepository: RuleRepository,
+    private val outboundAuthorization: OutboundAuthorization,
 ) : ViewModel() {
 
     /**
@@ -77,6 +80,20 @@ class MainViewModel @Inject constructor(
         viewModelScope.launch {
             if (appFlowState.filterNotNull().first() == AppFlowState.MAIN_APP) {
                 navigationHandler.navigate(Routes.notificationDetails(notificationId))
+            }
+        }
+    }
+
+    fun onForwardingRulesRequested(ruleId: String?) {
+        viewModelScope.launch {
+            if (appFlowState.filterNotNull().first() == AppFlowState.MAIN_APP) {
+                // Keep the user's previous screen on the stack, including any unsaved rule draft.
+                if (ruleId.isNullOrBlank()) {
+                    navigationHandler.navigate(Routes.rules())
+                } else {
+                    outboundAuthorization.clear(ruleId)
+                    navigationHandler.navigate(Routes.ruleDetails(ruleId))
+                }
             }
         }
     }

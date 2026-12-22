@@ -22,6 +22,7 @@ import dev.gaferneira.notificapp.domain.model.ValueDetector
 import dev.gaferneira.notificapp.domain.model.WebhookPayloadConfig
 import dev.gaferneira.notificapp.domain.model.WebhookPayloadMode
 import io.kotest.matchers.shouldBe
+import io.mockk.mockk
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -55,7 +56,7 @@ class RuleRepositoryRoundTripTest {
         database = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
             .allowMainThreadQueries()
             .build()
-        repository = RuleRepositoryImpl(database.ruleDao(), database.selectedAppDao(), UnconfinedTestDispatcher())
+        repository = RuleRepositoryImpl(database.ruleDao(), database.selectedAppDao(), UnconfinedTestDispatcher(), mockk())
     }
 
     @After

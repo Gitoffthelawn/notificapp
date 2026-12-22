@@ -23,7 +23,13 @@ import kotlinx.collections.immutable.persistentMapOf
  * @property activity Per-rule match activity (last 7 days + last match) keyed by rule id; empty
  * while loading or when the activity query fails
  */
+data class PendingActivation(val rules: List<Rule>, val gated: List<Rule>, val bulk: Boolean)
+
+enum class ForwardingCard { BLOCKED, EXPLAINER }
+
 data class RulesUiState(
+    val forwardingCard: ForwardingCard? = null,
+    val pendingActivation: PendingActivation? = null,
     val rules: Resource<ImmutableList<Rule>> = Resource.Loading(),
     val allRules: ImmutableList<Rule> = persistentListOf(),
     val searchQuery: String = "",
@@ -102,6 +108,10 @@ data class PendingRuleImport(
  * UI Events for RulesScreen.
  */
 sealed interface RulesEvent {
+    data object OnResume : RulesEvent
+    data object OnForwardingSettingsClicked : RulesEvent
+    data object OnForwardingExplainerDismissed : RulesEvent
+    data class DeviceCredentialResult(val granted: Boolean) : RulesEvent
     data object LoadRules : RulesEvent
     data object Refresh : RulesEvent
     data class OnRuleClick(val ruleId: String) : RulesEvent
@@ -179,6 +189,9 @@ sealed interface RulesEvent {
  * UI Effects (one-time events) for RulesScreen.
  */
 sealed interface RulesEffect {
+    data class OpenForwardingSettings(val appNotificationsBlocked: Boolean) : RulesEffect
+    data class RequestDeviceCredential(val ruleName: String, val destinationLabel: UiText) : RulesEffect
+    data class RequestBulkDeviceCredential(val count: Int) : RulesEffect
     data class NavigateToRuleDetails(val ruleId: String) : RulesEffect
     data class NavigateToRuleEditor(val ruleId: String? = null) : RulesEffect
     data class ShowError(val message: UiText) : RulesEffect

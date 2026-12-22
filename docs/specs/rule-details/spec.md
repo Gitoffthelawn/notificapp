@@ -85,6 +85,14 @@ The top bar SHALL offer Back, Edit (`OnEditClicked`) and an overflow menu ("More
 - **WHEN** the user opens More options, taps Delete and confirms
 - **THEN** `OnDeleteClicked` then `OnDeleteConfirmed` are sent
 
+### Requirement: Editing keeps the rule's status and creation date
+Saving an edited rule SHALL keep its on/off state and its "Created" date; only "Updated" changes. New rules start active.
+
+#### Scenario: Editing a switched-off rule
+- **GIVEN** an inactive rule created last week
+- **WHEN** the user edits it and saves
+- **THEN** the rule is still inactive and still shows last week as its creation date
+
 ### Requirement: Loading and error states
 While the rule loads the screen SHALL show a progress indicator without Edit or the menu. WHEN loading fails it SHALL show the error message with a Retry action that sends `OnRetryClicked`. Statistics failing to load SHALL only hide the Activity block.
 

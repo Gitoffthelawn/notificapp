@@ -20,7 +20,7 @@ internal object RuleDraftCodec {
     fun decode(text: String): RuleUiModel? = RuleJsonCodec.decodeDraft(text)
         .mapCatching { file ->
             val model = RuleUiModel.fromDomain(file.rules.single().rule)
-            if (model.id == NEW_RULE_ID) model.copy(id = null) else model
+            if (model.id == NEW_RULE_ID) model.copy(id = null, createdAt = null) else model
         }
         .getOrNull()
 }

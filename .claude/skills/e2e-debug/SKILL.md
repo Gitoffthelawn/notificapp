@@ -48,6 +48,12 @@ Check here before debugging; rerun with `--repeat 3` before suspecting the branc
 4. If the app reacts by hand, fix the test interaction; else fix the app on its feature branch with a failing test first.
 5. Verify with `--repeat 3`; add any new reliability rule to `docs/release/qa-automation.md`.
 
+## Screen-lock prompts (outbound safeguards)
+
+- Set a PIN with `adb shell locksettings set-pin 1234` (clear: `locksettings clear --old 1234`); approve with `input text 1234` + `keyevent 66`.
+- The credential prompt is a secure window: `screencap` returns an empty PNG; read it with `uiautomator dump`.
+- The first BACK only closes the PIN keyboard; a second BACK cancels the prompt.
+
 ## Output Contract
 
 Return: failing step, evidence (file + log line), verdict (app bug / test bug / environment), fix and commit, `--repeat 3` result, and confirmation that temporary edits are reverted.

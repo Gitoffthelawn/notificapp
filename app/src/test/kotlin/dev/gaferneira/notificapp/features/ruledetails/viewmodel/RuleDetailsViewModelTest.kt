@@ -2,6 +2,7 @@ package dev.gaferneira.notificapp.features.ruledetails.viewmodel
 
 import app.cash.turbine.test
 import dev.gaferneira.notificapp.R
+import dev.gaferneira.notificapp.core.notification.outbound.OutboundReviewNotifier
 import dev.gaferneira.notificapp.core.rulesharing.ExportedWebhook
 import dev.gaferneira.notificapp.core.rulesharing.RuleExportAction
 import dev.gaferneira.notificapp.core.rulesharing.RuleExporter
@@ -10,6 +11,8 @@ import dev.gaferneira.notificapp.core.ui.UiText
 import dev.gaferneira.notificapp.core.ui.navigation.NavigationHandler
 import dev.gaferneira.notificapp.core.ui.navigation.Routes
 import dev.gaferneira.notificapp.core.ui.navigation.Screen
+import dev.gaferneira.notificapp.core.ui.security.OutboundAuthorization
+import dev.gaferneira.notificapp.core.ui.security.OutboundDestinationLabel
 import dev.gaferneira.notificapp.domain.model.ActionType
 import dev.gaferneira.notificapp.domain.model.AppInfo
 import dev.gaferneira.notificapp.domain.model.Notification
@@ -27,7 +30,9 @@ import dev.gaferneira.notificapp.features.ruledetails.domain.RuleHealthIssue
 import dev.gaferneira.notificapp.testutil.createTestAction
 import dev.gaferneira.notificapp.testutil.createTestNotification
 import dev.gaferneira.notificapp.testutil.createTestRule
+import dev.gaferneira.notificapp.testutil.fakes.FakeDeviceCredentialStatus
 import dev.gaferneira.notificapp.testutil.fakes.FakeNotificationRepository
+import dev.gaferneira.notificapp.testutil.fakes.FakeOutboundReviewRepository
 import dev.gaferneira.notificapp.testutil.fakes.FakeRuleExecutionRepository
 import dev.gaferneira.notificapp.testutil.fakes.FakeRuleFileStore
 import dev.gaferneira.notificapp.testutil.fakes.FakeRuleRepository
@@ -44,6 +49,7 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flow
@@ -58,6 +64,10 @@ import org.junit.jupiter.api.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class RuleDetailsViewModelTest {
+    private val reviews = FakeOutboundReviewRepository()
+    private val credentialStatus = FakeDeviceCredentialStatus()
+    private val reviewNotifier: OutboundReviewNotifier = mockk(relaxed = true)
+    private fun outboundAuthorization() = OutboundAuthorization(credentialStatus, OutboundDestinationLabel(webhookRepository), reviews, reviewNotifier)
 
     private val testDispatcher = StandardTestDispatcher()
 
@@ -86,7 +96,7 @@ class RuleDetailsViewModelTest {
         fileStore = FakeRuleFileStore()
         selectedAppRepository = FakeSelectedAppRepository()
         userPreferencesRepository = FakeUserPreferencesRepository()
-        viewModel = RuleDetailsViewModel(ruleRepository, executionRepository, notificationRepository, selectedAppRepository, userPreferencesRepository, RuleExporter(webhookRepository), fileStore, navigationHandler, testDispatcher)
+        viewModel = RuleDetailsViewModel(ruleRepository, executionRepository, notificationRepository, selectedAppRepository, userPreferencesRepository, RuleExporter(webhookRepository), fileStore, outboundAuthorization(), navigationHandler, testDispatcher)
         viewModel.setRuleId("rule-1")
         testDispatcher.scheduler.advanceUntilIdle()
     }
@@ -125,7 +135,7 @@ class RuleDetailsViewModelTest {
             // Given: a repository whose stream throws
             val failing = mockk<RuleRepository>()
             coEvery { failing.observeRule(any()) } returns flow { throw IllegalStateException("boom") }
-            val vm = RuleDetailsViewModel(failing, executionRepository, notificationRepository, selectedAppRepository, userPreferencesRepository, RuleExporter(webhookRepository), fileStore, navigationHandler, testDispatcher)
+            val vm = RuleDetailsViewModel(failing, executionRepository, notificationRepository, selectedAppRepository, userPreferencesRepository, RuleExporter(webhookRepository), fileStore, outboundAuthorization(), navigationHandler, testDispatcher)
 
             // When: observing
             vm.setRuleId("rule-1")
@@ -282,7 +292,7 @@ class RuleDetailsViewModelTest {
                 name = "Bank payment",
                 actions = listOf(createTestAction(type = ActionType.SEND_WEBHOOK, config = mapOf(WEBHOOK_ID_KEY to "wh-1"))),
             )
-            val vm = RuleDetailsViewModel(FakeRuleRepository(listOf(webhookRule)), executionRepository, notificationRepository, selectedAppRepository, userPreferencesRepository, RuleExporter(webhookRepository), fileStore, navigationHandler, testDispatcher)
+            val vm = RuleDetailsViewModel(FakeRuleRepository(listOf(webhookRule)), executionRepository, notificationRepository, selectedAppRepository, userPreferencesRepository, RuleExporter(webhookRepository), fileStore, outboundAuthorization(), navigationHandler, testDispatcher)
             vm.setRuleId("rule-1")
             testDispatcher.scheduler.advanceUntilIdle()
             return vm
@@ -371,10 +381,10 @@ class RuleDetailsViewModelTest {
                 name = "Bank payment",
                 isActive = true,
                 isDryRun = false,
-                actions = listOf(createTestAction(id = "action-1", type = ActionType.SEND_WEBHOOK, config = mapOf(WEBHOOK_ID_KEY to "wh-1"))),
+                actions = listOf(createTestAction(id = "action-1", type = ActionType.DISMISS_NOTIFICATION)),
             )
             val repository = FakeRuleRepository(listOf(original))
-            val vm = RuleDetailsViewModel(repository, executionRepository, notificationRepository, selectedAppRepository, userPreferencesRepository, RuleExporter(webhookRepository), fileStore, navigationHandler, testDispatcher)
+            val vm = RuleDetailsViewModel(repository, executionRepository, notificationRepository, selectedAppRepository, userPreferencesRepository, RuleExporter(webhookRepository), fileStore, outboundAuthorization(), navigationHandler, testDispatcher)
             vm.setRuleId("rule-1")
             testDispatcher.scheduler.advanceUntilIdle()
 
@@ -382,13 +392,13 @@ class RuleDetailsViewModelTest {
             vm.onEvent(UiEvent.OnDuplicateClicked("(copy)"))
             testDispatcher.scheduler.advanceUntilIdle()
 
-            // Then: a second rule exists with new ids, same webhook, same live state
+            // Then: a second rule exists with new ids, same action, same live state
             val copy = repository.currentRules().single { it.id != "rule-1" }
             copy.name shouldBe "Bank payment (copy)"
             copy.isDryRun shouldBe false
             copy.isActive shouldBe true
             copy.actions.single().id shouldNotBe "action-1"
-            copy.actions.single().config[WEBHOOK_ID_KEY] shouldBe "wh-1"
+            copy.actions.single().type shouldBe ActionType.DISMISS_NOTIFICATION
             repository.currentRules().first { it.id == "rule-1" } shouldBe original
             coVerify(exactly = 1) { navigationHandler.navigate(Routes.ruleDetails(ruleId = copy.id)) }
         }
@@ -398,7 +408,7 @@ class RuleDetailsViewModelTest {
             val failing = mockk<RuleRepository>()
             coEvery { failing.observeRule(any()) } returns FakeRuleRepository(listOf(rule)).observeRule("rule-1")
             coEvery { failing.saveRule(any()) } returns Result.failure(IllegalStateException("db"))
-            val vm = RuleDetailsViewModel(failing, executionRepository, notificationRepository, selectedAppRepository, userPreferencesRepository, RuleExporter(webhookRepository), fileStore, navigationHandler, testDispatcher)
+            val vm = RuleDetailsViewModel(failing, executionRepository, notificationRepository, selectedAppRepository, userPreferencesRepository, RuleExporter(webhookRepository), fileStore, outboundAuthorization(), navigationHandler, testDispatcher)
             vm.setRuleId("rule-1")
             testDispatcher.scheduler.advanceUntilIdle()
 
@@ -461,7 +471,7 @@ class RuleDetailsViewModelTest {
             val failing = mockk<RuleRepository>()
             coEvery { failing.observeRule(any()) } returns FakeRuleRepository(listOf(rule)).observeRule("rule-1")
             coEvery { failing.deleteRule(any()) } returns Result.failure(IllegalStateException("db"))
-            val vm = RuleDetailsViewModel(failing, executionRepository, notificationRepository, selectedAppRepository, userPreferencesRepository, RuleExporter(webhookRepository), fileStore, navigationHandler, testDispatcher)
+            val vm = RuleDetailsViewModel(failing, executionRepository, notificationRepository, selectedAppRepository, userPreferencesRepository, RuleExporter(webhookRepository), fileStore, outboundAuthorization(), navigationHandler, testDispatcher)
             vm.setRuleId("rule-1")
             testDispatcher.scheduler.advanceUntilIdle()
 
@@ -497,7 +507,7 @@ class RuleDetailsViewModelTest {
         @Test
         fun `opening a rule id that does not exist pops the screen`() = runTest(testDispatcher) {
             // Given: a fresh ViewModel
-            val vm = RuleDetailsViewModel(ruleRepository, executionRepository, notificationRepository, selectedAppRepository, userPreferencesRepository, RuleExporter(webhookRepository), fileStore, navigationHandler, testDispatcher)
+            val vm = RuleDetailsViewModel(ruleRepository, executionRepository, notificationRepository, selectedAppRepository, userPreferencesRepository, RuleExporter(webhookRepository), fileStore, outboundAuthorization(), navigationHandler, testDispatcher)
 
             // When: it is pointed at a missing rule
             vm.setRuleId("missing")
@@ -514,7 +524,7 @@ class RuleDetailsViewModelTest {
         private val dryRunRule = createTestRule(id = "rule-1", name = "Bank payment", isDryRun = true)
 
         private fun dryRunViewModel(repository: RuleRepository = ruleRepository): RuleDetailsViewModel {
-            val vm = RuleDetailsViewModel(repository, executionRepository, notificationRepository, selectedAppRepository, userPreferencesRepository, RuleExporter(webhookRepository), fileStore, navigationHandler, testDispatcher)
+            val vm = RuleDetailsViewModel(repository, executionRepository, notificationRepository, selectedAppRepository, userPreferencesRepository, RuleExporter(webhookRepository), fileStore, outboundAuthorization(), navigationHandler, testDispatcher)
             vm.setRuleId("rule-1")
             testDispatcher.scheduler.advanceUntilIdle()
             return vm
@@ -645,7 +655,7 @@ class RuleDetailsViewModelTest {
             repo.saveExecution(execution("e3", now - 40 * DAY_MS, wasDryRun = false), emptyMap(), emptyList())
 
             // When: the screen opens
-            val vm = RuleDetailsViewModel(ruleRepository, repo, notificationRepository, selectedAppRepository, userPreferencesRepository, RuleExporter(webhookRepository), fileStore, navigationHandler, testDispatcher)
+            val vm = RuleDetailsViewModel(ruleRepository, repo, notificationRepository, selectedAppRepository, userPreferencesRepository, RuleExporter(webhookRepository), fileStore, outboundAuthorization(), navigationHandler, testDispatcher)
             vm.setRuleId("rule-1")
             testDispatcher.scheduler.advanceUntilIdle()
 
@@ -683,7 +693,7 @@ class RuleDetailsViewModelTest {
             val repo = FakeRuleExecutionRepository().apply { statsError = IllegalStateException("db") }
 
             // When: the screen opens
-            val vm = RuleDetailsViewModel(ruleRepository, repo, notificationRepository, selectedAppRepository, userPreferencesRepository, RuleExporter(webhookRepository), fileStore, navigationHandler, testDispatcher)
+            val vm = RuleDetailsViewModel(ruleRepository, repo, notificationRepository, selectedAppRepository, userPreferencesRepository, RuleExporter(webhookRepository), fileStore, outboundAuthorization(), navigationHandler, testDispatcher)
             vm.setRuleId("rule-1")
             testDispatcher.scheduler.advanceUntilIdle()
 
@@ -707,7 +717,7 @@ class RuleDetailsViewModelTest {
 
         private fun scopedViewModel(apps: List<AppInfo>?, includeMode: Boolean, notifications: List<Notification>): RuleDetailsViewModel {
             val scoped = createTestRule(id = "rule-1", targetApps = apps, isIncludeMode = includeMode)
-            val vm = RuleDetailsViewModel(FakeRuleRepository(listOf(scoped)), executionRepository, FakeNotificationRepository(notifications), selectedAppRepository, userPreferencesRepository, RuleExporter(webhookRepository), fileStore, navigationHandler, testDispatcher)
+            val vm = RuleDetailsViewModel(FakeRuleRepository(listOf(scoped)), executionRepository, FakeNotificationRepository(notifications), selectedAppRepository, userPreferencesRepository, RuleExporter(webhookRepository), fileStore, outboundAuthorization(), navigationHandler, testDispatcher)
             vm.setRuleId("rule-1")
             testDispatcher.scheduler.advanceUntilIdle()
             return vm
@@ -758,7 +768,7 @@ class RuleDetailsViewModelTest {
         @Test
         fun `a failing load marks the picker as failed and keeps it open`() = runTest(testDispatcher) {
             val failing = FakeNotificationRepository().apply { backtestError = IllegalStateException("db") }
-            val vm = RuleDetailsViewModel(ruleRepository, executionRepository, failing, selectedAppRepository, userPreferencesRepository, RuleExporter(webhookRepository), fileStore, navigationHandler, testDispatcher)
+            val vm = RuleDetailsViewModel(ruleRepository, executionRepository, failing, selectedAppRepository, userPreferencesRepository, RuleExporter(webhookRepository), fileStore, outboundAuthorization(), navigationHandler, testDispatcher)
             vm.setRuleId("rule-1")
             testDispatcher.scheduler.advanceUntilIdle()
 
@@ -805,7 +815,7 @@ class RuleDetailsViewModelTest {
         ): RuleDetailsViewModel {
             val vm = RuleDetailsViewModel(
                 FakeRuleRepository(listOf(rule)), executionRepository, FakeNotificationRepository(notifications),
-                selectedAppRepository, userPreferencesRepository, RuleExporter(webhookRepository), fileStore, navigationHandler, testDispatcher,
+                selectedAppRepository, userPreferencesRepository, RuleExporter(webhookRepository), fileStore, outboundAuthorization(), navigationHandler, testDispatcher,
             )
             vm.setRuleId(rule.id)
             testDispatcher.scheduler.advanceUntilIdle()
@@ -897,6 +907,80 @@ class RuleDetailsViewModelTest {
             testDispatcher.scheduler.advanceUntilIdle()
 
             viewModel.uiState.value.notificationPicker.shouldNotBeNull()
+        }
+    }
+
+    @Nested
+    inner class OutboundChangesTests {
+        private fun outboundRule() = rule.copy(
+            actions = kotlinx.collections.immutable.persistentListOf(createTestAction(type = ActionType.SEND_WEBHOOK, config = mapOf(WEBHOOK_ID_KEY to "orders"))),
+        )
+
+        @Test
+        fun `going live waits for approval and then marks the rule`() = runTest(testDispatcher) {
+            credentialStatus.secure = true
+            ruleRepository.setRules(listOf(outboundRule().copy(isDryRun = true)))
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            viewModel.effect.test {
+                viewModel.onEvent(UiEvent.OnGoLiveClicked)
+                viewModel.onEvent(UiEvent.OnGoLiveConfirmed)
+                awaitItem().shouldBeInstanceOf<UiEffect.RequestDeviceCredential>()
+                ruleRepository.currentRules().single().isDryRun shouldBe true
+
+                viewModel.onEvent(UiEvent.DeviceCredentialResult(true))
+                testDispatcher.scheduler.advanceUntilIdle()
+                ruleRepository.currentRules().single().isDryRun shouldBe false
+                reviews.pendingIds shouldBe setOf(rule.id)
+                awaitItem() shouldBe UiEffect.ShowMessage(UiText.StringResource(R.string.rule_details_go_live_success))
+            }
+        }
+
+        @Test
+        fun `duplicating an armed rule prompts before writing a copy`() = runTest(testDispatcher) {
+            credentialStatus.secure = true
+            ruleRepository.setRules(listOf(outboundRule()))
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            viewModel.effect.test {
+                viewModel.onEvent(UiEvent.OnDuplicateClicked("(copy)"))
+                awaitItem().shouldBeInstanceOf<UiEffect.RequestDeviceCredential>().ruleName shouldBe "${rule.name} (copy)"
+                ruleRepository.currentRules().size shouldBe 1
+
+                viewModel.onEvent(UiEvent.DeviceCredentialResult(true))
+                testDispatcher.scheduler.advanceUntilIdle()
+                val copy = ruleRepository.currentRules().single { it.id != rule.id }
+                reviews.pendingIds shouldBe setOf(copy.id)
+                copy.actions.single().config[WEBHOOK_ID_KEY] shouldBe "orders"
+                awaitItem() shouldBe UiEffect.ShowMessage(UiText.StringResource(R.string.rule_details_outbound_copy_created, arrayOf(copy.name)))
+                coVerify(exactly = 0) { navigationHandler.navigate(any()) }
+            }
+        }
+
+        @Test
+        fun `denying the details switch leaves it off`() = runTest(testDispatcher) {
+            credentialStatus.secure = true
+            val inactive = outboundRule().copy(isActive = false)
+            ruleRepository.setRules(listOf(inactive))
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            viewModel.effect.test {
+                viewModel.onEvent(UiEvent.OnToggleActiveClicked)
+                awaitItem().shouldBeInstanceOf<UiEffect.RequestDeviceCredential>()
+
+                viewModel.onEvent(UiEvent.DeviceCredentialResult(false))
+                awaitItem() shouldBe UiEffect.ShowMessage(UiText.StringResource(R.string.outbound_credential_denied))
+                ruleRepository.currentRules().single() shouldBe inactive
+                reviews.pendingIds shouldBe emptySet()
+            }
+        }
+
+        @Test
+        fun `opening the rule removes its review alert`() = runTest(testDispatcher) {
+            ruleRepository.setRules(listOf(outboundRule()))
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            verify { reviewNotifier.cancelReview(outboundRule().id) }
         }
     }
 }

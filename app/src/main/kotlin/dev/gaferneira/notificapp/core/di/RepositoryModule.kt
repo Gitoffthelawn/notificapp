@@ -9,6 +9,7 @@ import dev.gaferneira.notificapp.core.data.repository.DataBrowserRepositoryImpl
 import dev.gaferneira.notificapp.core.data.repository.InsightsRepositoryImpl
 import dev.gaferneira.notificapp.core.data.repository.InstalledAppsRepositoryImpl
 import dev.gaferneira.notificapp.core.data.repository.NotificationRepositoryImpl
+import dev.gaferneira.notificapp.core.data.repository.OutboundReviewRepositoryImpl
 import dev.gaferneira.notificapp.core.data.repository.RuleExecutionRepositoryImpl
 import dev.gaferneira.notificapp.core.data.repository.RuleRepositoryImpl
 import dev.gaferneira.notificapp.core.data.repository.RuleTemplateRepositoryImpl
@@ -23,6 +24,8 @@ import dev.gaferneira.notificapp.domain.repository.DataBrowserRepository
 import dev.gaferneira.notificapp.domain.repository.InsightsRepository
 import dev.gaferneira.notificapp.domain.repository.InstalledAppsRepository
 import dev.gaferneira.notificapp.domain.repository.NotificationRepository
+import dev.gaferneira.notificapp.domain.repository.OutboundReviewRepository
+import dev.gaferneira.notificapp.domain.repository.OutboundSendCounter
 import dev.gaferneira.notificapp.domain.repository.RuleExecutionRepository
 import dev.gaferneira.notificapp.domain.repository.RuleRepository
 import dev.gaferneira.notificapp.domain.repository.RuleTemplateRepository
@@ -39,6 +42,12 @@ import dev.gaferneira.notificapp.domain.repository.WebhookRepository
 @Module
 @InstallIn(SingletonComponent::class)
 internal abstract class RepositoryModule {
+
+    @Binds
+    abstract fun bindOutboundReviewRepository(impl: OutboundReviewRepositoryImpl): OutboundReviewRepository
+
+    @Binds
+    abstract fun bindOutboundSendCounter(impl: OutboundReviewRepositoryImpl): OutboundSendCounter
 
     @Binds
     abstract fun bindAlarmSoundRepository(impl: AlarmSoundRepositoryImpl): AlarmSoundRepository

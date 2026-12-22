@@ -1,5 +1,9 @@
 package dev.gaferneira.notificapp.features.rules.ui
 
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -44,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -53,6 +58,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.gaferneira.notificapp.R
 import dev.gaferneira.notificapp.core.designsystem.theme.NotificappTheme
+import dev.gaferneira.notificapp.core.notification.outbound.AndroidForwardingNotifier
 import dev.gaferneira.notificapp.core.rulesharing.RuleFile
 import dev.gaferneira.notificapp.core.ui.Resource
 import dev.gaferneira.notificapp.core.ui.mvi.CollectOneOffEffects
@@ -62,6 +68,8 @@ import dev.gaferneira.notificapp.core.ui.navigation.NavOptions
 import dev.gaferneira.notificapp.core.ui.navigation.Routes
 import dev.gaferneira.notificapp.core.ui.navigation.Screen
 import dev.gaferneira.notificapp.core.ui.rule.ExportWebhooksDialog
+import dev.gaferneira.notificapp.core.ui.security.rememberDeviceCredentialPrompt
+import dev.gaferneira.notificapp.core.ui.utils.OnResumeEffect
 import dev.gaferneira.notificapp.core.ui.utils.shareRuleFile
 import dev.gaferneira.notificapp.features.rules.contract.RuleFilter
 import dev.gaferneira.notificapp.features.rules.contract.RulesEffect
@@ -78,6 +86,7 @@ fun RulesScreen(
     var showFilterSheet by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
+    val resources = LocalResources.current
     val chooserTitle = stringResource(R.string.rules_share_chooser_title)
     val saveLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument(RuleFile.MIME_TYPE),
@@ -89,8 +98,20 @@ fun RulesScreen(
     }
 
     // Handle effects
+    OnResumeEffect { viewModel.onEvent(RulesEvent.OnResume) }
+
+    val requestCredential = rememberDeviceCredentialPrompt { viewModel.onEvent(RulesEvent.DeviceCredentialResult(it)) }
     CollectOneOffEffects(viewModel.effect) { effect ->
         when (effect) {
+            is RulesEffect.RequestBulkDeviceCredential -> requestCredential(
+                resources.getString(R.string.outbound_credential_title),
+                resources.getQuantityString(R.plurals.outbound_bulk_credential, effect.count, effect.count),
+            )
+            is RulesEffect.OpenForwardingSettings -> openForwardingSettings(context, effect.appNotificationsBlocked)
+            is RulesEffect.RequestDeviceCredential -> requestCredential(
+                resources.getString(R.string.outbound_credential_title),
+                resources.getString(R.string.outbound_credential_subtitle, effect.ruleName, effect.destinationLabel.asString(context)),
+            )
             is RulesEffect.NavigateToRuleDetails ->
                 navigateTo(Routes.ruleDetails(ruleId = effect.ruleId), null)
 
@@ -415,6 +436,24 @@ private fun RulesBody(
                     onEvent = onEvent,
                 )
             }
+        }
+    }
+}
+
+private fun openForwardingSettings(context: Context, appNotificationsBlocked: Boolean) {
+    val appSettings = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+        .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+    val channelSettings = Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+        .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+        .putExtra(Settings.EXTRA_CHANNEL_ID, AndroidForwardingNotifier.FORWARDING_CHANNEL_ID)
+    try {
+        context.startActivity(if (appNotificationsBlocked) appSettings else channelSettings)
+    } catch (e: ActivityNotFoundException) {
+        if (!appNotificationsBlocked) {
+            runCatching { context.startActivity(appSettings) }
+                .onFailure { timber.log.Timber.w(it, "Could not open notification settings") }
+        } else {
+            timber.log.Timber.w(e, "Could not open notification settings")
         }
     }
 }

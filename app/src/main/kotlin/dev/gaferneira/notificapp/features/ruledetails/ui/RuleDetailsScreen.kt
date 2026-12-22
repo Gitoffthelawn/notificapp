@@ -33,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -44,6 +45,7 @@ import dev.gaferneira.notificapp.core.rulesharing.RuleFile
 import dev.gaferneira.notificapp.core.ui.UiText
 import dev.gaferneira.notificapp.core.ui.mvi.CollectOneOffEffects
 import dev.gaferneira.notificapp.core.ui.rule.ExportWebhooksDialog
+import dev.gaferneira.notificapp.core.ui.security.rememberDeviceCredentialPrompt
 import dev.gaferneira.notificapp.core.ui.utils.shareRuleFile
 import dev.gaferneira.notificapp.domain.model.RuleStats
 import dev.gaferneira.notificapp.features.ruledetails.contract.RuleDetailsContract.UiEffect
@@ -59,6 +61,7 @@ fun RuleDetailsScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val resources = LocalResources.current
     val snackbarHostState = remember { SnackbarHostState() }
     val chooserTitle = stringResource(R.string.rule_details_share_chooser_title)
 
@@ -70,8 +73,13 @@ fun RuleDetailsScreen(
         viewModel.setRuleId(ruleId)
     }
 
+    val requestCredential = rememberDeviceCredentialPrompt { viewModel.onEvent(UiEvent.DeviceCredentialResult(it)) }
     CollectOneOffEffects(viewModel.effect) { effect ->
         when (effect) {
+            is UiEffect.RequestDeviceCredential -> requestCredential(
+                resources.getString(R.string.outbound_credential_title),
+                resources.getString(R.string.outbound_credential_subtitle, effect.ruleName, effect.destinationLabel.asString(context)),
+            )
             is UiEffect.LaunchSaveFile -> saveLauncher.launch(effect.fileName)
 
             is UiEffect.ShareFile -> shareRuleFile(context = context, uri = effect.uri, chooserTitle = chooserTitle)

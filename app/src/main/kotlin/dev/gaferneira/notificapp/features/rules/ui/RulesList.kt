@@ -1,5 +1,6 @@
 package dev.gaferneira.notificapp.features.rules.ui
 
+import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -9,18 +10,24 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
 import dev.gaferneira.notificapp.R
+import dev.gaferneira.notificapp.core.designsystem.component.AdvisoryCard
 import dev.gaferneira.notificapp.core.designsystem.component.GroupedListCard
 import dev.gaferneira.notificapp.core.designsystem.component.SectionHeader
 import dev.gaferneira.notificapp.core.designsystem.theme.NotificappTheme
 import dev.gaferneira.notificapp.domain.model.Rule
 import dev.gaferneira.notificapp.domain.model.RuleMatchActivity
+import dev.gaferneira.notificapp.features.rules.contract.ForwardingCard
 import dev.gaferneira.notificapp.features.rules.contract.RuleFilter
 import dev.gaferneira.notificapp.features.rules.contract.RulesEvent
 import dev.gaferneira.notificapp.features.rules.contract.RulesUiState
@@ -51,9 +58,16 @@ internal fun SuccessState(
                 filter = uiState.filter,
                 activity = uiState.activity,
                 selectedRuleIds = uiState.selectedRuleIds.takeIf { uiState.isSelecting },
+                forwardingCard = uiState.forwardingCard,
                 onEvent = onEvent,
             )
-            hasAnyRules -> NoResultsState(onClearFilters = { onEvent(RulesEvent.OnClearFilters) })
+            hasAnyRules -> {
+                uiState.forwardingCard?.let { card ->
+                    ForwardingSafeguardCard(card = card, onEvent = onEvent)
+                    Spacer(modifier = Modifier.height(tokens.spacing.sm))
+                }
+                NoResultsState(onClearFilters = { onEvent(RulesEvent.OnClearFilters) })
+            }
             else -> EmptyRulesState()
         }
     }
@@ -65,6 +79,7 @@ private fun RulesList(
     filter: RuleFilter,
     activity: Map<String, RuleMatchActivity>,
     selectedRuleIds: Set<String>?,
+    forwardingCard: ForwardingCard?,
     onEvent: (RulesEvent) -> Unit,
 ) {
     val tokens = NotificappTheme.tokens
@@ -83,6 +98,11 @@ private fun RulesList(
         verticalArrangement = Arrangement.spacedBy(tokens.spacing.sectionGap),
         contentPadding = PaddingValues(bottom = tokens.spacing.lg),
     ) {
+        if (forwardingCard != null) {
+            item(key = "forwarding_safeguard") {
+                ForwardingSafeguardCard(card = forwardingCard, onEvent = onEvent)
+            }
+        }
         groupedRules.forEach { (groupKey, groupRules) ->
             item(key = "group_$groupKey") {
                 Column(verticalArrangement = Arrangement.spacedBy(tokens.spacing.headerGap)) {
@@ -117,6 +137,44 @@ private fun RulesList(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun ForwardingSafeguardCard(
+    modifier: Modifier = Modifier,
+    card: ForwardingCard,
+    onEvent: (RulesEvent) -> Unit,
+) {
+    when (card) {
+        ForwardingCard.BLOCKED -> AdvisoryCard(
+            modifier = modifier,
+            icon = Icons.Outlined.Warning,
+            title = stringResource(R.string.outbound_blocked_title),
+            message = stringResource(R.string.outbound_blocked_message),
+            actionLabel = stringResource(R.string.outbound_blocked_action),
+            onAction = { onEvent(RulesEvent.OnForwardingSettingsClicked) },
+        )
+        ForwardingCard.EXPLAINER -> AdvisoryCard(
+            modifier = modifier,
+            icon = Icons.Outlined.Info,
+            title = stringResource(R.string.outbound_explainer_title),
+            message = stringResource(R.string.outbound_explainer_message),
+            actionLabel = stringResource(R.string.outbound_explainer_action),
+            onAction = { onEvent(RulesEvent.OnForwardingExplainerDismissed) },
+        )
+    }
+}
+
+@Preview
+@Preview(uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun ForwardingSafeguardCardPreview() {
+    NotificappTheme {
+        Column(verticalArrangement = Arrangement.spacedBy(NotificappTheme.tokens.spacing.md)) {
+            ForwardingSafeguardCard(card = ForwardingCard.BLOCKED, onEvent = {})
+            ForwardingSafeguardCard(card = ForwardingCard.EXPLAINER, onEvent = {})
         }
     }
 }

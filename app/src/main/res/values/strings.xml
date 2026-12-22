@@ -2082,4 +2082,46 @@
     <string name="quick_actions_error_duration">Enter a duration from 1 to 1440 minutes.</string>
     <string name="quick_actions_error_url">Enter an HTTP or HTTPS URL with a host that contains no tokens.</string>
     <string name="quick_actions_error_required">This field is required.</string>
+
+    <string name="forwarding_indicator_title">Forwarding active</string>
+    <plurals name="forwarding_indicator_rules">
+        <item quantity="one">%1$d rule</item>
+        <item quantity="other">%1$d rules</item>
+    </plurals>
+    <plurals name="forwarding_indicator_body">
+        <item quantity="one">%1$s · %2$d sent today</item>
+        <item quantity="other">%1$s · %2$d sent today</item>
+    </plurals>
+    <string name="outbound_review_title">Review forwarding</string>
+    <string name="outbound_review_body">\'%1$s\' sent 1 notification to %2$s. Review</string>
+    <string name="outbound_review_unknown_destination">a webhook</string>
+
+    <!-- Outbound safeguards -->
+    <string name="rule_details_outbound_copy_created">Created “%1$s”.</string>
+    <string name="webhook_credential_subtitle">Confirm your screen lock to change where active rules send notification content.</string>
+    <string name="webhook_credential_denied">Webhook changes were not saved. Confirm your screen lock to update the destination.</string>
+    <string name="outbound_credential_title">Confirm it\'s you</string>
+    <string name="outbound_credential_subtitle">“%1$s” will send notification content to %2$s.</string>
+    <string name="outbound_credential_denied">Not turned on. Confirm your screen lock to let this rule send data.</string>
+    <string name="outbound_destination_count">%1$d destinations</string>
+    <string name="outbound_destination_unknown">another app or server</string>
+    <string name="backup_credential_subtitle">Restoring replaces all your rules.</string>
+    <string name="outbound_review_card_title">Review “%1$s”</string>
+    <string name="outbound_review_card_message">This rule sends notification content to %1$s. Check that you set it up.</string>
+    <string name="outbound_review_card_action">Review</string>
+    <string name="outbound_review_more">+%1$d more</string>
+    <string name="outbound_blocked_title">Forwarding is hidden</string>
+    <string name="outbound_blocked_message">Rules are sending data, but the “Forwarding active” notification is turned off, so you would not notice if someone else set one up.</string>
+    <string name="outbound_blocked_action">Turn on</string>
+    <string name="outbound_explainer_title">New: forwarding indicator</string>
+    <string name="outbound_explainer_message">While a rule sends data off this phone, you\'ll see a silent “Forwarding active” notification. If you ever see it and didn\'t set up forwarding, check your rules.</string>
+    <string name="outbound_explainer_action">Got it</string>
+    <plurals name="outbound_bulk_credential">
+        <item quantity="one">%1$d rule will send notification content off this phone.</item>
+        <item quantity="other">%1$d rules will send notification content off this phone.</item>
+    </plurals>
+    <plurals name="outbound_bulk_denied">
+        <item quantity="one">%1$d rule that sends data stays off.</item>
+        <item quantity="other">%1$d rules that send data stay off.</item>
+    </plurals>
 </resources>

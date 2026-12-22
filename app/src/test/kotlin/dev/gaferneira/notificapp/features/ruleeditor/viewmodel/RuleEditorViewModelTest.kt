@@ -4,12 +4,15 @@ import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import dev.gaferneira.notificapp.R
 import dev.gaferneira.notificapp.core.extraction.RuleEngine
+import dev.gaferneira.notificapp.core.notification.outbound.OutboundReviewNotifier
 import dev.gaferneira.notificapp.core.rulesharing.RuleImportResolver
 import dev.gaferneira.notificapp.core.ui.StringResolver
 import dev.gaferneira.notificapp.core.ui.UiText
 import dev.gaferneira.notificapp.core.ui.mapping.availableActionTypes
 import dev.gaferneira.notificapp.core.ui.messaging.AppMessenger
 import dev.gaferneira.notificapp.core.ui.navigation.NavigationHandler
+import dev.gaferneira.notificapp.core.ui.security.OutboundAuthorization
+import dev.gaferneira.notificapp.core.ui.security.OutboundDestinationLabel
 import dev.gaferneira.notificapp.domain.model.ActionType
 import dev.gaferneira.notificapp.domain.model.AppInfo
 import dev.gaferneira.notificapp.domain.model.MatchingCondition
@@ -46,6 +49,8 @@ import dev.gaferneira.notificapp.testutil.createTestField
 import dev.gaferneira.notificapp.testutil.createTestNotification
 import dev.gaferneira.notificapp.testutil.createTestRule
 import dev.gaferneira.notificapp.testutil.createTestTimeRangeCondition
+import dev.gaferneira.notificapp.testutil.fakes.FakeDeviceCredentialStatus
+import dev.gaferneira.notificapp.testutil.fakes.FakeOutboundReviewRepository
 import dev.gaferneira.notificapp.testutil.fakes.FakeWebhookRepository
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -74,6 +79,10 @@ import java.time.ZoneId
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class RuleEditorViewModelTest {
+    private val reviews = FakeOutboundReviewRepository()
+    private val credentialStatus = FakeDeviceCredentialStatus()
+    private val reviewNotifier: OutboundReviewNotifier = mockk(relaxed = true)
+    private fun outboundAuthorization() = OutboundAuthorization(credentialStatus, OutboundDestinationLabel(webhookRepository), reviews, reviewNotifier)
 
     private val testDispatcher = StandardTestDispatcher()
     private val webhookRepository = FakeWebhookRepository()
@@ -123,6 +132,7 @@ class RuleEditorViewModelTest {
         stringResolver = StringResolver { id -> "string-$id" },
         navigationHandler = navigationHandler,
         appMessenger = appMessenger,
+        outboundAuthorization = outboundAuthorization(),
         savedStateHandle = savedStateHandle,
         defaultDispatcher = testDispatcher,
     ).also { testDispatcher.scheduler.advanceUntilIdle() }
@@ -2294,6 +2304,118 @@ class RuleEditorViewModelTest {
             loadExisting()
 
             viewModel.uiState.value.isExistingRule shouldBe true
+        }
+    }
+
+    @Nested
+    inner class OutboundSaveTests {
+        private fun prepareNewWebhookRule() {
+            viewModel.onEvent(UiEvent.OnNameChange("Forward orders"))
+            viewModel.onEvent(UiEvent.OnConditionSaved(createTestCondition(value = "order")))
+            viewModel.onEvent(UiEvent.OnActionSaved(outboundAction()))
+            coEvery { ruleRepository.saveRule(any()) } returns Result.success(Unit)
+        }
+
+        private fun outboundAction() = createTestAction(type = ActionType.SEND_WEBHOOK, config = mapOf(WEBHOOK_ID_KEY to "orders"))
+
+        @Test
+        fun `secure device saves and marks the new rule only after approval`() = runTest(testDispatcher) {
+            credentialStatus.secure = true
+            webhookRepository.saveWebhook(Webhook(id = "orders", name = "Orders server", url = "https://example.com/orders"))
+            prepareNewWebhookRule()
+
+            viewModel.effect.test {
+                viewModel.onEvent(UiEvent.OnSaveClicked)
+                testDispatcher.scheduler.advanceUntilIdle()
+                awaitItem().shouldBeInstanceOf<UiEffect.RequestDeviceCredential>().destinationLabel shouldBe UiText.DynamicString("Orders server")
+                coVerify(exactly = 0) { ruleRepository.saveRule(any()) }
+                reviews.pendingIds shouldBe emptySet()
+
+                val approvedId = checkNotNull(viewModel.uiState.value.pendingOutboundSave).id
+                viewModel.onEvent(UiEvent.DeviceCredentialResult(true))
+                testDispatcher.scheduler.advanceUntilIdle()
+                coVerify(exactly = 1) { ruleRepository.saveRule(match { it.id == approvedId }) }
+                reviews.pendingIds shouldBe setOf(approvedId)
+            }
+        }
+
+        @Test
+        fun `denial leaves the unsaved draft intact`() = runTest(testDispatcher) {
+            credentialStatus.secure = true
+            prepareNewWebhookRule()
+            val before = viewModel.uiState.value
+
+            viewModel.effect.test {
+                viewModel.onEvent(UiEvent.OnSaveClicked)
+                awaitItem().shouldBeInstanceOf<UiEffect.RequestDeviceCredential>()
+                viewModel.onEvent(UiEvent.DeviceCredentialResult(false))
+                awaitItem() shouldBe UiEffect.ShowError(UiText.StringResource(R.string.outbound_credential_denied))
+                viewModel.uiState.value shouldBe before
+                coVerify(exactly = 0) { ruleRepository.saveRule(any()) }
+                coVerify(exactly = 0) { navigationHandler.goBack() }
+                reviews.pendingIds shouldBe emptySet()
+            }
+        }
+
+        @Test
+        fun `without a screen lock the save marks the rule without prompting`() = runTest(testDispatcher) {
+            prepareNewWebhookRule()
+
+            viewModel.effect.test {
+                viewModel.onEvent(UiEvent.OnSaveClicked)
+                testDispatcher.scheduler.advanceUntilIdle()
+                coVerify(exactly = 1) { ruleRepository.saveRule(match { it.id in reviews.pendingIds }) }
+                reviews.pendingIds.size shouldBe 1
+                expectNoEvents()
+            }
+        }
+
+        @Test
+        fun `editing an armed rule without a new destination saves without prompting`() = runTest(testDispatcher) {
+            credentialStatus.secure = true
+            val rule = createTestRule(
+                id = "existing",
+                conditions = listOf(createTestCondition(value = "order")),
+                actions = listOf(outboundAction()),
+                isActive = true,
+            )
+            reviews.markPending(rule.id)
+            stubRule(rule)
+            viewModel.initialize(ruleId = rule.id)
+            reviews.pendingIds shouldBe emptySet()
+            viewModel.onEvent(UiEvent.OnNameChange("Forward receipts"))
+            coEvery { ruleRepository.updateRule(any()) } returns Result.success(Unit)
+
+            viewModel.effect.test {
+                viewModel.onEvent(UiEvent.OnSaveClicked)
+                testDispatcher.scheduler.advanceUntilIdle()
+                coVerify(exactly = 1) { ruleRepository.updateRule(match { it.name == "Forward receipts" }) }
+                reviews.pendingIds shouldBe emptySet()
+                expectNoEvents()
+            }
+        }
+
+        @Test
+        fun `editing a switched-off outbound rule keeps it off without prompting`() = runTest(testDispatcher) {
+            credentialStatus.secure = true
+            val rule = createTestRule(
+                id = "existing",
+                conditions = listOf(createTestCondition(value = "order")),
+                actions = listOf(outboundAction()),
+                isActive = false,
+                createdAt = 1_000L,
+            )
+            stubRule(rule)
+            viewModel.initialize(ruleId = rule.id)
+            viewModel.onEvent(UiEvent.OnNameChange("Forward receipts"))
+            coEvery { ruleRepository.updateRule(any()) } returns Result.success(Unit)
+
+            viewModel.effect.test {
+                viewModel.onEvent(UiEvent.OnSaveClicked)
+                testDispatcher.scheduler.advanceUntilIdle()
+                coVerify(exactly = 1) { ruleRepository.updateRule(match { !it.isActive && it.createdAt == 1_000L }) }
+                expectNoEvents()
+            }
         }
     }
 }

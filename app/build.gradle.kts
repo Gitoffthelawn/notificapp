@@ -187,6 +187,7 @@ dependencies {
     // Core AndroidX
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
+    implementation(libs.androidx.biometric)
     implementation(libs.androidx.activity.compose)
 
     // Compose BOM - Use platform to get consistent versions

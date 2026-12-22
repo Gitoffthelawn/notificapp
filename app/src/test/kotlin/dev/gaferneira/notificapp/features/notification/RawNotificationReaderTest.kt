@@ -1,5 +1,6 @@
 package dev.gaferneira.notificapp.features.notification
 
+import android.app.Application
 import android.app.Notification
 import android.app.PendingIntent
 import android.app.RemoteInput
@@ -18,7 +19,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36])
+// Plain Application: the real one starts background database work that races Robolectric between SDKs.
+@Config(sdk = [36], application = Application::class)
 class RawNotificationReaderTest {
 
     private val context = ApplicationProvider.getApplicationContext<Context>()

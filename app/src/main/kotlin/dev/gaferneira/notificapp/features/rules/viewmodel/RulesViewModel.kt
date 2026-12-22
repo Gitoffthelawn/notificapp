@@ -6,6 +6,7 @@ import dev.gaferneira.notificapp.R
 import dev.gaferneira.notificapp.core.common.Failure
 import dev.gaferneira.notificapp.core.di.Dispatcher
 import dev.gaferneira.notificapp.core.di.DispatcherType
+import dev.gaferneira.notificapp.core.notification.outbound.ForwardingNotificationStatus
 import dev.gaferneira.notificapp.core.rulesharing.ExternalRuleFileInbox
 import dev.gaferneira.notificapp.core.rulesharing.PendingRuleExport
 import dev.gaferneira.notificapp.core.rulesharing.ResolvedRuleImport
@@ -20,10 +21,17 @@ import dev.gaferneira.notificapp.core.rulesharing.RuleJsonCodec.withFreshIdentit
 import dev.gaferneira.notificapp.core.ui.Resource
 import dev.gaferneira.notificapp.core.ui.UiText
 import dev.gaferneira.notificapp.core.ui.mvi.MviViewModel
+import dev.gaferneira.notificapp.core.ui.security.OutboundAuthorization
+import dev.gaferneira.notificapp.core.ui.security.outboundAuthorizationDenied
 import dev.gaferneira.notificapp.domain.model.Rule
+import dev.gaferneira.notificapp.domain.model.isArmedOutbound
+import dev.gaferneira.notificapp.domain.model.needsOutboundAuthorization
+import dev.gaferneira.notificapp.domain.repository.OutboundReviewRepository
 import dev.gaferneira.notificapp.domain.repository.RuleExecutionRepository
 import dev.gaferneira.notificapp.domain.repository.RuleRepository
 import dev.gaferneira.notificapp.domain.repository.UserPreferencesRepository
+import dev.gaferneira.notificapp.features.rules.contract.ForwardingCard
+import dev.gaferneira.notificapp.features.rules.contract.PendingActivation
 import dev.gaferneira.notificapp.features.rules.contract.PendingRuleImport
 import dev.gaferneira.notificapp.features.rules.contract.RuleFilter
 import dev.gaferneira.notificapp.features.rules.contract.RulesEffect
@@ -70,6 +78,9 @@ class RulesViewModel @Inject constructor(
     private val ruleImportResolver: RuleImportResolver,
     private val ruleExporter: RuleExporter,
     private val ruleFileStore: RuleFileStore,
+    private val outboundAuthorization: OutboundAuthorization,
+    private val outboundReview: OutboundReviewRepository,
+    private val forwardingNotificationStatus: ForwardingNotificationStatus,
     externalRuleFileInbox: ExternalRuleFileInbox,
     @Dispatcher(DispatcherType.IO) private val ioDispatcher: CoroutineDispatcher,
 ) : MviViewModel<RulesUiState, RulesEvent, RulesEffect>(RulesUiState()) {
@@ -89,18 +100,50 @@ class RulesViewModel @Inject constructor(
     /** Content waiting for the file picker to return a destination (Save to file flow). */
     private var exportAwaitingLocation: RuleExport? = null
 
+    private val forwardingStatus = MutableStateFlow(ForwardingNotificationStatus.Availability.ENABLED)
+
     init {
         restoreSavedFilter()
         loadRules()
         loadActivity()
+        observeForwardingCard()
 
         // Combine all state flows to produce filtered rules
         viewModelScope.launch {
             combine(allRules, searchQuery, filter) { _, _, _ -> }
                 .collectLatest {
+                    // Until the first load answers, an empty list means "not known yet": loadRules publishes it.
                     // A failed load stays visible until the user retries.
-                    if (uiState.value.rules !is Resource.Error) publishRules()
+                    if (uiState.value.rules is Resource.Success) publishRules()
                 }
+        }
+    }
+
+    private fun observeForwardingCard() {
+        forwardingStatus.value = forwardingNotificationStatus.availability()
+        viewModelScope.launch {
+            combine(allRules, forwardingStatus, outboundReview.observeExplainerShown()) { rules, status, shown ->
+                when {
+                    rules.none { it.isArmedOutbound } -> null
+                    status != ForwardingNotificationStatus.Availability.ENABLED -> ForwardingCard.BLOCKED
+                    !shown -> ForwardingCard.EXPLAINER
+                    else -> null
+                }
+            }.catch { Timber.w(it, "Could not observe forwarding card") }
+                .collect { card -> setState { copy(forwardingCard = card) } }
+        }
+    }
+
+    private fun onForwardingCardEvent(event: RulesEvent) {
+        when (event) {
+            RulesEvent.OnResume -> forwardingStatus.value = forwardingNotificationStatus.availability()
+            RulesEvent.OnForwardingSettingsClicked -> sendEffect(
+                RulesEffect.OpenForwardingSettings(forwardingStatus.value == ForwardingNotificationStatus.Availability.APP_BLOCKED),
+            )
+            RulesEvent.OnForwardingExplainerDismissed -> viewModelScope.launch {
+                outboundReview.markExplainerShown().onFailure { Timber.w(it, "Could not dismiss forwarding explainer") }
+            }
+            else -> Unit
         }
     }
 
@@ -122,6 +165,10 @@ class RulesViewModel @Inject constructor(
 
     override fun onEvent(event: RulesEvent) {
         when (event) {
+            RulesEvent.OnResume,
+            RulesEvent.OnForwardingSettingsClicked,
+            RulesEvent.OnForwardingExplainerDismissed,
+            -> onForwardingCardEvent(event)
             is RulesEvent.LoadRules -> {
                 loadRules()
                 loadActivity()
@@ -140,6 +187,7 @@ class RulesViewModel @Inject constructor(
             RulesEvent.OnDeleteSelectedClicked,
             RulesEvent.OnDeleteSelectedConfirmed,
             RulesEvent.OnDeleteSelectedCancelled,
+            is RulesEvent.DeviceCredentialResult,
             RulesEvent.OnEnableSelectedClicked,
             RulesEvent.OnDisableSelectedClicked,
             -> onBulkSelectionEvent(event)
@@ -191,6 +239,7 @@ class RulesViewModel @Inject constructor(
 
     private fun onBulkSelectionEvent(event: RulesEvent) {
         when (event) {
+            is RulesEvent.DeviceCredentialResult -> onDeviceCredentialResult(event.granted)
             RulesEvent.OnSelectAllClicked -> selectAllVisible()
             RulesEvent.OnDeleteSelectedClicked -> if (uiState.value.selectedRuleIds.isNotEmpty()) setState { copy(showDeleteConfirmation = true) }
             RulesEvent.OnDeleteSelectedCancelled -> setState { copy(showDeleteConfirmation = false) }
@@ -349,19 +398,74 @@ class RulesViewModel @Inject constructor(
     }
 
     private fun setSelectedActive(active: Boolean) {
-        val ids = selectedExistingIds()
-        if (ids.isEmpty()) return
+        if (uiState.value.pendingActivation != null) return
+        val state = uiState.value
+        val rules = state.allRules.filter { it.id in state.selectedRuleIds }
+        if (active) authorizeActivation(rules, bulk = true) else applyBulkActivation(rules.map { it.id }, active = false)
+    }
+
+    private fun authorizeActivation(rules: List<Rule>, bulk: Boolean) {
+        if (rules.isEmpty()) return
+        val gated = rules.filter { it.copy(isActive = true).needsOutboundAuthorization(it) }
+        val activation = PendingActivation(rules, gated, bulk)
+        if (gated.isNotEmpty() && outboundAuthorization.credentialStatus.isDeviceSecure()) {
+            setState { copy(pendingActivation = activation) }
+            viewModelScope.launch {
+                if (bulk) {
+                    sendEffect(RulesEffect.RequestBulkDeviceCredential(gated.size))
+                } else {
+                    val rule = gated.single()
+                    sendEffect(RulesEffect.RequestDeviceCredential(rule.name, outboundAuthorization.destinationLabel(rule)))
+                }
+            }
+        } else {
+            applyActivation(activation, granted = true)
+        }
+    }
+
+    private fun onDeviceCredentialResult(granted: Boolean) {
+        val activation = uiState.value.pendingActivation ?: return
+        setState { copy(pendingActivation = null) }
+        applyActivation(activation, granted)
+    }
+
+    private fun applyActivation(activation: PendingActivation, granted: Boolean) {
+        // Only apply to rules that still match the selection the user authorized.
+        val current = allRules.value.associateBy { it.id }
+        val gated = activation.gated.filter { current[it.id] == it }
+        val eligible = activation.rules.filter { current[it.id] == it && (granted || it !in gated) }
+        val reviewIds = gated.map { it.id }.toSet()
+        if (activation.bulk) {
+            val denied = gated.size.takeUnless { granted } ?: 0
+            applyBulkActivation(eligible.map { it.id }, active = true, reviewIds, denied)
+        } else if (granted) {
+            eligible.singleOrNull()?.let { applySingleToggle(it.id, active = true, markPending = it.id in reviewIds) }
+        } else {
+            sendEffect(RulesEffect.ShowError(outboundAuthorizationDenied))
+        }
+    }
+
+    private fun applyBulkActivation(ids: List<String>, active: Boolean, reviewIds: Set<String> = emptySet(), denied: Int = 0) {
         viewModelScope.launch {
-            ruleRepository.setRulesActive(ids, active)
-                .onSuccess {
-                    clearSelection()
-                    val message = if (active) R.plurals.rules_bulk_enabled else R.plurals.rules_bulk_disabled
-                    sendEffect(RulesEffect.ShowSuccess(UiText.PluralResource(message, ids.size, arrayOf(ids.size))))
+            if (ids.isNotEmpty()) {
+                outboundAuthorization.writeWithPendingReviews(ids.filter { it in reviewIds }) {
+                    ruleRepository.setRulesActive(ids, active)
                 }
-                .onFailure { e ->
-                    Timber.e(e, "Failed to set ${ids.size} rules active=$active")
-                    sendEffect(RulesEffect.ShowError(UiText.StringResource(R.string.rules_error_toggle)))
-                }
+                    .onSuccess {
+                        clearSelection()
+                        if (denied == 0) {
+                            val message = if (active) R.plurals.rules_bulk_enabled else R.plurals.rules_bulk_disabled
+                            sendEffect(RulesEffect.ShowSuccess(UiText.PluralResource(message, ids.size, arrayOf(ids.size))))
+                        }
+                    }
+                    .onFailure { e ->
+                        Timber.e(e, "Failed to set ${ids.size} rules active=$active")
+                        sendEffect(RulesEffect.ShowError(UiText.StringResource(R.string.rules_error_toggle)))
+                    }
+            }
+            if (denied > 0) {
+                sendEffect(RulesEffect.ShowError(UiText.PluralResource(R.plurals.outbound_bulk_denied, denied, arrayOf(denied))))
+            }
         }
     }
 
@@ -440,8 +544,17 @@ class RulesViewModel @Inject constructor(
     }
 
     private fun onRuleToggleActive(ruleId: String) {
+        if (uiState.value.pendingActivation != null) return
+        val rule = allRules.value.firstOrNull { it.id == ruleId } ?: return
+        if (rule.isActive) applySingleToggle(ruleId, active = false, markPending = false) else authorizeActivation(listOf(rule), bulk = false)
+    }
+
+    private fun applySingleToggle(ruleId: String, active: Boolean, markPending: Boolean) {
         viewModelScope.launch {
-            ruleRepository.toggleRuleActive(ruleId)
+            val reviewIds = if (markPending) listOf(ruleId) else emptyList()
+            outboundAuthorization.writeWithPendingReviews(reviewIds) {
+                ruleRepository.setRulesActive(listOf(ruleId), active)
+            }
                 .onSuccess {
                     Timber.d("Toggled rule active state: $ruleId")
                 }

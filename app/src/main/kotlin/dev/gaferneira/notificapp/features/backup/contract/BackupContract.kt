@@ -15,6 +15,7 @@ object BackupContract {
     enum class Operation { IDLE, CREATING, INSPECTING, RESTORING }
 
     data class UiState(
+        val awaitingDeviceCredential: Boolean = false,
         // --- create ---
         val includeHistory: Boolean = false,
         val historyEstimate: BackupHistoryEstimate? = null,
@@ -70,6 +71,7 @@ object BackupContract {
     }
 
     sealed class UiEvent {
+        data class DeviceCredentialResult(val granted: Boolean) : UiEvent()
         data class OnIncludeHistoryChanged(val include: Boolean) : UiEvent()
         data class OnPasswordChanged(val value: String) : UiEvent()
         data class OnConfirmPasswordChanged(val value: String) : UiEvent()
@@ -108,6 +110,8 @@ object BackupContract {
     }
 
     sealed class UiEffect {
+        data object RequestDeviceCredential : UiEffect()
+
         /** Open the create-document picker suggesting [fileName] */
         data class LaunchCreateDocument(val fileName: String) : UiEffect()
 

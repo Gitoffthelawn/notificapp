@@ -16,6 +16,7 @@ import dev.gaferneira.notificapp.core.crash.FileCrashReportStore
 import dev.gaferneira.notificapp.core.data.local.DatabaseWarmer
 import dev.gaferneira.notificapp.core.data.local.UnusedAlarmSoundCleaner
 import dev.gaferneira.notificapp.core.notification.action.NetworkRetryDebouncer
+import dev.gaferneira.notificapp.core.notification.outbound.ForwardingIndicatorMonitor
 import timber.log.Timber
 import java.time.Clock
 import java.util.concurrent.atomic.AtomicBoolean
@@ -48,6 +49,9 @@ class MyApplication :
     @Inject
     lateinit var networkRetryDebouncer: NetworkRetryDebouncer
 
+    @Inject
+    lateinit var forwardingIndicatorMonitor: ForwardingIndicatorMonitor
+
     /**
      * On-demand WorkManager init (see the manifest's removed default `WorkManagerInitializer`),
      * wired with [HiltWorkerFactory] so `@HiltWorker` workers (webhook delivery)
@@ -65,6 +69,7 @@ class MyApplication :
         setStrictModePolicy()
         databaseWarmer.warmUp()
         unusedAlarmSoundCleaner.clean()
+        forwardingIndicatorMonitor.start()
 
         if (hasEnqueuedRetrySweepThisProcess.compareAndSet(false, true)) {
             networkRetryDebouncer.requestAutomaticRetry()

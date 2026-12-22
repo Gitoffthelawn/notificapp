@@ -76,4 +76,49 @@ class RuleUiModelTest {
         // Then: the draft's flat fields list matches the action's fields
         uiModel.fields shouldBe listOf(field)
     }
+
+    @Test
+    fun `editing keeps the rule switched off and its creation date`() {
+        // Given: a stored rule the user switched off
+        val rule = createTestRule(isActive = false, createdAt = 1_000L)
+
+        // When: it goes through the editor
+        val edited = RuleUiModel.fromDomain(rule).copy(name = "Renamed").toEntity()
+
+        // Then: only the edit changed
+        edited.name shouldBe "Renamed"
+        edited.isActive shouldBe false
+        edited.createdAt shouldBe 1_000L
+    }
+
+    @Test
+    fun `a new rule starts active with its own creation date`() {
+        // Given: a draft that came from a template (values set, no id)
+        val template = RuleUiModel.fromDomain(createTestRule(isActive = false, createdAt = 0L)).copy(id = null)
+
+        // When: mapping to the domain entity
+        val before = System.currentTimeMillis()
+        val rule = template.toEntity()
+
+        // Then: it is a fresh rule
+        rule.isActive shouldBe true
+        (rule.createdAt >= before) shouldBe true
+    }
+
+    @Test
+    fun `a restored draft keeps the switched-off state and creation date`() {
+        val draft = RuleUiModel.fromDomain(createTestRule(isActive = false, createdAt = 1_000L))
+
+        RuleDraftCodec.decode(RuleDraftCodec.encode(draft)) shouldBe draft
+    }
+
+    @Test
+    fun `restoring a new draft and its baseline does not make them differ`() {
+        val restored = List(2) {
+            Thread.sleep(2)
+            RuleDraftCodec.decode(RuleDraftCodec.encode(RuleUiModel(name = "New")))
+        }
+
+        restored[0] shouldBe restored[1]
+    }
 }

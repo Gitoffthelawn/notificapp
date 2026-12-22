@@ -5,6 +5,7 @@ import dev.gaferneira.notificapp.domain.model.ActionOutcome
 import dev.gaferneira.notificapp.domain.model.ActionType
 import dev.gaferneira.notificapp.domain.model.ExtractedFields
 import dev.gaferneira.notificapp.domain.model.Notification
+import dev.gaferneira.notificapp.domain.model.Rule
 import dev.gaferneira.notificapp.domain.model.RuleAction
 import kotlinx.coroutines.CancellationException
 import timber.log.Timber
@@ -27,14 +28,22 @@ class ActionDispatcher @Inject constructor(
      * Execute all enabled [actions] against [notification], returning the outcome per action id.
      *
      * @param extractedFields The matched rule's extracted values (id, name, value), threaded to every executor.
+     * @param rule The matched rule, for executors that need its identity.
      */
     suspend fun executeAll(
         notification: Notification,
         actions: List<RuleAction>,
         extractedFields: ExtractedFields = ExtractedFields.EMPTY,
+        rule: Rule? = null,
     ): Map<String, ActionOutcome> = actions.filter { it.isEnabled }.associate { action ->
         val outcome = executors[action.type]?.get()?.let { executor ->
-            runCatching { executor.execute(notification, action, extractedFields) }
+            runCatching {
+                if (executor is RuleAwareActionExecutor) {
+                    executor.execute(notification, action, extractedFields, rule)
+                } else {
+                    executor.execute(notification, action, extractedFields)
+                }
+            }
                 .getOrElse { e ->
                     if (e is CancellationException) throw e
                     Timber.e(e, "Action ${action.type} failed")

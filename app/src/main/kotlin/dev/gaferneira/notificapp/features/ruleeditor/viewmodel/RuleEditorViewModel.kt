@@ -15,15 +15,19 @@ import dev.gaferneira.notificapp.core.ui.UiText
 import dev.gaferneira.notificapp.core.ui.messaging.AppMessenger
 import dev.gaferneira.notificapp.core.ui.mvi.MviViewModel
 import dev.gaferneira.notificapp.core.ui.navigation.NavigationHandler
+import dev.gaferneira.notificapp.core.ui.security.OutboundAuthorization
+import dev.gaferneira.notificapp.core.ui.security.outboundAuthorizationDenied
 import dev.gaferneira.notificapp.domain.model.ActionType
 import dev.gaferneira.notificapp.domain.model.AppInfo
 import dev.gaferneira.notificapp.domain.model.Notification
+import dev.gaferneira.notificapp.domain.model.Rule
 import dev.gaferneira.notificapp.domain.model.RuleAction
 import dev.gaferneira.notificapp.domain.model.RuleCondition
 import dev.gaferneira.notificapp.domain.model.RuleField
 import dev.gaferneira.notificapp.domain.model.SNOOZE_THROTTLE_RESET_AT_KEY
 import dev.gaferneira.notificapp.domain.model.SnoozeMode
 import dev.gaferneira.notificapp.domain.model.getSnoozeMode
+import dev.gaferneira.notificapp.domain.model.needsOutboundAuthorization
 import dev.gaferneira.notificapp.domain.repository.InstalledAppsRepository
 import dev.gaferneira.notificapp.domain.repository.NotificationRepository
 import dev.gaferneira.notificapp.domain.repository.RuleRepository
@@ -100,6 +104,7 @@ class RuleEditorViewModel @Inject constructor(
     private val stringResolver: StringResolver,
     private val navigationHandler: NavigationHandler,
     private val appMessenger: AppMessenger,
+    private val outboundAuthorization: OutboundAuthorization,
     private val savedStateHandle: SavedStateHandle,
     @Dispatcher(DispatcherType.Default) private val defaultDispatcher: CoroutineDispatcher,
 ) : MviViewModel<UiState, UiEvent, UiEffect>(UiState()) {
@@ -192,6 +197,66 @@ class RuleEditorViewModel @Inject constructor(
     }
 
     override fun onEvent(event: UiEvent) {
+        if (uiState.value.pendingOutboundSave != null && event !is UiEvent.DeviceCredentialResult) return
+        onEditorEvent(event)
+    }
+
+    private fun onEditorEvent(event: UiEvent) {
+        when (event) {
+            is UiEvent.DeviceCredentialResult -> onDeviceCredentialResult(event.granted)
+            is UiEvent.Initialize,
+            UiEvent.OnRetryLoadClicked,
+            UiEvent.OnNextStepClicked,
+            UiEvent.OnPreviousStepClicked,
+            is UiEvent.OnStepSelected,
+            is UiEvent.OnIssueClicked,
+            UiEvent.OnPrefillHintDismissed,
+            -> onWizardEvent(event)
+            is UiEvent.OnNameChange,
+            is UiEvent.OnDescriptionChange,
+            is UiEvent.OnAddDescriptionClicked,
+            is UiEvent.OnCategoryChange,
+            is UiEvent.OnAddCategoryClicked,
+            is UiEvent.OnDryRunToggle,
+            is UiEvent.OnDeleteRawContentToggle,
+            -> onMetadataEvent(event)
+            is UiEvent.OnAddConditionClicked,
+            is UiEvent.OnRemoveConditionClicked,
+            is UiEvent.OnConditionItemClicked,
+            is UiEvent.OnAppsClicked,
+            is UiEvent.OnAppsSelected,
+            is UiEvent.OnAppScopeModeChanged,
+            is UiEvent.OnConditionLogicChanged,
+            is UiEvent.OnConditionSaved,
+            -> onConditionEvent(event)
+            is UiEvent.OnAddActionClicked,
+            UiEvent.OnAlsoDismissNotification,
+            is UiEvent.OnActionTypeSelected,
+            is UiEvent.OnDismissActionTypePicker,
+            is UiEvent.OnToggleActionClicked,
+            is UiEvent.OnEditActionClicked,
+            is UiEvent.OnRemoveActionClicked,
+            is UiEvent.OnConfirmExtractDataRemoval,
+            is UiEvent.OnDismissExtractDataRemoval,
+            is UiEvent.OnExtractDataCommitted,
+            is UiEvent.OnActionSaved,
+            -> onActionEvent(event)
+            UiEvent.OnTestAgainstHistoryClicked -> testAgainstHistory()
+            UiEvent.OnDismissBacktestResults -> dismissBacktestResults()
+            is UiEvent.OnSaveClicked,
+            is UiEvent.OnBackClicked,
+            UiEvent.OnDiscardConfirmed,
+            UiEvent.OnDiscardDismissed,
+            is UiEvent.OnDismissError,
+            UiEvent.OnDismissSheet,
+            UiEvent.OnDeleteClicked,
+            UiEvent.OnDeleteConfirmed,
+            UiEvent.OnDeleteDismissed,
+            -> onSaveOrExitEvent(event)
+        }
+    }
+
+    private fun onWizardEvent(event: UiEvent) {
         when (event) {
             is UiEvent.Initialize -> initialize(event.args)
             UiEvent.OnRetryLoadClicked -> retryLoad()
@@ -200,6 +265,12 @@ class RuleEditorViewModel @Inject constructor(
             is UiEvent.OnStepSelected -> jumpToCompletedStep(event.step)
             is UiEvent.OnIssueClicked -> jumpToIssueStep(event.issue)
             UiEvent.OnPrefillHintDismissed -> setState { copy(showPrefillHint = false) }
+            else -> Unit
+        }
+    }
+
+    private fun onMetadataEvent(event: UiEvent) {
+        when (event) {
             is UiEvent.OnNameChange -> updateName(event.name)
             is UiEvent.OnDescriptionChange -> updateDescription(event.description)
             is UiEvent.OnAddDescriptionClicked -> showDescriptionField()
@@ -207,6 +278,12 @@ class RuleEditorViewModel @Inject constructor(
             is UiEvent.OnAddCategoryClicked -> showCategoryField()
             is UiEvent.OnDryRunToggle -> updateDryRun(event.enabled)
             is UiEvent.OnDeleteRawContentToggle -> updateDeleteRawContentAfterExtraction(event.enabled)
+            else -> Unit
+        }
+    }
+
+    private fun onConditionEvent(event: UiEvent) {
+        when (event) {
             is UiEvent.OnAddConditionClicked -> showMatchingLogicSheet()
             is UiEvent.OnRemoveConditionClicked -> removeCondition(event.conditionId)
             is UiEvent.OnConditionItemClicked -> openConditionForEditing(event.conditionId)
@@ -214,6 +291,13 @@ class RuleEditorViewModel @Inject constructor(
             is UiEvent.OnAppsSelected -> onAppsSelected(event.apps)
             is UiEvent.OnAppScopeModeChanged -> onAppScopeModeChanged(event.isIncludeMode)
             is UiEvent.OnConditionLogicChanged -> setState { copy(rule = rule.copy(conditionLogic = event.logic)) }
+            is UiEvent.OnConditionSaved -> onConditionSaved(event.condition)
+            else -> Unit
+        }
+    }
+
+    private fun onActionEvent(event: UiEvent) {
+        when (event) {
             is UiEvent.OnAddActionClicked -> showActionTypePicker()
             UiEvent.OnAlsoDismissNotification -> ensureDismissAction()
             is UiEvent.OnActionTypeSelected -> onActionTypeSelected(event.type)
@@ -224,10 +308,13 @@ class RuleEditorViewModel @Inject constructor(
             is UiEvent.OnConfirmExtractDataRemoval -> confirmExtractDataRemoval()
             is UiEvent.OnDismissExtractDataRemoval -> setState { copy(pendingExtractDataRemovalId = null) }
             is UiEvent.OnExtractDataCommitted -> onExtractDataCommitted(event.fields)
-            is UiEvent.OnConditionSaved -> onConditionSaved(event.condition)
             is UiEvent.OnActionSaved -> onActionSaved(event.action)
-            UiEvent.OnTestAgainstHistoryClicked -> testAgainstHistory()
-            UiEvent.OnDismissBacktestResults -> dismissBacktestResults()
+            else -> Unit
+        }
+    }
+
+    private fun onSaveOrExitEvent(event: UiEvent) {
+        when (event) {
             is UiEvent.OnSaveClicked -> saveRule()
             is UiEvent.OnBackClicked -> onBackClicked()
             UiEvent.OnDiscardConfirmed -> {
@@ -240,6 +327,7 @@ class RuleEditorViewModel @Inject constructor(
             UiEvent.OnDeleteClicked -> showDeleteConfirmation()
             UiEvent.OnDeleteConfirmed -> deleteRule()
             UiEvent.OnDeleteDismissed -> dismissDeleteConfirmation()
+            else -> Unit
         }
     }
 
@@ -265,6 +353,7 @@ class RuleEditorViewModel @Inject constructor(
     private fun initialize(args: InitArgs) {
         if (initArgs == args && uiState.value.loadError == null) return
         initArgs = args
+        args.ruleId?.let { id -> viewModelScope.launch { outboundAuthorization.clear(id) } }
         if (restoredFromSavedState) {
             // The draft came back from saved state: keep the user's edits, only re-fetch the
             // sample notification (it is not persisted) for the Extract-data test panel.
@@ -753,7 +842,7 @@ class RuleEditorViewModel @Inject constructor(
 
     private fun saveRule() {
         val currentState = uiState.value
-        if (currentState.isSaving || currentState.isLoading) return
+        if (currentState.isSaving || currentState.isLoading || currentState.pendingOutboundSave != null) return
         val ruleUiModel = currentState.rule
 
         val issues = currentState.blockingIssues
@@ -768,13 +857,43 @@ class RuleEditorViewModel @Inject constructor(
             return
         }
 
+        val rule = ruleUiModel.toEntity()
+        val previous = currentState.initialRule.takeIf { ruleUiModel.id != null }?.toEntity()
+        val needsAuthorization = rule.needsOutboundAuthorization(previous)
+        if (needsAuthorization && outboundAuthorization.credentialStatus.isDeviceSecure()) {
+            setState { copy(pendingOutboundSave = rule) }
+            viewModelScope.launch {
+                sendEffect(UiEffect.RequestDeviceCredential(rule.name, outboundAuthorization.destinationLabel(rule)))
+            }
+        } else {
+            applySave(rule, needsAuthorization)
+        }
+    }
+
+    private fun onDeviceCredentialResult(granted: Boolean) {
+        val rule = uiState.value.pendingOutboundSave ?: return
+        setState { copy(pendingOutboundSave = null) }
+        if (granted) applySave(rule, markPending = true) else sendEffect(UiEffect.ShowError(outboundAuthorizationDenied))
+    }
+
+    private fun applySave(rule: Rule, markPending: Boolean) {
+        val draft = uiState.value.rule
         // Flag synchronously so a rapid second tap is ignored before the coroutine starts.
         setState { copy(isSaving = true, error = null) }
         viewModelScope.launch {
-            persistRule(ruleUiModel, initArgs?.templateAssetFileName)
+            resolveTemplateWebhooks(rule, initArgs?.templateAssetFileName)
+                .fold(
+                    onSuccess = { resolved ->
+                        val reviewIds = if (markPending) listOf(resolved.id) else emptyList()
+                        outboundAuthorization.writeWithPendingReviews(reviewIds) {
+                            if (draft.id != null) ruleRepository.updateRule(resolved) else ruleRepository.saveRule(resolved)
+                        }
+                    },
+                    onFailure = { Result.failure(it) },
+                )
                 .onSuccess {
                     // Saved: the draft is now the baseline, so nothing is left to discard.
-                    setState { copy(isSaving = false, initialRule = ruleUiModel) }
+                    setState { copy(isSaving = false, initialRule = draft) }
                     appMessenger.post(UiText.StringResource(R.string.rule_editor_saved))
                     navigationHandler.goBack()
                 }
@@ -784,13 +903,6 @@ class RuleEditorViewModel @Inject constructor(
                 }
         }
     }
-
-    private suspend fun persistRule(ruleUiModel: RuleUiModel, templateAssetFileName: String?): Result<Unit> = resolveTemplateWebhooks(ruleUiModel.toEntity(), templateAssetFileName).fold(
-        onSuccess = { rule ->
-            if (ruleUiModel.id != null) ruleRepository.updateRule(rule) else ruleRepository.saveRule(rule)
-        },
-        onFailure = { Result.failure(it) },
-    )
 
     private fun dismissError() {
         setState { copy(error = null) }

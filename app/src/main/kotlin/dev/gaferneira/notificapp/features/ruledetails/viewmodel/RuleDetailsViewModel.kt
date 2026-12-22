@@ -15,13 +15,18 @@ import dev.gaferneira.notificapp.core.ui.UiText
 import dev.gaferneira.notificapp.core.ui.mvi.MviViewModel
 import dev.gaferneira.notificapp.core.ui.navigation.NavigationHandler
 import dev.gaferneira.notificapp.core.ui.navigation.Routes
+import dev.gaferneira.notificapp.core.ui.security.OutboundAuthorization
+import dev.gaferneira.notificapp.core.ui.security.outboundAuthorizationDenied
 import dev.gaferneira.notificapp.domain.model.Rule
+import dev.gaferneira.notificapp.domain.model.needsOutboundAuthorization
 import dev.gaferneira.notificapp.domain.repository.NotificationRepository
 import dev.gaferneira.notificapp.domain.repository.RuleExecutionRepository
 import dev.gaferneira.notificapp.domain.repository.RuleRepository
 import dev.gaferneira.notificapp.domain.repository.SelectedAppRepository
 import dev.gaferneira.notificapp.domain.repository.UserPreferencesRepository
 import dev.gaferneira.notificapp.features.ruledetails.contract.RuleDetailsContract.NotificationPicker
+import dev.gaferneira.notificapp.features.ruledetails.contract.RuleDetailsContract.OutboundChangeType
+import dev.gaferneira.notificapp.features.ruledetails.contract.RuleDetailsContract.PendingOutboundChange
 import dev.gaferneira.notificapp.features.ruledetails.contract.RuleDetailsContract.PickableNotification
 import dev.gaferneira.notificapp.features.ruledetails.contract.RuleDetailsContract.UiEffect
 import dev.gaferneira.notificapp.features.ruledetails.contract.RuleDetailsContract.UiEvent
@@ -57,6 +62,7 @@ class RuleDetailsViewModel @Inject constructor(
     private val userPreferencesRepository: UserPreferencesRepository,
     private val ruleExporter: RuleExporter,
     private val ruleFileStore: RuleFileStore,
+    private val outboundAuthorization: OutboundAuthorization,
     private val navigationHandler: NavigationHandler,
     @Dispatcher(DispatcherType.IO) private val ioDispatcher: CoroutineDispatcher,
 ) : MviViewModel<UiState, UiEvent, UiEffect>(UiState()) {
@@ -83,6 +89,7 @@ class RuleDetailsViewModel @Inject constructor(
         if (ruleId == id) return
         ruleId = id
         hasExited = false
+        viewModelScope.launch { outboundAuthorization.clear(id) }
         observeRule(id)
         observeStats(id)
         observeHealthInputs()
@@ -92,21 +99,22 @@ class RuleDetailsViewModel @Inject constructor(
         when (event) {
             UiEvent.OnBackClicked -> exit()
             UiEvent.OnEditClicked -> onEditClicked()
-            UiEvent.OnToggleActiveClicked -> onToggleActiveClicked()
             UiEvent.OnSaveToFileClicked,
             is UiEvent.OnSaveLocationChosen,
             UiEvent.OnShareClicked,
             UiEvent.OnExportConfirmed,
             UiEvent.OnExportCancelled,
             -> onExportEvent(event)
-            is UiEvent.OnDuplicateClicked -> onDuplicateClicked(event.nameSuffix)
             UiEvent.OnDeleteClicked -> setState { copy(showDeleteConfirmation = true) }
             UiEvent.OnDeleteConfirmed -> onDeleteConfirmed()
             UiEvent.OnDeleteDismissed -> setState { copy(showDeleteConfirmation = false) }
+            is UiEvent.DeviceCredentialResult,
+            UiEvent.OnToggleActiveClicked,
+            is UiEvent.OnDuplicateClicked,
             UiEvent.OnGoLiveClicked,
             UiEvent.OnGoLiveConfirmed,
             UiEvent.OnGoLiveDismissed,
-            -> onGoLiveEvent(event)
+            -> onOutboundChangeEvent(event)
             UiEvent.OnTestAgainstNotificationClicked,
             is UiEvent.OnNotificationChosen,
             UiEvent.OnNotificationPickerDismissed,
@@ -119,8 +127,11 @@ class RuleDetailsViewModel @Inject constructor(
         }
     }
 
-    private fun onGoLiveEvent(event: UiEvent) {
+    private fun onOutboundChangeEvent(event: UiEvent) {
         when (event) {
+            is UiEvent.DeviceCredentialResult -> onDeviceCredentialResult(event.granted)
+            UiEvent.OnToggleActiveClicked -> onToggleActiveClicked()
+            is UiEvent.OnDuplicateClicked -> onDuplicateClicked(event.nameSuffix)
             UiEvent.OnGoLiveClicked -> setState { copy(showGoLiveConfirmation = true) }
             UiEvent.OnGoLiveConfirmed -> onGoLiveConfirmed()
             UiEvent.OnGoLiveDismissed -> setState { copy(showGoLiveConfirmation = false) }
@@ -294,13 +305,63 @@ class RuleDetailsViewModel @Inject constructor(
     }
 
     private fun onToggleActiveClicked() {
-        val id = ruleId ?: return
+        val rule = uiState.value.rule ?: return
+        authorizeChange(rule.copy(isActive = !rule.isActive), rule, OutboundChangeType.TOGGLE)
+    }
+
+    private fun authorizeChange(rule: Rule, previous: Rule?, type: OutboundChangeType) {
+        if (uiState.value.pendingOutboundChange != null) return
+        val change = PendingOutboundChange(rule, type)
+        val needsAuthorization = rule.needsOutboundAuthorization(previous)
+        if (needsAuthorization && outboundAuthorization.credentialStatus.isDeviceSecure()) {
+            setState { copy(pendingOutboundChange = change) }
+            viewModelScope.launch {
+                sendEffect(UiEffect.RequestDeviceCredential(rule.name, outboundAuthorization.destinationLabel(rule)))
+            }
+        } else {
+            applyChange(change, needsAuthorization)
+        }
+    }
+
+    private fun onDeviceCredentialResult(granted: Boolean) {
+        val change = uiState.value.pendingOutboundChange ?: return
+        setState { copy(pendingOutboundChange = null) }
+        if (granted) applyChange(change, markPending = true) else sendEffect(UiEffect.ShowMessage(outboundAuthorizationDenied))
+    }
+
+    private fun applyChange(change: PendingOutboundChange, markPending: Boolean) {
+        val (rule, type) = change
+        if (type == OutboundChangeType.GO_LIVE) setState { copy(isGoingLive = true) }
         viewModelScope.launch {
-            ruleRepository.toggleRuleActive(id)
-                .onFailure { e ->
-                    Timber.e(e, "Failed to toggle rule: $id")
-                    sendEffect(UiEffect.ShowMessage(UiText.StringResource(R.string.rule_details_error_toggle)))
+            val reviewIds = if (markPending) listOf(rule.id) else emptyList()
+            val result = outboundAuthorization.writeWithPendingReviews(reviewIds) {
+                when (type) {
+                    OutboundChangeType.TOGGLE -> ruleRepository.setRulesActive(listOf(rule.id), rule.isActive)
+                    OutboundChangeType.DUPLICATE -> ruleRepository.saveRule(rule)
+                    OutboundChangeType.GO_LIVE -> ruleRepository.updateRule(rule)
                 }
+            }
+            if (type == OutboundChangeType.GO_LIVE) setState { copy(isGoingLive = false) }
+            result.onSuccess {
+                when (type) {
+                    OutboundChangeType.TOGGLE -> Unit
+                    OutboundChangeType.DUPLICATE -> if (markPending) {
+                        // Opening the copy here would immediately clear its pending review.
+                        sendEffect(UiEffect.ShowMessage(UiText.StringResource(R.string.rule_details_outbound_copy_created, arrayOf(rule.name))))
+                    } else {
+                        navigationHandler.navigate(Routes.ruleDetails(ruleId = rule.id))
+                    }
+                    OutboundChangeType.GO_LIVE -> sendEffect(UiEffect.ShowMessage(UiText.StringResource(R.string.rule_details_go_live_success)))
+                }
+            }.onFailure { e ->
+                Timber.e(e, "Failed to apply $type to rule: ${rule.id}")
+                val message = when (type) {
+                    OutboundChangeType.TOGGLE -> R.string.rule_details_error_toggle
+                    OutboundChangeType.DUPLICATE -> R.string.rule_details_error_duplicate
+                    OutboundChangeType.GO_LIVE -> R.string.rule_details_error_go_live
+                }
+                sendEffect(UiEffect.ShowMessage(UiText.StringResource(message)))
+            }
         }
     }
 
@@ -359,14 +420,7 @@ class RuleDetailsViewModel @Inject constructor(
     private fun onDuplicateClicked(nameSuffix: String) {
         val rule = uiState.value.rule ?: return
         val copy = rule.duplicate(name = "${rule.name} $nameSuffix".trim())
-        viewModelScope.launch {
-            ruleRepository.saveRule(copy)
-                .onSuccess { navigationHandler.navigate(Routes.ruleDetails(ruleId = copy.id)) }
-                .onFailure { e ->
-                    Timber.e(e, "Failed to duplicate rule: ${rule.id}")
-                    sendEffect(UiEffect.ShowMessage(UiText.StringResource(R.string.rule_details_error_duplicate)))
-                }
-        }
+        authorizeChange(copy, previous = null, OutboundChangeType.DUPLICATE)
     }
 
     private fun onDeleteConfirmed() {
@@ -391,19 +445,7 @@ class RuleDetailsViewModel @Inject constructor(
         val rule = uiState.value.rule
         setState { copy(showGoLiveConfirmation = false) }
         if (rule == null || !rule.isDryRun || uiState.value.isGoingLive) return
-        setState { copy(isGoingLive = true) }
-        viewModelScope.launch {
-            ruleRepository.updateRule(rule.copy(isDryRun = false, updatedAt = System.currentTimeMillis()))
-                .onSuccess {
-                    setState { copy(isGoingLive = false) }
-                    sendEffect(UiEffect.ShowMessage(UiText.StringResource(R.string.rule_details_go_live_success)))
-                }
-                .onFailure { e ->
-                    Timber.e(e, "Failed to take rule live: ${rule.id}")
-                    setState { copy(isGoingLive = false) }
-                    sendEffect(UiEffect.ShowMessage(UiText.StringResource(R.string.rule_details_error_go_live)))
-                }
-        }
+        authorizeChange(rule.copy(isDryRun = false, updatedAt = System.currentTimeMillis()), rule, OutboundChangeType.GO_LIVE)
     }
 
     /**

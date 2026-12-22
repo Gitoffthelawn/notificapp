@@ -10,6 +10,7 @@ import dev.gaferneira.notificapp.core.data.local.entity.RuleTargetAppEntity
 import dev.gaferneira.notificapp.core.data.local.entity.SelectedAppEntity
 import dev.gaferneira.notificapp.domain.model.ActionType
 import dev.gaferneira.notificapp.domain.model.Rule
+import dev.gaferneira.notificapp.domain.repository.OutboundReviewRepository
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -27,7 +28,8 @@ class RuleRepositoryImplTest {
     private val testDispatcher = StandardTestDispatcher()
     private val ruleDao: RuleDao = mockk()
     private val selectedAppDao: SelectedAppDao = mockk()
-    private val repository = RuleRepositoryImpl(ruleDao, selectedAppDao, testDispatcher)
+    private val outboundReview: OutboundReviewRepository = mockk()
+    private val repository = RuleRepositoryImpl(ruleDao, selectedAppDao, testDispatcher, outboundReview)
 
     private fun ruleEntity(id: String) = RuleEntity(
         id = id,
@@ -175,6 +177,7 @@ class RuleRepositoryImplTest {
     @Test
     fun `deleteRule delegates to the combined dao delete`() = runTest(testDispatcher) {
         coEvery { ruleDao.deleteRuleWithRelatedData("r1") } returns Unit
+        coEvery { outboundReview.clear("r1") } returns Result.success(Unit)
 
         val result = repository.deleteRule("r1")
 
@@ -185,6 +188,7 @@ class RuleRepositoryImplTest {
     @Test
     fun `deleteRules deletes all ids in one dao transaction`() = runTest(testDispatcher) {
         coEvery { ruleDao.deleteRulesWithRelatedData(listOf("r1", "r2")) } returns Unit
+        coEvery { outboundReview.clearAll(listOf("r1", "r2")) } returns Result.success(Unit)
 
         val result = repository.deleteRules(listOf("r1", "r2"))
 

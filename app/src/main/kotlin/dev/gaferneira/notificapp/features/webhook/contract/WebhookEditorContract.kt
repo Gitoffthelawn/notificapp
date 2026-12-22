@@ -1,6 +1,7 @@
 package dev.gaferneira.notificapp.features.webhook.contract
 
 import dev.gaferneira.notificapp.core.ui.UiText
+import dev.gaferneira.notificapp.domain.model.Webhook
 import dev.gaferneira.notificapp.domain.model.WebhookTestResult
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -15,6 +16,8 @@ object WebhookEditorContract {
 
     /** HTTP method choice surfaced in the UI, mirroring [dev.gaferneira.notificapp.domain.model.HttpMethod]. */
     enum class HttpMethodUi { GET, POST, PUT, PATCH, DELETE }
+
+    data class PendingSave(val webhook: Webhook, val reviewIds: Set<String>)
 
     data class UiState(
         /** Loaded webhook id in edit mode, null when creating a new webhook. MUST be preserved
@@ -35,6 +38,8 @@ object WebhookEditorContract {
         val isLoading: Boolean = false,
         val isSending: Boolean = false,
         val isSaving: Boolean = false,
+        val pendingCredentialSave: PendingSave? = null,
+        val pendingLocalNetworkSave: PendingSave? = null,
         val errors: ImmutableList<UiText> = persistentListOf(),
     )
 
@@ -63,6 +68,8 @@ object WebhookEditorContract {
         data object OnBackClicked : UiEvent()
         data object OnDismissError : UiEvent()
 
+        data class OnDeviceCredentialResult(val granted: Boolean) : UiEvent()
+
         /** Result of the local-network permission prompt launched for [UiEffect.RequestLocalNetworkPermission]. */
         data class OnLocalNetworkPermissionResult(val granted: Boolean) : UiEvent()
     }
@@ -71,6 +78,7 @@ object WebhookEditorContract {
         data class ShowTestResult(val result: WebhookTestResult) : UiEffect()
         data class ShowError(val message: UiText) : UiEffect()
         data object NavigateBack : UiEffect()
+        data object RequestDeviceCredential : UiEffect()
 
         /** Ask the user for the Android 17 local-network permission; [pending] is the action to resume. */
         data class RequestLocalNetworkPermission(val pending: PendingNetworkAction) : UiEffect()

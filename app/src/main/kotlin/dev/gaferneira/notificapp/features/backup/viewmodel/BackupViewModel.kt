@@ -15,6 +15,7 @@ import dev.gaferneira.notificapp.core.ui.messaging.AppMessenger
 import dev.gaferneira.notificapp.core.ui.mvi.MviViewModel
 import dev.gaferneira.notificapp.core.ui.navigation.NavigationHandler
 import dev.gaferneira.notificapp.core.ui.navigation.Routes
+import dev.gaferneira.notificapp.domain.DeviceCredentialStatus
 import dev.gaferneira.notificapp.domain.model.BackupEnvelope
 import dev.gaferneira.notificapp.domain.model.BackupHint
 import dev.gaferneira.notificapp.domain.model.BackupProgress
@@ -41,6 +42,7 @@ import javax.inject.Inject
 @Suppress("LongParameterList") // Hilt-injected collaborators
 @HiltViewModel
 class BackupViewModel @Inject constructor(
+    private val credentialStatus: DeviceCredentialStatus,
     private val repository: BackupRepository,
     private val fileStore: BackupFileStore,
     private val navigationHandler: NavigationHandler,
@@ -56,6 +58,7 @@ class BackupViewModel @Inject constructor(
     }
 
     override fun onEvent(event: UiEvent) {
+        if (uiState.value.awaitingDeviceCredential && event !is UiEvent.DeviceCredentialResult) return
         when (event) {
             is UiEvent.OnIncludeHistoryChanged,
             is UiEvent.OnPasswordChanged,
@@ -104,7 +107,12 @@ class BackupViewModel @Inject constructor(
     private fun onRestoreConfirmationEvent(event: UiEvent) {
         when (event) {
             UiEvent.OnRestoreClicked -> if (uiState.value.canRestore) setState { copy(showRestoreConfirmation = true) }
-            UiEvent.OnRestoreConfirmed -> if (uiState.value.canRestore) restore()
+            UiEvent.OnRestoreConfirmed -> if (uiState.value.canRestore) confirmRestore()
+            is UiEvent.DeviceCredentialResult -> {
+                if (!uiState.value.awaitingDeviceCredential) return
+                setState { copy(awaitingDeviceCredential = false) }
+                if (event.granted && uiState.value.canRestore) restore()
+            }
             UiEvent.OnRestoreDismissed -> setState { copy(showRestoreConfirmation = false) }
             else -> Unit
         }
@@ -145,6 +153,7 @@ class BackupViewModel @Inject constructor(
     // --- restore ---
 
     private fun selectRestoreFile(uri: String) {
+        if (uiState.value.awaitingDeviceCredential) return
         if (uiState.value.isBusy) return
         viewModelScope.launch {
             val envelope = withContext(ioDispatcher) { readEnvelope(uri) }
@@ -202,6 +211,16 @@ class BackupViewModel @Inject constructor(
             result
                 .onSuccess { manifest -> setState { copy(operation = Operation.IDLE, preview = manifest, restoreHistory = manifest.includesHistory) } }
                 .onFailure { setState { copy(operation = Operation.IDLE, restoreError = it.toBackupErrorText()) } }
+        }
+    }
+
+    private fun confirmRestore() {
+        if (uiState.value.awaitingDeviceCredential) return
+        if (credentialStatus.isDeviceSecure()) {
+            setState { copy(showRestoreConfirmation = false, awaitingDeviceCredential = true) }
+            sendEffect(UiEffect.RequestDeviceCredential)
+        } else {
+            restore()
         }
     }
 

@@ -4,13 +4,20 @@ import app.cash.turbine.test
 import dev.gaferneira.notificapp.R
 import dev.gaferneira.notificapp.core.ui.UiText
 import dev.gaferneira.notificapp.core.ui.navigation.NavigationHandler
+import dev.gaferneira.notificapp.core.ui.security.OutboundAuthorization
+import dev.gaferneira.notificapp.domain.model.RuleAction
 import dev.gaferneira.notificapp.domain.model.Webhook
 import dev.gaferneira.notificapp.domain.model.WebhookTestResult
 import dev.gaferneira.notificapp.features.webhook.contract.WebhookEditorContract.AuthTypeUi
+import dev.gaferneira.notificapp.features.webhook.contract.WebhookEditorContract.HttpMethodUi
 import dev.gaferneira.notificapp.features.webhook.contract.WebhookEditorContract.PendingNetworkAction
 import dev.gaferneira.notificapp.features.webhook.contract.WebhookEditorContract.UiEffect
 import dev.gaferneira.notificapp.features.webhook.contract.WebhookEditorContract.UiEvent
+import dev.gaferneira.notificapp.testutil.createTestRule
+import dev.gaferneira.notificapp.testutil.fakes.FakeDeviceCredentialStatus
 import dev.gaferneira.notificapp.testutil.fakes.FakeLocalNetworkAccess
+import dev.gaferneira.notificapp.testutil.fakes.FakeOutboundReviewRepository
+import dev.gaferneira.notificapp.testutil.fakes.FakeRuleRepository
 import dev.gaferneira.notificapp.testutil.fakes.FakeWebhookRepository
 import io.kotest.matchers.shouldBe
 import io.mockk.Runs
@@ -35,6 +42,9 @@ class WebhookEditorViewModelTest {
     private lateinit var repository: FakeWebhookRepository
     private lateinit var localNetworkAccess: FakeLocalNetworkAccess
     private lateinit var navigationHandler: NavigationHandler
+    private val rules = FakeRuleRepository()
+    private val reviews = FakeOutboundReviewRepository()
+    private val credential = FakeDeviceCredentialStatus(secure = true)
     private lateinit var viewModel: WebhookEditorViewModel
 
     @BeforeEach
@@ -46,7 +56,8 @@ class WebhookEditorViewModelTest {
         navigationHandler = mockk()
         coEvery { navigationHandler.goBack() } just Runs
 
-        viewModel = WebhookEditorViewModel(repository, navigationHandler, localNetworkAccess, testDispatcher)
+        val authorization = OutboundAuthorization(credential, mockk(), reviews, mockk())
+        viewModel = WebhookEditorViewModel(repository, navigationHandler, localNetworkAccess, rules, authorization, testDispatcher)
         testDispatcher.scheduler.advanceUntilIdle()
     }
 
@@ -298,5 +309,158 @@ class WebhookEditorViewModelTest {
             awaitItem() shouldBe UiEffect.RequestLocalNetworkPermission(PendingNetworkAction.SAVE)
             expectNoEvents()
         }
+    }
+
+    private val stored = Webhook(id = "live-hook", name = "Live", url = "https://example.com/old")
+    private val action = RuleAction.createSendWebhook("send", stored.id)
+    private val armed = createTestRule(id = "armed", actions = listOf(action))
+    private val newUrl = "http://192.168.1.50/new"
+
+    private fun loadLiveWebhook() {
+        repository.setWebhooks(listOf(stored))
+        rules.setRules(listOf(armed, armed.copy(id = "another")))
+        viewModel.onEvent(UiEvent.LoadWebhook(stored.id))
+        testDispatcher.scheduler.advanceUntilIdle()
+    }
+
+    private fun saveChangedUrl() {
+        viewModel.onEvent(UiEvent.OnUrlChanged(newUrl))
+        viewModel.onEvent(UiEvent.OnSave)
+        testDispatcher.scheduler.advanceUntilIdle()
+    }
+
+    @Test
+    fun `changing a live webhook URL prompts and ignores other events while waiting`() = runTest(testDispatcher) {
+        loadLiveWebhook()
+        viewModel.effect.test {
+            saveChangedUrl()
+            awaitItem() shouldBe UiEffect.RequestDeviceCredential
+            viewModel.onEvent(UiEvent.OnUrlChanged("https://example.com/ignored"))
+            viewModel.onEvent(UiEvent.OnSave)
+            testDispatcher.scheduler.advanceUntilIdle()
+            expectNoEvents()
+        }
+        viewModel.uiState.value.url shouldBe newUrl
+        repository.currentWebhooks() shouldBe listOf(stored)
+        reviews.pendingIds shouldBe emptySet()
+    }
+
+    @Test
+    fun `denying the credential preserves the edits without saving or marking`() = runTest(testDispatcher) {
+        loadLiveWebhook()
+        viewModel.effect.test {
+            saveChangedUrl()
+            awaitItem() shouldBe UiEffect.RequestDeviceCredential
+            viewModel.onEvent(UiEvent.OnDeviceCredentialResult(false))
+            testDispatcher.scheduler.advanceUntilIdle()
+            (awaitItem() is UiEffect.ShowError) shouldBe true
+        }
+        repository.currentWebhooks() shouldBe listOf(stored)
+        reviews.pendingIds shouldBe emptySet()
+        viewModel.uiState.value.url shouldBe newUrl
+        viewModel.uiState.value.isSaving shouldBe false
+    }
+
+    @Test
+    fun `granting the credential saves and marks all affected rules`() = runTest(testDispatcher) {
+        loadLiveWebhook()
+        viewModel.effect.test {
+            saveChangedUrl()
+            awaitItem() shouldBe UiEffect.RequestDeviceCredential
+            viewModel.onEvent(UiEvent.OnDeviceCredentialResult(true))
+            testDispatcher.scheduler.advanceUntilIdle()
+            expectNoEvents()
+        }
+        repository.currentWebhooks().single().url shouldBe newUrl
+        reviews.pendingIds shouldBe setOf(armed.id, "another")
+    }
+
+    @Test
+    fun `with no screen lock a live URL edit saves and marks without a prompt`() = runTest(testDispatcher) {
+        loadLiveWebhook()
+        credential.secure = false
+        viewModel.effect.test {
+            saveChangedUrl()
+            expectNoEvents()
+        }
+        repository.currentWebhooks().single().url shouldBe newUrl
+        reviews.pendingIds shouldBe setOf(armed.id, "another")
+    }
+
+    @Test
+    fun `renaming a live webhook or changing its method does not prompt`() = runTest(testDispatcher) {
+        loadLiveWebhook()
+        viewModel.effect.test {
+            viewModel.onEvent(UiEvent.OnNameChanged("Renamed"))
+            viewModel.onEvent(UiEvent.OnMethodChanged(HttpMethodUi.PUT))
+            viewModel.onEvent(UiEvent.OnSave)
+            testDispatcher.scheduler.advanceUntilIdle()
+            expectNoEvents()
+        }
+        repository.currentWebhooks().single().name shouldBe "Renamed"
+        reviews.pendingIds shouldBe emptySet()
+    }
+
+    @Test
+    fun `dry run inactive and disabled webhook actions do not prompt or get marked`() = runTest(testDispatcher) {
+        loadLiveWebhook()
+        rules.setRules(
+            listOf(
+                armed.copy(id = "dry", isDryRun = true),
+                armed.copy(id = "inactive", isActive = false),
+                createTestRule(
+                    id = "unrelated",
+                    actions = listOf(action.copy(isEnabled = false), RuleAction.createSendWebhook("other", "other-hook")),
+                ),
+            ),
+        )
+        viewModel.effect.test {
+            saveChangedUrl()
+            expectNoEvents()
+        }
+        repository.currentWebhooks().single().url shouldBe newUrl
+        reviews.pendingIds shouldBe emptySet()
+    }
+
+    @Test
+    fun `a failed rules read blocks the save`() = runTest(testDispatcher) {
+        loadLiveWebhook()
+        rules.getAllRulesError = IllegalStateException("failed to read rules")
+
+        saveChangedUrl()
+
+        repository.currentWebhooks() shouldBe listOf(stored)
+        viewModel.uiState.value.errors shouldBe listOf(UiText.StringResource(R.string.webhook_error_save))
+    }
+
+    @Test
+    fun `a webhook missing on reread blocks the save`() = runTest(testDispatcher) {
+        loadLiveWebhook()
+        repository.setWebhooks(emptyList())
+
+        saveChangedUrl()
+
+        repository.currentWebhooks() shouldBe emptyList()
+        viewModel.uiState.value.errors shouldBe listOf(UiText.StringResource(R.string.webhook_error_save))
+    }
+
+    @Test
+    fun `local network permission follows authorization and keeps the approved save and marks`() = runTest(testDispatcher) {
+        loadLiveWebhook()
+        localNetworkAccess.blocked = true
+        viewModel.effect.test {
+            saveChangedUrl()
+            awaitItem() shouldBe UiEffect.RequestDeviceCredential
+            viewModel.onEvent(UiEvent.OnDeviceCredentialResult(true))
+            awaitItem() shouldBe UiEffect.RequestLocalNetworkPermission(PendingNetworkAction.SAVE)
+            repository.currentWebhooks() shouldBe listOf(stored)
+            reviews.pendingIds shouldBe emptySet()
+
+            viewModel.onEvent(UiEvent.OnLocalNetworkPermissionResult(false))
+            testDispatcher.scheduler.advanceUntilIdle()
+            expectNoEvents()
+        }
+        repository.currentWebhooks().single().url shouldBe newUrl
+        reviews.pendingIds shouldBe setOf(armed.id, "another")
     }
 }

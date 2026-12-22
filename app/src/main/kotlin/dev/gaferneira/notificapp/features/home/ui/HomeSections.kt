@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.text.style.TextOverflow
 import dev.gaferneira.notificapp.R
+import dev.gaferneira.notificapp.core.designsystem.component.AdvisoryCard
 import dev.gaferneira.notificapp.core.designsystem.component.CreateButtonHint
 import dev.gaferneira.notificapp.core.designsystem.component.GroupedListCard
 import dev.gaferneira.notificapp.core.designsystem.component.NotificappCard
@@ -49,33 +50,14 @@ import java.util.Date
 /** Advisory (not broken): a compact card below the hero with a coral icon and a text action. */
 @Composable
 internal fun BatteryHintCard(onOpenSettings: () -> Unit, modifier: Modifier = Modifier) {
-    val tokens = NotificappTheme.tokens
-    NotificappCard(modifier = modifier) {
-        Row(
-            verticalAlignment = Alignment.Top,
-            horizontalArrangement = Arrangement.spacedBy(tokens.spacing.md),
-        ) {
-            Icon(imageVector = Icons.Outlined.BatteryAlert, contentDescription = null, tint = tokens.colors.accent)
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(tokens.spacing.xxs)) {
-                Text(
-                    text = stringResource(R.string.home_battery_hint_title),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = tokens.colors.textPrimary,
-                )
-                Text(
-                    text = stringResource(R.string.home_battery_hint_message),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = tokens.colors.textSecondary,
-                )
-            }
-        }
-        TextButton(
-            onClick = onOpenSettings,
-            modifier = Modifier.align(Alignment.End).heightIn(min = tokens.sizes.minTouchTarget),
-        ) {
-            Text(stringResource(R.string.home_battery_hint_button))
-        }
-    }
+    AdvisoryCard(
+        modifier = modifier,
+        icon = Icons.Outlined.BatteryAlert,
+        title = stringResource(R.string.home_battery_hint_title),
+        message = stringResource(R.string.home_battery_hint_message),
+        actionLabel = stringResource(R.string.home_battery_hint_button),
+        onAction = onOpenSettings,
+    )
 }
 
 @Composable

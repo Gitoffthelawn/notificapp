@@ -11,10 +11,12 @@ import androidx.compose.ui.unit.dp
 import dev.gaferneira.notificapp.core.designsystem.component.GroupedListCard
 import dev.gaferneira.notificapp.core.designsystem.theme.NotificappTheme
 import dev.gaferneira.notificapp.core.rulesharing.RuleTemplates
+import dev.gaferneira.notificapp.core.ui.UiText
 import dev.gaferneira.notificapp.domain.model.RuleCoverage
 import dev.gaferneira.notificapp.features.home.contract.HomeSection
 import dev.gaferneira.notificapp.features.home.contract.HomeUiState
 import dev.gaferneira.notificapp.features.home.contract.MonitoringStatus
+import dev.gaferneira.notificapp.features.home.contract.PendingRuleReview
 import dev.gaferneira.notificapp.features.home.contract.RecentActivityUi
 import dev.gaferneira.notificapp.features.home.contract.RecurringSuggestionUi
 import dev.gaferneira.notificapp.features.home.contract.WeekStats
@@ -275,6 +277,27 @@ private fun HomeScreenPausedPreview() {
                 monitoring = previewMonitoring.copy(isPaused = true, ruleCount = 3),
                 weekStats = WeekStats(captured = 42, handled = 12),
                 recentActivity = previewActivity,
+                isLoading = false,
+            ),
+            onEvent = {},
+            navigateTo = { _, _ -> },
+        )
+    }
+}
+
+@Preview(name = "Pending outbound reviews", showBackground = true)
+@Preview(name = "Pending outbound reviews (dark)", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun HomePendingReviewsPreview() {
+    NotificappTheme {
+        HomeScreenContent(
+            uiState = HomeUiState(
+                monitoring = previewMonitoring.copy(ruleCount = 3),
+                pendingReviews = persistentListOf(
+                    PendingRuleReview("orders", "Order updates", UiText.DynamicString("Orders server")),
+                    PendingRuleReview("parcels", "Parcel alerts", UiText.DynamicString("shipping.example.com")),
+                    PendingRuleReview("receipts", "Receipts", UiText.DynamicString("Receipts server")),
+                ),
                 isLoading = false,
             ),
             onEvent = {},

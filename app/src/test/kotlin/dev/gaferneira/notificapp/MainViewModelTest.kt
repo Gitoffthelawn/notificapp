@@ -8,9 +8,11 @@ import dev.gaferneira.notificapp.core.ui.messaging.AppMessenger
 import dev.gaferneira.notificapp.core.ui.navigation.NavigationCommand
 import dev.gaferneira.notificapp.core.ui.navigation.NavigationHandler
 import dev.gaferneira.notificapp.core.ui.navigation.Screen
+import dev.gaferneira.notificapp.core.ui.security.OutboundAuthorization
 import dev.gaferneira.notificapp.domain.model.Rule
 import dev.gaferneira.notificapp.domain.model.SelectedApp
 import dev.gaferneira.notificapp.domain.repository.SelectedAppRepository
+import dev.gaferneira.notificapp.testutil.fakes.FakeOutboundReviewRepository
 import dev.gaferneira.notificapp.testutil.fakes.FakeRuleRepository
 import io.kotest.matchers.shouldBe
 import io.mockk.coEvery
@@ -35,12 +37,13 @@ class MainViewModelTest {
     private val inbox = ExternalRuleFileInbox()
     private val backupInbox = ExternalBackupFileInbox()
     private val ruleRepository = FakeRuleRepository()
+    private val reviews = FakeOutboundReviewRepository()
     private lateinit var viewModel: MainViewModel
 
     @BeforeEach
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
-        viewModel = MainViewModel(repository, navigationHandler, messenger, inbox, backupInbox, ruleRepository)
+        viewModel = MainViewModel(repository, navigationHandler, messenger, inbox, backupInbox, ruleRepository, OutboundAuthorization(mockk(), mockk(), reviews, mockk(relaxed = true)))
     }
 
     @AfterEach
@@ -220,6 +223,20 @@ class MainViewModelTest {
     }
 
     @Test
+    fun `safeguard notifications open Rules and the matching rule details`() = runTest(testDispatcher) {
+        coEvery { repository.getAllApps() } returns savedApps()
+        viewModel.recheckFlowState(isListenerEnabled = true)
+
+        navigationHandler.navigationFlow.test {
+            viewModel.onForwardingRulesRequested(null)
+            awaitItem() shouldBe NavigationCommand.Navigate(Screen.Rules)
+
+            viewModel.onForwardingRulesRequested("review-rule")
+            awaitItem() shouldBe NavigationCommand.Navigate(Screen.RuleDetails("review-rule"))
+        }
+    }
+
+    @Test
     fun `an external rules file after setup navigates to Rules and reaches the import inbox`() = runTest(testDispatcher) {
         coEvery { repository.getAllApps() } returns savedApps()
         viewModel.onExternalRuleFile("content://doc/1")
@@ -290,5 +307,18 @@ class MainViewModelTest {
             expectNoEvents()
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    @Test
+    fun `tapping a review alert clears the requested review without relying on details initialization`() = runTest(testDispatcher) {
+        coEvery { repository.getAllApps() } returns savedApps()
+        reviews.markPending("review-rule").getOrThrow()
+        reviews.markPending("other-rule").getOrThrow()
+        viewModel.recheckFlowState(isListenerEnabled = true)
+
+        viewModel.onForwardingRulesRequested("review-rule")
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        reviews.pendingIds shouldBe setOf("other-rule")
     }
 }

@@ -28,10 +28,15 @@ object RuleDetailsContract {
         val failed: Boolean = false,
     )
 
+    enum class OutboundChangeType { TOGGLE, DUPLICATE, GO_LIVE }
+
+    data class PendingOutboundChange(val rule: Rule, val type: OutboundChangeType)
+
     /**
      * UI State for the rule details screen.
      */
     data class UiState(
+        val pendingOutboundChange: PendingOutboundChange? = null,
         /** The rule being viewed; null until the first emission or if loading failed */
         val rule: Rule? = null,
         /**
@@ -61,6 +66,8 @@ object RuleDetailsContract {
      * UI Events from user interactions.
      */
     sealed class UiEvent {
+        data class DeviceCredentialResult(val granted: Boolean) : UiEvent()
+
         /** User clicked the back button */
         data object OnBackClicked : UiEvent()
 
@@ -131,6 +138,8 @@ object RuleDetailsContract {
      * One-time effects.
      */
     sealed class UiEffect {
+        data class RequestDeviceCredential(val ruleName: String, val destinationLabel: UiText) : UiEffect()
+
         /** Open the system file picker (create document) proposing [fileName]; answered by [UiEvent.OnSaveLocationChosen] */
         data class LaunchSaveFile(val fileName: String) : UiEffect()
 

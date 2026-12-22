@@ -5,7 +5,6 @@
     <ID>CyclomaticComplexMethod:AddFieldViewModel.kt$AddFieldViewModel$override fun onEvent(event: UiEvent)</ID>
     <ID>CyclomaticComplexMethod:AddFieldViewModel.kt$AddFieldViewModel$private fun initialize(field: RuleField?, notification: Notification?)</ID>
     <ID>CyclomaticComplexMethod:AddFieldViewModel.kt$AddFieldViewModel$private fun saveField()</ID>
-    <ID>CyclomaticComplexMethod:RuleEditorViewModel.kt$RuleEditorViewModel$override fun onEvent(event: UiEvent)</ID>
     <ID>CyclomaticComplexMethod:SnoozeScheduleCalculator.kt$SnoozeScheduleCalculator$fun nextCheckpoint(now: LocalDateTime, schedule: SnoozeSchedule): LocalDateTime?</ID>
     <ID>InstanceOfCheckForException:NotificationDetailViewModel.kt$NotificationDetailViewModel$e is CancellationException</ID>
     <ID>InstanceOfCheckForException:ProcessNotificationUseCase.kt$ProcessNotificationUseCase$e is CancellationException</ID>

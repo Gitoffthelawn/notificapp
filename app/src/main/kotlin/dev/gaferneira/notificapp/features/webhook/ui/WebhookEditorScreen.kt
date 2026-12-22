@@ -19,9 +19,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -30,11 +32,13 @@ import dev.gaferneira.notificapp.R
 import dev.gaferneira.notificapp.core.designsystem.theme.NotificappTheme
 import dev.gaferneira.notificapp.core.designsystem.theme.tokens
 import dev.gaferneira.notificapp.core.ui.mvi.CollectOneOffEffects
+import dev.gaferneira.notificapp.core.ui.security.rememberDeviceCredentialPrompt
 import dev.gaferneira.notificapp.domain.model.WebhookTestResult
 import dev.gaferneira.notificapp.features.webhook.contract.WebhookEditorContract.UiEffect
 import dev.gaferneira.notificapp.features.webhook.contract.WebhookEditorContract.UiEvent
 import dev.gaferneira.notificapp.features.webhook.contract.WebhookEditorContract.UiState
 import dev.gaferneira.notificapp.features.webhook.viewmodel.WebhookEditorViewModel
+import kotlinx.coroutines.launch
 
 /**
  * Webhook Editor screen: create/edit a webhook and send a one-shot test payload.
@@ -52,8 +56,10 @@ fun WebhookEditorScreen(
     viewModel: WebhookEditorViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
     // The latest test outcome stays visible in the Test card (the snackbar announces it once).
     var testResult by remember { mutableStateOf<WebhookTestResult?>(null) }
 
@@ -68,14 +74,21 @@ fun WebhookEditorScreen(
         viewModel.onEvent(UiEvent.OnLocalNetworkPermissionResult(granted))
     }
 
+    val requestCredential = rememberDeviceCredentialPrompt { viewModel.onEvent(UiEvent.OnDeviceCredentialResult(it)) }
     CollectOneOffEffects(viewModel.effect) { effect ->
         when (effect) {
             is UiEffect.NavigateBack -> onBackClick()
-            is UiEffect.ShowError -> snackbarHostState.showSnackbar(effect.message.asString(context))
+            is UiEffect.ShowError -> {
+                scope.launch { snackbarHostState.showSnackbar(effect.message.asString(context)) }
+            }
             is UiEffect.ShowTestResult -> {
                 testResult = effect.result
-                snackbarHostState.showSnackbar(effect.result.message(context))
+                scope.launch { snackbarHostState.showSnackbar(effect.result.message(context)) }
             }
+            UiEffect.RequestDeviceCredential -> requestCredential(
+                resources.getString(R.string.outbound_credential_title),
+                resources.getString(R.string.webhook_credential_subtitle),
+            )
             is UiEffect.RequestLocalNetworkPermission -> localNetworkLauncher()
         }
     }

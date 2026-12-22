@@ -2114,4 +2114,46 @@
     <string name="quick_actions_error_duration">Ingresa una duración de 1 a 1440 minutos.</string>
     <string name="quick_actions_error_url">Ingresa una URL HTTP o HTTPS con un dominio sin marcadores.</string>
     <string name="quick_actions_error_required">Este campo es obligatorio.</string>
+
+    <string name="forwarding_indicator_title">Reenvío activo</string>
+    <plurals name="forwarding_indicator_rules">
+        <item quantity="one">%1$d regla</item>
+        <item quantity="other">%1$d reglas</item>
+    </plurals>
+    <plurals name="forwarding_indicator_body">
+        <item quantity="one">%1$s · %2$d enviada hoy</item>
+        <item quantity="other">%1$s · %2$d enviadas hoy</item>
+    </plurals>
+    <string name="outbound_review_title">Revisar reenvío</string>
+    <string name="outbound_review_body">\'%1$s\' envió 1 notificación a %2$s. Revisar</string>
+    <string name="outbound_review_unknown_destination">un webhook</string>
+
+    <!-- Outbound safeguards -->
+    <string name="rule_details_outbound_copy_created">Se creó “%1$s”.</string>
+    <string name="webhook_credential_subtitle">Confirma el bloqueo de pantalla para cambiar adónde envían las reglas activas el contenido de las notificaciones.</string>
+    <string name="webhook_credential_denied">No se guardaron los cambios del webhook. Confirma el bloqueo de pantalla para actualizar el destino.</string>
+    <string name="outbound_credential_title">Confirma que eres tú</string>
+    <string name="outbound_credential_subtitle">“%1$s” enviará el contenido de las notificaciones a %2$s.</string>
+    <string name="outbound_credential_denied">No se activó. Confirma el bloqueo de pantalla para que esta regla envíe datos.</string>
+    <string name="outbound_destination_count">%1$d destinos</string>
+    <string name="outbound_destination_unknown">otra aplicación o servidor</string>
+    <string name="backup_credential_subtitle">Restaurar reemplaza todas tus reglas.</string>
+    <string name="outbound_review_card_title">Revisa “%1$s”</string>
+    <string name="outbound_review_card_message">Esta regla envía el contenido de las notificaciones a %1$s. Comprueba que la creaste tú.</string>
+    <string name="outbound_review_card_action">Revisar</string>
+    <string name="outbound_review_more">+%1$d más</string>
+    <string name="outbound_blocked_title">El reenvío está oculto</string>
+    <string name="outbound_blocked_message">Hay reglas enviando datos, pero la notificación “Reenvío activo” está desactivada, así que no te enterarías si alguien más creara una.</string>
+    <string name="outbound_blocked_action">Activar</string>
+    <string name="outbound_explainer_title">Nuevo: indicador de reenvío</string>
+    <string name="outbound_explainer_message">Mientras una regla envíe datos fuera de este teléfono, verás una notificación silenciosa “Reenvío activo”. Si alguna vez la ves y no configuraste un reenvío, revisa tus reglas.</string>
+    <string name="outbound_explainer_action">Entendido</string>
+    <plurals name="outbound_bulk_credential">
+        <item quantity="one">%1$d regla enviará el contenido de las notificaciones fuera de este teléfono.</item>
+        <item quantity="other">%1$d reglas enviarán el contenido de las notificaciones fuera de este teléfono.</item>
+    </plurals>
+    <plurals name="outbound_bulk_denied">
+        <item quantity="one">%1$d regla que envía datos sigue desactivada.</item>
+        <item quantity="other">%1$d reglas que envían datos siguen desactivadas.</item>
+    </plurals>
 </resources>

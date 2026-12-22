@@ -9,7 +9,11 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
 @Immutable
+data class PendingRuleReview(val id: String, val name: String, val destinationLabel: UiText)
+
+@Immutable
 data class HomeUiState(
+    val pendingReviews: ImmutableList<PendingRuleReview> = persistentListOf(),
     val monitoring: MonitoringStatus = MonitoringStatus(),
     val weekStats: WeekStats = WeekStats(),
     val recentActivity: ImmutableList<RecentActivityUi> = persistentListOf(),
@@ -68,6 +72,8 @@ data class RecurringSuggestionUi(
 )
 
 sealed interface HomeEvent {
+    data class OnReviewRule(val ruleId: String) : HomeEvent
+    data object OnSeeAllPendingReviews : HomeEvent
     data object OnResume : HomeEvent
     data object OnRetry : HomeEvent
     data object OnCreateRuleFromScratch : HomeEvent
@@ -81,6 +87,8 @@ sealed interface HomeEvent {
 }
 
 sealed interface HomeEffect {
+    data class NavigateToRuleDetails(val ruleId: String) : HomeEffect
+    data object NavigateToRules : HomeEffect
     data class NavigateToRuleEditor(val ruleId: String? = null, val notificationId: String? = null) : HomeEffect
     data class NavigateToNotificationDetail(val notificationId: String) : HomeEffect
 

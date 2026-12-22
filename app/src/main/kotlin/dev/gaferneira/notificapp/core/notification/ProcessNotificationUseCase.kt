@@ -187,11 +187,12 @@ class ProcessNotificationUseCase @Inject constructor(
         val runs = matches.map { mutableMapOf<String, ActionRun>() }
         plan.phaseOne.forEachIndexed { index, actions ->
             if (actions.isNotEmpty()) {
-                actionDispatcher.executeAll(notification, actions, fields[index]).forEach { (id, outcome) -> runs[index][id] = ActionRun(outcome) }
+                actionDispatcher.executeAll(notification, actions, fields[index], matches[index].rule)
+                    .forEach { (id, outcome) -> runs[index][id] = ActionRun(outcome) }
             }
         }
         plan.terminal?.let { terminal ->
-            actionDispatcher.executeAll(notification, listOf(terminal.action), fields[terminal.ruleIndex])
+            actionDispatcher.executeAll(notification, listOf(terminal.action), fields[terminal.ruleIndex], matches[terminal.ruleIndex].rule)
                 .forEach { (id, outcome) -> runs[terminal.ruleIndex][id] = ActionRun(outcome) }
         }
         val supersededReason = when (plan.terminal?.action?.type) {

@@ -1,6 +1,7 @@
 package dev.gaferneira.notificapp.core.di
 
 import dev.gaferneira.notificapp.domain.repository.NotificationRepository
+import dev.gaferneira.notificapp.domain.repository.OutboundReviewRepository
 import dev.gaferneira.notificapp.domain.repository.RuleExecutionRepository
 import dev.gaferneira.notificapp.domain.repository.RuleRepository
 import dev.gaferneira.notificapp.domain.repository.SelectedAppRepository
@@ -17,4 +18,5 @@ class HomeDataSources @Inject constructor(
     val ruleExecutionRepository: RuleExecutionRepository,
     val notificationRepository: NotificationRepository,
     val suggestionDismissalRepository: SuggestionDismissalRepository,
+    val outboundReview: OutboundReviewRepository,
 )

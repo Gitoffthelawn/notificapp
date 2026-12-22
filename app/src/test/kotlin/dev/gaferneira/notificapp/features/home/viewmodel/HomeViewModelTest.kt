@@ -5,6 +5,7 @@ import dev.gaferneira.notificapp.R
 import dev.gaferneira.notificapp.core.di.HomeDataSources
 import dev.gaferneira.notificapp.core.notification.RecurringNotificationSuggester
 import dev.gaferneira.notificapp.core.ui.UiText
+import dev.gaferneira.notificapp.core.ui.security.OutboundDestinationLabel
 import dev.gaferneira.notificapp.domain.NotificationListenerStatusProvider
 import dev.gaferneira.notificapp.domain.model.RecentActivity
 import dev.gaferneira.notificapp.domain.model.RuleCoverage
@@ -23,7 +24,9 @@ import dev.gaferneira.notificapp.features.home.contract.RecurringSuggestionUi
 import dev.gaferneira.notificapp.features.home.contract.WeekStats
 import dev.gaferneira.notificapp.testutil.createTestNotification
 import dev.gaferneira.notificapp.testutil.createTestRule
+import dev.gaferneira.notificapp.testutil.fakes.FakeOutboundReviewRepository
 import dev.gaferneira.notificapp.testutil.fakes.FakeUserPreferencesRepository
+import dev.gaferneira.notificapp.testutil.fakes.FakeWebhookRepository
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import io.mockk.coEvery
@@ -53,6 +56,7 @@ import java.time.ZoneId
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModelTest {
+    private val reviews = FakeOutboundReviewRepository()
 
     private val testDispatcher = StandardTestDispatcher()
     private lateinit var ruleRepository: RuleRepository
@@ -99,6 +103,7 @@ class HomeViewModelTest {
         ruleExecutionRepository = ruleExecutionRepository,
         notificationRepository = notificationRepository,
         suggestionDismissalRepository = suggestionDismissalRepository,
+        outboundReview = reviews,
     )
 
     private fun createViewModel(listenerEnabled: Boolean = true): HomeViewModel = HomeViewModel(
@@ -106,6 +111,7 @@ class HomeViewModelTest {
         recurringNotificationSuggester = RecurringNotificationSuggester(),
         listenerStatus = NotificationListenerStatusProvider { listenerEnabled },
         userPreferencesRepository = userPreferencesRepository,
+        outboundDestinationLabel = OutboundDestinationLabel(FakeWebhookRepository()),
         ioDispatcher = testDispatcher,
     )
 
@@ -289,6 +295,7 @@ class HomeViewModelTest {
                 recurringNotificationSuggester = RecurringNotificationSuggester(),
                 listenerStatus = NotificationListenerStatusProvider { enabled },
                 userPreferencesRepository = userPreferencesRepository,
+                outboundDestinationLabel = OutboundDestinationLabel(FakeWebhookRepository()),
                 ioDispatcher = testDispatcher,
             )
             testDispatcher.scheduler.advanceUntilIdle()
@@ -619,6 +626,7 @@ class HomeViewModelTest {
                 recurringNotificationSuggester = RecurringNotificationSuggester(),
                 listenerStatus = NotificationListenerStatusProvider { throw SecurityException("denied") },
                 userPreferencesRepository = userPreferencesRepository,
+                outboundDestinationLabel = OutboundDestinationLabel(FakeWebhookRepository()),
                 ioDispatcher = testDispatcher,
             )
             testDispatcher.scheduler.advanceUntilIdle()
@@ -660,4 +668,20 @@ class HomeViewModelTest {
         appName = "Test App",
         executedAt = 0L,
     )
+
+    @Test
+    fun `Home reviews only rules that still exist and removes the card when cleared`() = runTest(testDispatcher) {
+        val existing = createTestRule(id = "pending")
+        every { ruleRepository.observeAllRules() } returns flowOf(listOf(existing, createTestRule(id = "reviewed")))
+        reviews.markPending(existing.id)
+        reviews.markPending("missing")
+
+        val viewModel = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+        viewModel.uiState.value.pendingReviews.map { it.id } shouldBe listOf(existing.id)
+
+        reviews.clear(existing.id)
+        testDispatcher.scheduler.advanceUntilIdle()
+        viewModel.uiState.value.pendingReviews shouldBe emptyList()
+    }
 }

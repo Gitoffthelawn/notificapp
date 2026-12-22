@@ -10,9 +10,14 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import javax.inject.Qualifier
 import javax.inject.Singleton
 
 private const val USER_PREFERENCES_NAME = "user_preferences"
+
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class OutboundReviewStore
 
 /**
  * Dagger module for providing DataStore dependencies.
@@ -33,5 +38,14 @@ object DataStoreModule {
         @ApplicationContext context: Context,
     ): DataStore<Preferences> = PreferenceDataStoreFactory.create {
         context.preferencesDataStoreFile(USER_PREFERENCES_NAME)
+    }
+
+    @Provides
+    @Singleton
+    @OutboundReviewStore
+    fun provideOutboundReviewDataStore(
+        @ApplicationContext context: Context,
+    ): DataStore<Preferences> = PreferenceDataStoreFactory.create {
+        context.preferencesDataStoreFile("outbound_review")
     }
 }

@@ -13,6 +13,7 @@ import dev.gaferneira.notificapp.domain.model.ActionType
 import dev.gaferneira.notificapp.domain.model.AppInfo
 import dev.gaferneira.notificapp.domain.model.Rule
 import dev.gaferneira.notificapp.domain.model.getAlarmBackgroundImageUri
+import dev.gaferneira.notificapp.domain.repository.OutboundReviewRepository
 import dev.gaferneira.notificapp.domain.repository.RuleRepository
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
@@ -33,6 +34,7 @@ internal class RuleRepositoryImpl @Inject constructor(
     private val ruleDao: RuleDao,
     private val selectedAppDao: SelectedAppDao,
     @Dispatcher(DispatcherType.IO) private val ioDispatcher: CoroutineDispatcher,
+    private val outboundReview: OutboundReviewRepository,
 ) : RuleRepository {
 
     override fun observeAllRules(): Flow<List<Rule>> = ruleDao.observeAll()
@@ -143,13 +145,18 @@ internal class RuleRepositoryImpl @Inject constructor(
         dbCatching("Failed to delete rule: $id") {
             ruleDao.deleteRuleWithRelatedData(id)
             Timber.d("Deleted rule: $id")
+            outboundReview.clear(id).onFailure { Timber.w(it, "Failed to clear outbound review for rule $id") }
+            Unit
         }
     }
 
     override suspend fun deleteRules(ids: Collection<String>): Result<Unit> = withContext(ioDispatcher) {
         dbCatching("Failed to delete ${ids.size} rules") {
-            if (ids.isNotEmpty()) ruleDao.deleteRulesWithRelatedData(ids)
-            Timber.d("Deleted ${ids.size} rules")
+            if (ids.isNotEmpty()) {
+                ruleDao.deleteRulesWithRelatedData(ids)
+                Timber.d("Deleted ${ids.size} rules")
+                outboundReview.clearAll(ids).onFailure { Timber.w(it, "Failed to clear outbound review for ${ids.size} rules") }
+            }
         }
     }
 

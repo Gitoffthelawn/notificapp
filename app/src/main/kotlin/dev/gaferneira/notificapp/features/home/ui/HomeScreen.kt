@@ -9,19 +9,26 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,6 +39,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.gaferneira.notificapp.R
+import dev.gaferneira.notificapp.core.designsystem.component.AdvisoryCard
 import dev.gaferneira.notificapp.core.designsystem.component.AppLogo
 import dev.gaferneira.notificapp.core.designsystem.component.SectionHeader
 import dev.gaferneira.notificapp.core.designsystem.component.StatTileVariant
@@ -43,6 +51,7 @@ import dev.gaferneira.notificapp.core.ui.navigation.MainBottomNav
 import dev.gaferneira.notificapp.core.ui.navigation.NavOptions
 import dev.gaferneira.notificapp.core.ui.navigation.Routes
 import dev.gaferneira.notificapp.core.ui.navigation.Screen
+import dev.gaferneira.notificapp.core.ui.navigation.navOptions
 import dev.gaferneira.notificapp.core.ui.utils.OnResumeEffect
 import dev.gaferneira.notificapp.features.home.contract.HomeEffect
 import dev.gaferneira.notificapp.features.home.contract.HomeEvent
@@ -74,6 +83,8 @@ fun HomeScreen(
 
     CollectOneOffEffects(viewModel.effect) { effect ->
         when (effect) {
+            is HomeEffect.NavigateToRuleDetails -> navigateTo(Routes.ruleDetails(effect.ruleId), null)
+            HomeEffect.NavigateToRules -> navigateTo(Routes.rules(), navOptions { clearStack() })
             is HomeEffect.NavigateToRuleEditor ->
                 navigateTo(Routes.ruleEditor(ruleId = effect.ruleId, notificationId = effect.notificationId), null)
 
@@ -181,7 +192,16 @@ private fun HomeContentList(
     val tokens = NotificappTheme.tokens
     // First run: the checklist is the whole story, so hide the empty stats and activity below it.
     val isFirstRun = uiState.isFirstRun()
+    val listState = rememberLazyListState()
+    val reviewIds = uiState.pendingReviews.map { it.id }
+    var shownReviewIds by rememberSaveable { mutableStateOf(reviewIds) }
+    // The list keeps its place when a card is added above it, which would leave a new review out of sight.
+    LaunchedEffect(reviewIds) {
+        if (reviewIds.any { it !in shownReviewIds }) listState.scrollToItem(0)
+        shownReviewIds = reviewIds
+    }
     LazyColumn(
+        state = listState,
         modifier = Modifier.fillMaxSize().padding(contentPadding),
         contentPadding = PaddingValues(
             start = tokens.spacing.gutter,
@@ -191,6 +211,23 @@ private fun HomeContentList(
         ),
         verticalArrangement = Arrangement.spacedBy(tokens.spacing.sectionGap),
     ) {
+        items(uiState.pendingReviews.take(MAX_VISIBLE_REVIEWS), key = { "review_${it.id}" }) { review ->
+            AdvisoryCard(
+                icon = Icons.Outlined.Warning,
+                title = stringResource(R.string.outbound_review_card_title, review.name),
+                message = stringResource(R.string.outbound_review_card_message, review.destinationLabel.asString()),
+                actionLabel = stringResource(R.string.outbound_review_card_action),
+                onAction = { callbacks.onEvent(HomeEvent.OnReviewRule(review.id)) },
+            )
+        }
+        val remaining = uiState.pendingReviews.size - MAX_VISIBLE_REVIEWS
+        if (remaining > 0) {
+            item(key = "more_reviews") {
+                TextButton(onClick = { callbacks.onEvent(HomeEvent.OnSeeAllPendingReviews) }) {
+                    Text(stringResource(R.string.outbound_review_more, remaining))
+                }
+            }
+        }
         // The checklist reports access/apps status itself, so the hero stands aside while it shows.
         if (uiState.section !is HomeSection.StarterRules) {
             item(key = "hero") {
@@ -300,3 +337,5 @@ private fun HomeTopBar(scrollBehavior: TopAppBarScrollBehavior) {
         scrollBehavior = scrollBehavior,
     )
 }
+
+private const val MAX_VISIBLE_REVIEWS = 2

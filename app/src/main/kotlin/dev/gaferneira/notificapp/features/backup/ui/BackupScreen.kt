@@ -13,11 +13,14 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.gaferneira.notificapp.R
 import dev.gaferneira.notificapp.core.backup.BackupFile
 import dev.gaferneira.notificapp.core.designsystem.theme.NotificappTheme
 import dev.gaferneira.notificapp.core.ui.mvi.CollectOneOffEffects
+import dev.gaferneira.notificapp.core.ui.security.rememberDeviceCredentialPrompt
 import dev.gaferneira.notificapp.features.backup.contract.BackupContract.UiEffect
 import dev.gaferneira.notificapp.features.backup.contract.BackupContract.UiEvent
 import dev.gaferneira.notificapp.features.backup.contract.BackupContract.UiState
@@ -29,6 +32,7 @@ fun BackupScreen(
     modifier: Modifier = Modifier,
     viewModel: BackupViewModel = hiltViewModel(),
 ) {
+    val resources = LocalResources.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     val createLauncher = rememberLauncherForActivityResult(
@@ -39,8 +43,13 @@ fun BackupScreen(
         contract = ActivityResultContracts.OpenDocument(),
     ) { uri -> viewModel.onEvent(UiEvent.OnRestoreFileChosen(uri?.toString())) }
 
+    val requestCredential = rememberDeviceCredentialPrompt { viewModel.onEvent(UiEvent.DeviceCredentialResult(it)) }
     CollectOneOffEffects(viewModel.effect) { effect ->
         when (effect) {
+            UiEffect.RequestDeviceCredential -> requestCredential(
+                resources.getString(R.string.outbound_credential_title),
+                resources.getString(R.string.backup_credential_subtitle),
+            )
             is UiEffect.LaunchCreateDocument -> createLauncher.launch(effect.fileName)
             UiEffect.LaunchOpenDocument -> openLauncher.launch(arrayOf("*/*"))
         }

@@ -288,6 +288,8 @@ Notificapp lets users create automation rules that act on the notifications thei
   * **Local Network Access (Android 17+):** webhooks targeting LAN hosts (e.g. a homelab) need the `ACCESS_LOCAL_NETWORK` runtime permission. The webhook editor requests it on Test and Save; without it, deliveries to LAN hosts fail fast as a Config error (not retried automatically) and are re-sent by the app-open sweep once granted.
   * **Multi-Webhook Rule:** A single rule can include multiple "Send webhook" actions, targeting different endpoints.
 * **System Trigger:** Runs automatically in the background the moment a monitored notification matches an enabled (non dry-run) rule, for every enabled "Send webhook" action in that rule.
+* **Outbound Safeguards:** Turning on a rule that sends data off the phone, changing its webhook template or live webhook routing settings, and restoring a backup require the screen lock on a secured device. Imports stay in dry run without a prompt. While outbound rules are live, a silent “Forwarding active” notification shows the rule count and today’s sends, refreshes on local calendar changes, and returns after each send if swiped away. A newly armed or redirected rule shows a Home review banner and triggers a one-off alert on its first send. Opening the rule or tapping the alert clears the review. The Rules screen warns when the indicator channel is blocked.
+* **Technical Spec Reference (safeguards):** `docs/specs/outbound-safeguards/`
 * **Technical Spec Reference:** `docs/specs/webhook-delivery/`, `docs/specs/rule-action-authoring/`
 
 ---

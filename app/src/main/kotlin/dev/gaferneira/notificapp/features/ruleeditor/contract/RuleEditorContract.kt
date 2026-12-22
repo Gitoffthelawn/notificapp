@@ -5,6 +5,7 @@ import dev.gaferneira.notificapp.domain.model.ActionType
 import dev.gaferneira.notificapp.domain.model.AppInfo
 import dev.gaferneira.notificapp.domain.model.ConditionCombinator
 import dev.gaferneira.notificapp.domain.model.Notification
+import dev.gaferneira.notificapp.domain.model.Rule
 import dev.gaferneira.notificapp.domain.model.RuleAction
 import dev.gaferneira.notificapp.domain.model.RuleCondition
 import dev.gaferneira.notificapp.domain.model.RuleField
@@ -30,6 +31,7 @@ object RuleEditorContract {
      * UI State for the rule editor.
      */
     data class UiState(
+        val pendingOutboundSave: Rule? = null,
         /**
          * How the editor is presented. Decided once from [InitArgs] when the editor opens (and
          * persisted with the draft), never recomputed from the rule's content.
@@ -234,6 +236,8 @@ object RuleEditorContract {
      * UI Events from user interactions.
      */
     sealed class UiEvent {
+        data class DeviceCredentialResult(val granted: Boolean) : UiEvent()
+
         /**
          * Pre-fill the editor from the navigation arguments (existing rule, starter template and/or
          * sample notification). Safe to send repeatedly: a second call with the same args is ignored.
@@ -378,6 +382,8 @@ object RuleEditorContract {
      * after, so it goes through `AppMessenger` to be shown by the app-level host instead.
      */
     sealed class UiEffect {
+        data class RequestDeviceCredential(val ruleName: String, val destinationLabel: UiText) : UiEffect()
+
         /** Show a transient error message (validation, backtest failure) */
         data class ShowError(val message: UiText) : UiEffect()
     }

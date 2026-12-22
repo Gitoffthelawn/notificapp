@@ -33,7 +33,9 @@ class FakeRuleRepository(initial: List<Rule> = emptyList()) : RuleRepository {
 
     override fun observeRule(id: String): Flow<Rule?> = rules.map { list -> list.find { it.id == id } }
 
-    override suspend fun getAllRules(): Result<List<Rule>> = Result.success(rules.value)
+    var getAllRulesError: Throwable? = null
+
+    override suspend fun getAllRules(): Result<List<Rule>> = getAllRulesError?.let { Result.failure(it) } ?: Result.success(rules.value)
 
     override suspend fun getRule(id: String): Result<Rule?> = Result.success(rules.value.find { it.id == id })
 

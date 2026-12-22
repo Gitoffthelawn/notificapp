@@ -10,6 +10,7 @@ import dev.gaferneira.notificapp.core.notification.RecurringNotificationSuggeste
 import dev.gaferneira.notificapp.core.rulesharing.RuleTemplates
 import dev.gaferneira.notificapp.core.ui.UiText
 import dev.gaferneira.notificapp.core.ui.mvi.MviViewModel
+import dev.gaferneira.notificapp.core.ui.security.OutboundDestinationLabel
 import dev.gaferneira.notificapp.domain.NotificationListenerStatusProvider
 import dev.gaferneira.notificapp.domain.model.RecentActivity
 import dev.gaferneira.notificapp.domain.model.RecurringSuggestion
@@ -22,6 +23,7 @@ import dev.gaferneira.notificapp.features.home.contract.HomeEvent
 import dev.gaferneira.notificapp.features.home.contract.HomeSection
 import dev.gaferneira.notificapp.features.home.contract.HomeUiState
 import dev.gaferneira.notificapp.features.home.contract.MonitoringStatus
+import dev.gaferneira.notificapp.features.home.contract.PendingRuleReview
 import dev.gaferneira.notificapp.features.home.contract.RecentActivityUi
 import dev.gaferneira.notificapp.features.home.contract.RecurringSuggestionUi
 import dev.gaferneira.notificapp.features.home.contract.WeekStats
@@ -47,6 +49,7 @@ class HomeViewModel @Inject constructor(
     private val recurringNotificationSuggester: RecurringNotificationSuggester,
     private val listenerStatus: NotificationListenerStatusProvider,
     private val userPreferencesRepository: UserPreferencesRepository,
+    private val outboundDestinationLabel: OutboundDestinationLabel,
     @Dispatcher(DispatcherType.IO) private val ioDispatcher: CoroutineDispatcher,
 ) : MviViewModel<HomeUiState, HomeEvent, HomeEffect>(HomeUiState()) {
 
@@ -72,10 +75,13 @@ class HomeViewModel @Inject constructor(
     init {
         checkListenerStatus()
         observeHome()
+        observePendingReviews()
     }
 
     override fun onEvent(event: HomeEvent) {
         when (event) {
+            is HomeEvent.OnReviewRule -> sendEffect(HomeEffect.NavigateToRuleDetails(event.ruleId))
+            HomeEvent.OnSeeAllPendingReviews -> sendEffect(HomeEffect.NavigateToRules)
             HomeEvent.OnResume -> {
                 checkListenerStatus()
                 if (windowsDay != LocalDate.now(clock)) observeHome()
@@ -91,6 +97,18 @@ class HomeViewModel @Inject constructor(
             HomeEvent.OnResumeMonitoring -> resumeMonitoring()
             HomeEvent.OnCapturedClick -> sendEffect(HomeEffect.NavigateToInbox(NotificationStatusFilter.ALL, statsWindowStart))
             HomeEvent.OnHandledClick -> sendEffect(HomeEffect.NavigateToInbox(NotificationStatusFilter.PROCESSED, statsWindowStart))
+        }
+    }
+
+    private fun observePendingReviews() {
+        viewModelScope.launch {
+            combine(dataSources.outboundReview.observePendingRuleIds(), ruleRepository.observeAllRules()) { pendingIds, rules ->
+                rules.filter { it.id in pendingIds }
+            }.catch { Timber.w(it, "Could not observe pending rule reviews") }
+                .collectLatest { pendingRules ->
+                    val reviews = pendingRules.map { PendingRuleReview(it.id, it.name, outboundDestinationLabel(it)) }
+                    setState { copy(pendingReviews = reviews.toImmutableList()) }
+                }
         }
     }
 
@@ -158,7 +176,7 @@ class HomeViewModel @Inject constructor(
                 Timber.e(e, "Failed to observe home data")
                 setState { copy(isLoading = false, hasError = true) }
             }.collectLatest { newState ->
-                setState { newState }
+                setState { newState.copy(pendingReviews = pendingReviews) }
             }
         }
     }

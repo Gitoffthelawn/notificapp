@@ -53,10 +53,13 @@ import dev.gaferneira.notificapp.core.backup.BackupFile
 import dev.gaferneira.notificapp.core.designsystem.theme.NotificappTheme
 import dev.gaferneira.notificapp.core.notification.EnforceRetentionUseCase
 import dev.gaferneira.notificapp.core.notification.action.quickactions.EXTRA_NOTIFICATION_ID
+import dev.gaferneira.notificapp.core.notification.outbound.AndroidForwardingNotifier.Companion.ACTION_OPEN_FORWARDING_RULES
+import dev.gaferneira.notificapp.core.notification.outbound.AndroidForwardingNotifier.Companion.EXTRA_OUTBOUND_RULE_ID
 import dev.gaferneira.notificapp.core.rulesharing.IncomingRuleFile
 import dev.gaferneira.notificapp.core.ui.locale.LocaleController
 import dev.gaferneira.notificapp.core.ui.messaging.AppMessenger
 import dev.gaferneira.notificapp.core.ui.navigation.LocalShowCreateHint
+import dev.gaferneira.notificapp.core.ui.navigation.NavOptions
 import dev.gaferneira.notificapp.core.ui.navigation.NavigationCommand
 import dev.gaferneira.notificapp.core.ui.navigation.NavigationHandler
 import dev.gaferneira.notificapp.core.ui.navigation.Navigator
@@ -180,6 +183,12 @@ class MainActivity : AppCompatActivity() {
             intent.removeExtra(EXTRA_NOTIFICATION_ID)
             mainViewModel.onNotificationDetailsRequested(notificationId)
         }
+        if (intent.action == ACTION_OPEN_FORWARDING_RULES) {
+            val ruleId = intent.getStringExtra(EXTRA_OUTBOUND_RULE_ID)
+            intent.action = null
+            intent.removeExtra(EXTRA_OUTBOUND_RULE_ID)
+            mainViewModel.onForwardingRulesRequested(ruleId)
+        }
         handleIncomingRuleFile(intent)
     }
 
@@ -264,7 +273,7 @@ fun Notificapp(
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
             navigationHandler.navigationFlow.collect { command ->
                 when (command) {
-                    is NavigationCommand.Navigate -> navigator.navigate(command.screen)
+                    is NavigationCommand.Navigate -> navigate(navigator, command.screen)
                     is NavigationCommand.GoBack -> navigator.goBack()
                     // Already showing that destination (e.g. a file opened while on Rules): keep it
                     // and its state instead of re-adding it.
@@ -296,6 +305,12 @@ fun Notificapp(
     CompositionLocalProvider(LocalShowCreateHint provides showCreateHint) {
         NotificappNavHost(navigator = navigator, context = context, messageHostState = messageHostState)
     }
+}
+
+/** Rule details already on top (e.g. its review alert was tapped) stay put instead of stacking a duplicate. */
+private fun navigate(navigator: Navigator, screen: Screen) {
+    if (screen is Screen.RuleDetails && screen == navigator.currentRoute()) return
+    navigator.navigate(screen, NavOptions(launchSingleTop = screen == Screen.Rules))
 }
 
 private fun clearAndNavigate(navigator: Navigator, viewModel: MainViewModel, screen: Screen) {
