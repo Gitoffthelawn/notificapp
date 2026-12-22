@@ -128,13 +128,16 @@ internal class NotificappRobot(
         (ui.has(ui.text(R.string.rule_editor_title_new)) || ui.has(ui.text(R.string.rule_editor_title_edit)))
 
     private fun isTestNavigationScreen(): Boolean = listOf(
-        R.string.inbox_title,
         R.string.notification_detail_title,
         R.string.notification_detail_menu_delete,
         R.string.rule_trace_title,
         R.string.data_title,
     ).any { ui.has(ui.text(it)) } ||
+        ui.has(inboxScreen) ||
         ui.has(By.desc(ui.str(R.string.rule_details_more_options)))
+
+    /** The Inbox, by its filter button: an open search replaces the title, and can survive an immediate return to the Inbox. */
+    private val inboxScreen: BySelector get() = By.desc(ui.str(R.string.inbox_filter_cd))
 
     private fun backWithinApp(): Boolean {
         device.pressBack()
@@ -203,7 +206,7 @@ internal class NotificappRobot(
         // A tap while the tab is still settling is swallowed, so re-tap until the Inbox shows.
         ui.clickUntil(
             { ui.require(statCell(R.string.insights_tile_captured), "Captured stat", E2eUi.CAPTURE_TIMEOUT_MS) },
-            ui.text(R.string.inbox_title),
+            inboxScreen,
             "the Inbox screen",
         )
     }
@@ -340,6 +343,8 @@ internal class NotificappRobot(
             expected = ui.text(R.string.rule_editor_action_group_handle_notification),
             description = "the action picker sheet",
         )
+        // A tap while the sheet is still sliding in misses its row.
+        ui.waitUntilStill(ui.text(R.string.rule_editor_action_group_handle_notification), "the action picker sheet")
         val label = ui.text(labelRes)
         val description = "action '${ui.str(labelRes)}' in the picker"
         if (expectedConfig == null) {
@@ -537,7 +542,7 @@ internal class NotificappRobot(
         ui.require(ui.text(R.string.notification_detail_delete_title), "the delete confirmation")
         ui.click(ui.text(R.string.notification_detail_delete_confirm), "Delete in the confirmation dialog")
         ui.waitGone(ui.text(R.string.notification_detail_delete_title), "the delete confirmation")
-        ui.require(ui.text(R.string.inbox_title), "Inbox screen after deleting")
+        ui.require(inboxScreen, "Inbox screen after deleting")
     }
 
     /**

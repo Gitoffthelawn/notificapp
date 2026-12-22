@@ -72,7 +72,7 @@ class WebhookDeliveryE2ETest {
         e2e.app.openInbox()
         e2e.app.openNotificationDetail(seed)
         e2e.app.startRuleFromNotification()
-        e2e.app.pickAction(R.string.action_type_webhook_label)
+        e2e.app.pickAction(R.string.action_type_webhook_label, expectedConfig = By.text(name))
         e2e.ui.click(By.text(name), "test webhook")
         e2e.ui.click(e2e.ui.text(R.string.rule_editor_action_add_action), "confirm webhook action")
         e2e.app.nameAndSaveRule("${NotificappRobot.RULE_NAME_PREFIX} webhook ${QaFixture.newMarker()}", outbound = true)

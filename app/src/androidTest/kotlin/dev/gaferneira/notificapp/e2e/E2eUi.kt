@@ -2,6 +2,7 @@ package dev.gaferneira.notificapp.e2e
 
 import android.content.Context
 import android.os.Build
+import android.os.SystemClock
 import androidx.annotation.StringRes
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -102,6 +103,17 @@ internal class E2eUi(val device: UiDevice, val targetContext: Context) {
             if (device.wait(Until.hasObject(expected), CLICK_RESULT_TIMEOUT_MS) || hasUncached(expected)) return
         }
         throw AssertionError("Clicking did not produce $description after $MAX_CLICK_ATTEMPTS attempts")
+    }
+
+    /** Waits until the object found by [selector] keeps the same position across two reads (e.g. a sheet finished sliding in). */
+    fun waitUntilStill(selector: BySelector, description: String) {
+        fun bounds() = retryOnStale { require(selector, description).visibleBounds }
+        var previous = bounds()
+        poll("$description to stop moving") {
+            SystemClock.sleep(STILL_INTERVAL_MS)
+            val current = bounds()
+            (current == previous).also { previous = current }
+        }
     }
 
     /** Waits until the first of [selectors] shows up; returns its index. */
@@ -229,10 +241,12 @@ internal class E2eUi(val device: UiDevice, val targetContext: Context) {
         val x = device.displayWidth / 2
         device.swipe(x, (device.displayHeight * SWIPE_FROM).toInt(), x, (device.displayHeight * SWIPE_TO).toInt(), SWIPE_STEPS)
         device.waitForIdle()
+        dropCachedNodes() // a scrolled list can otherwise keep being read as it was before the swipe
     }
 
     companion object {
         const val DEFAULT_TIMEOUT_MS = 10_000L
+        private const val STILL_INTERVAL_MS = 150L
 
         /** Capturing a posted notification goes through the platform listener binder; allow more time. */
         const val CAPTURE_TIMEOUT_MS = 20_000L
