@@ -37,14 +37,16 @@ main ── test/qa-fixture ── feat/alarm-silence ── feat/alarm-volume
 ## Before merging
 
 Run the gates on the branch (see `CONTRIBUTING.md`): `spotlessApply`, `detekt`, `architectureCheck`,
-`test`. For a branch that changes a screen covered by an E2E check, run that check class too
-(`docs/release/qa-automation.md`).
+`test`. Run the branch's affected E2E checks with `scripts/qa-e2e.sh --changed [base]`.
+Use `--repeat 3` only for new or changed E2E checks. After merging, run the full suite once
+on `main` per batch of merges. See [QA automation](../release/qa-automation.md).
 
 ## Validating a branch (agents)
 
 The `validate-change` workflow (`.claude/workflows/validate-change.js`) runs the whole check in one go: gates, the
 reason-first review sized to the change's risk, an adversarial pass that refutes each finding, and — when given an
-emulator — the affected E2E checks with `--repeat 3`. It returns a verdict, the verified findings, what was not checked,
+emulator — the affected E2E checks once via `--changed`, with `--repeat 3` reserved for classes added or changed by the diff.
+It returns a verdict, the verified findings, what was not checked,
 and the next step. It never merges, pushes or opens a PR: squash-merging or `/ship` stays a human decision.
 Ask Claude to "run the validate-change workflow" (optionally with `base` for a stacked branch and `emulator`).
 

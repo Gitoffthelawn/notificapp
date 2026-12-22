@@ -14,7 +14,8 @@
 
 - [ ] Unit tests added or updated for new logic
 - [ ] Tested manually in the app (if UI or behavior change)
-- [ ] Ran the E2E check for each screen this PR touches, if you have an emulator (`scripts/qa-e2e.sh <Class>`, see `docs/release/qa-automation.md`)
+- [ ] Ran the affected E2E checks on an emulator with `scripts/qa-e2e.sh --changed [base]`, using `--repeat 3` only for new or changed checks (see `docs/release/qa-automation.md`)
+- [ ] After merging, run the full E2E suite once on `main` for this batch of merges
 
 ## Compatibility
 

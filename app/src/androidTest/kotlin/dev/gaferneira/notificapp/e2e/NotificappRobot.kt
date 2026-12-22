@@ -42,6 +42,8 @@ internal class NotificappRobot(
             )
             ui.require(ui.text(R.string.rules_import_title, rule.name), "the rule import confirmation")
             ui.click(ui.text(R.string.rules_import_confirm), "Import rule")
+            ui.require(ui.text(R.string.rules_search_placeholder), "the Rules list after importing")
+            clearRuleListFilters()
             ui.clickUntil(
                 target = { ui.scrollTo(By.text(rule.name), "the imported rule") },
                 expected = ui.text(R.string.rule_details_go_live),
@@ -111,6 +113,11 @@ internal class NotificappRobot(
                 else -> false
             }
         }
+    }
+
+    /** Returns to the tabs if a failure left this test's own editor open. */
+    fun closeTestEditor() {
+        if (openedTestEditor) launch()
     }
 
     private fun preserveExistingEditor() {
@@ -242,11 +249,14 @@ internal class NotificappRobot(
             found = ui.scrollToOrNull(selector)
             if (found == null) {
                 ui.scrollToTop()
-                val run = ui.scrollToOrNull(collapsedRunSelector())
-                if (run == null) {
+                // Looked up again on every retry: a search that is still filtering can remove the run found before it.
+                val expanded = ui.retryOnStale { ui.scrollToOrNull(collapsedRunSelector())?.also { it.click() } != null }
+                if (!expanded) {
+                    // No run left to expand; the entry may have shown up once the search finished.
+                    ui.scrollToTop()
+                    found = ui.scrollToOrNull(selector)
                     expansions = MAX_RUN_EXPANSIONS
                 } else {
-                    ui.retryOnStale { run.click() }
                     device.waitForIdle()
                     expansions++
                 }
@@ -296,8 +306,20 @@ internal class NotificappRobot(
         ui.require(ui.text(R.string.rule_editor_action_next), "the guided editor's When step (Next button)")
         openedTestEditor = true
         if (addTextCondition != null) addTextCondition(addTextCondition)
-        ui.click(ui.text(R.string.rule_editor_action_next), "Next to the Do step")
+        // Only the first step has no Back button.
+        goToNextStep(ui.text(R.string.rule_editor_section_do_help), "the Do step") { !ui.has(ui.text(R.string.rule_editor_action_previous)) }
         ui.scrollTo(ui.text(R.string.rule_editor_add_action), "the Do step (Add action button)")
+    }
+
+    /**
+     * Taps Next and waits for [expected]. A tap can be swallowed while the step is still settling, so it is repeated,
+     * but only after a full wait and while [isStillOnStep]: a second tap on a slow screen would skip the next step.
+     */
+    private fun goToNextStep(expected: BySelector, description: String, isStillOnStep: () -> Boolean) {
+        val next = ui.text(R.string.rule_editor_action_next)
+        ui.click(next, "Next to $description")
+        if (ui.find(expected, E2eUi.DEFAULT_TIMEOUT_MS) == null && isStillOnStep()) ui.click(next, "Next to $description, again")
+        ui.require(expected, description)
     }
 
     private fun addTextCondition(value: String) {
@@ -305,7 +327,7 @@ internal class NotificappRobot(
         val title = ui.text(R.string.matching_logic_title_add)
         ui.require(title, "the condition sheet")
         val valueField = By.clazz("android.widget.EditText").hasDescendant(ui.text(R.string.matching_logic_value_label))
-        ui.scrollTo(valueField, "the condition value").text = value
+        ui.type(value) { ui.scrollTo(valueField, "the condition value") }
         ui.require(By.text(value), "the entered condition value")
         ui.click(ui.text(R.string.rule_editor_action_add), "save the condition")
         ui.waitGone(title, "the condition sheet")
@@ -331,6 +353,8 @@ internal class NotificappRobot(
     /** Configures a duration snooze at the slider's one-minute minimum. */
     fun configureOneMinuteSnooze() {
         pickAction(R.string.action_type_snooze_label)
+        // A swipe while the sheet is still sliding in can land outside it and close it, so wait for its content first.
+        ui.require(ui.text(R.string.snooze_duration_title), "the Snooze sheet")
         ui.scrollTo(ui.text(R.string.rule_editor_custom), "custom snooze duration").click()
         ui.scrollTo(By.clazz(SLIDER_CLASS), "snooze duration slider")
         val slider = checkNotNull(findSlider(instrumentation.uiAutomation.rootInActiveWindow))
@@ -359,7 +383,7 @@ internal class NotificappRobot(
     }
 
     private fun searchInbox(query: String) {
-        ui.require(By.clazz("android.widget.EditText"), "the Inbox search field").text = query
+        ui.type(query) { ui.require(By.clazz("android.widget.EditText"), "the Inbox search field") }
     }
 
     /**
@@ -388,11 +412,10 @@ internal class NotificappRobot(
         ui.click(ui.text(R.string.extract_data_add_field), "Add field")
         ui.require(ui.text(R.string.add_field_title), "Add Field sheet")
         // The name field sits above "Extract from"; the two anchors are the last two fields once scrolled into view.
-        ui.fieldAbove(ui.text(R.string.add_field_source), "the field name input").text = name
+        ui.type(name) { ui.fieldAbove(ui.text(R.string.add_field_source), "the field name input") }
         ui.scrollTo(ui.text(R.string.config_match_case), "the anchor fields")
-        val (startField, endField) = ui.editTexts().takeLast(2)
-        startField.text = startAnchor
-        endField.text = endAnchor
+        ui.type(startAnchor) { ui.editTexts().takeLast(2).first() }
+        ui.type(endAnchor) { ui.editTexts().last() }
         // Save only takes effect once the live preview has settled, so retry the tap until the sheet closes.
         ui.clickUntil(
             target = { ui.require(ui.text(R.string.add_field_save), "Save in the Add Field sheet") },
@@ -411,9 +434,8 @@ internal class NotificappRobot(
 
     /** From the Do step: goes to Review, names the rule [name], saves it and waits for the editor to close. */
     fun nameAndSaveRule(name: String, outbound: Boolean = false) {
-        ui.click(ui.text(R.string.rule_editor_action_next), "Next to the Review step")
-        ui.require(ui.text(R.string.rule_editor_field_name), "rule name field")
-        ui.editTexts().first().text = name
+        goToNextStep(ui.text(R.string.rule_editor_field_name), "the Review step (rule name field)") { ui.has(ui.text(R.string.rule_editor_action_next)) }
+        ui.type(name) { ui.editTexts().first() }
         if (outbound) requireNoScreenLock()
         ui.click(ui.text(R.string.rule_editor_action_save), "Save rule")
         ui.poll("the rule editor to close after saving") {
@@ -423,98 +445,34 @@ internal class NotificappRobot(
         openedTestEditor = false
     }
 
-    /**
-     * Deletes, through the Rules screen and the rule details menu, every rule whose name starts with
-     * [RULE_NAME_PREFIX] (rules these tests created). Other rules are never touched. Returns how many were deleted.
-     */
-    fun deleteTestRules(): Int {
-        var deleted = 0
+    /** Deletes the rule named [name] through its details menu and verifies it disappears from the Rules list. */
+    fun deleteTestRule(name: String) {
+        require(name.startsWith(RULE_NAME_PREFIX))
         openTab(R.string.rules_title)
-        var anyRulesLeft = awaitRulesList("rules list")
-        if (anyRulesLeft) clearRuleCategoryFilters()
-        while (anyRulesLeft) {
-            // The search field shows before the rule cards are composed, so give a leftover rule a moment to appear.
-            val rule = ui.find(By.textStartsWith(RULE_NAME_PREFIX), RULES_SETTLE_MS)
-                ?: ui.scrollToOrNull(By.textStartsWith(RULE_NAME_PREFIX))
-                ?: break
-            val name = rule.text
-            rule.click()
-            ui.require(By.desc(ui.str(R.string.rule_details_more_options)), "rule details screen")
-            // The menu tap can be swallowed while the details screen settles; re-tap until Delete shows.
-            ui.clickUntil(
-                { ui.require(By.desc(ui.str(R.string.rule_details_more_options)), "rule details menu") },
-                ui.text(R.string.rule_details_delete),
-                "Delete in the rule menu",
-            )
-            ui.click(ui.text(R.string.rule_details_delete), "Delete in the rule menu")
-            ui.require(ui.text(R.string.rule_details_delete_title), "the delete confirmation")
-            ui.bottomMost(ui.text(R.string.rule_details_delete), "Delete in the confirmation dialog").click()
-            ui.waitGone(ui.text(R.string.rule_details_delete_title), "the delete confirmation")
-            anyRulesLeft = awaitRulesList("rules list after deleting")
-            if (anyRulesLeft) ui.waitGone(By.text(name), "deleted rule '$name' in the rules list")
-            deleted++
-        }
-        return deleted
-    }
-
-    /**
-     * Deletes, through the Inbox and each notification's detail menu, every notification that carries a QA marker
-     * (see [MARKER_PATTERN]) and was posted by the QA fixture app. The app deletes a notification together with its
-     * rule executions and extracted values, so this removes the history that deleting a rule leaves behind
-     * (Insights, Data browser). Other notifications are never touched: an entry whose detail screen is not the
-     * fixture's is left alone and ends the sweep. Returns how many were deleted.
-     */
-    fun deleteTestNotifications(): Int = if (insightsShowsEmptyState()) 0 else deleteTestNotificationsFromInbox()
-
-    /**
-     * With no rules and nothing captured, Insights shows its empty state instead of the stats, so the Inbox is
-     * unreachable from there; there is nothing to delete either (a fresh or wiped install).
-     */
-    private fun insightsShowsEmptyState(): Boolean {
-        openTab(R.string.insights_title)
-        val shown = ui.waitForAny(
-            "the Insights stats or empty state",
-            statCell(R.string.insights_tile_captured),
-            ui.text(R.string.insights_empty_title),
-            timeoutMs = E2eUi.CAPTURE_TIMEOUT_MS,
+        check(awaitRulesList("rules list"))
+        clearRuleListFilters()
+        ui.scrollTo(By.text(name), "test rule '$name'").click()
+        // The menu tap can be swallowed while the details screen settles; re-tap until Delete shows.
+        ui.clickUntil(
+            { ui.require(By.desc(ui.str(R.string.rule_details_more_options)), "rule details menu") },
+            ui.text(R.string.rule_details_delete),
+            "Delete in the rule menu",
         )
-        return shown == 1
-    }
-
-    private fun deleteTestNotificationsFromInbox(): Int {
-        var deleted = 0
-        openInbox()
-        clearInboxFilters()
-        searchInbox(QaFixture.MARKER_PREFIX.replace('-', ' '))
-        awaitInboxLoaded()
-        while (deleted < MAX_NOTIFICATION_DELETIONS) {
-            val opened = ui.retryOnStale {
-                val entry = findInboxEntry(inboxEntrySelector(MARKER_PATTERN)) ?: return@retryOnStale false
-                entry.click()
-                true
-            }
-            if (!opened) break
-            ui.waitForAny(
-                "the notification detail screen",
-                *detailScreenAnchors(),
-            )
-            if (!ui.has(By.text(QaFixture.FIXTURE_LABEL))) {
-                device.pressBack()
-                ui.require(ui.text(R.string.inbox_title), "Inbox screen")
-                return deleted
-            }
-            deleteOpenNotification()
-            deleted++
-        }
-        return deleted
+        ui.click(ui.text(R.string.rule_details_delete), "Delete in the rule menu")
+        ui.require(ui.text(R.string.rule_details_delete_title), "the delete confirmation")
+        ui.bottomMost(ui.text(R.string.rule_details_delete), "Delete in the confirmation dialog").click()
+        ui.waitGone(ui.text(R.string.rule_details_delete_title), "the delete confirmation")
+        if (awaitRulesList("rules list after deleting")) ui.waitGone(By.text(name), "deleted rule '$name' in the rules list")
     }
 
     /**
-     * A persisted category quick filter (e.g. only "Finance") hides the uncategorized `QA E2E` rules from the sweep.
-     * Quick-filter chips report `checked` when selected; deselecting every checked chip that is not a status chip
-     * (All / Active / Dry run / Off) shows all categories again. Rule-row switches carry no label, so they never match.
+     * A persisted category quick filter (e.g. only "Finance") can hide the uncategorized `QA E2E` rules.
+     * Select All when the status chips are present. Category chips report `checked` when selected, so deselect each
+     * checked chip except the status chips (All / Active / Dry run / Off). Rule-row switches have no text label.
      */
-    private fun clearRuleCategoryFilters() {
+    private fun clearRuleListFilters() {
+        val all = ui.text(R.string.status_all)
+        if (ui.has(all)) ui.click(all, "All rules")
         val statusLabels = listOf(
             R.string.status_all,
             R.string.rules_quick_status_active,
@@ -535,23 +493,7 @@ internal class NotificappRobot(
     }
 
     /**
-     * Inbox opened from Insights starts with a "since" filter; drop every dismissible filter chip (since, app) so older
-     * entries show, then select the "All" status chip (the status filter has no remove chip, it is a quick-filter radio).
-     */
-    private fun clearInboxFilters() {
-        val removeChip = By.descStartsWith(ui.str(R.string.rules_filter_chip_remove_cd, ""))
-        var removed = 0
-        while (removed < MAX_FILTER_CHIPS && ui.find(removeChip, FILTER_CHIP_TIMEOUT_MS) != null) {
-            ui.retryOnStale { ui.find(removeChip, FILTER_CHIP_TIMEOUT_MS)?.click() }
-            device.waitForIdle()
-            removed++
-        }
-        ui.retryOnStale { ui.find(ui.text(R.string.status_all), FILTER_CHIP_TIMEOUT_MS)?.click() }
-        device.waitForIdle()
-    }
-
-    /**
-     * What identifies the notification detail screen. The toolbar title is the stable anchor: after a long sweep the
+     * What identifies the notification detail screen. The toolbar title is the stable anchor: the
      * accessibility tree can omit the "More options" button for a while (see [openDetailOverflowMenu]).
      */
     private fun detailScreenAnchors(): Array<BySelector> = arrayOf(
@@ -559,13 +501,8 @@ internal class NotificappRobot(
         By.desc(ui.str(R.string.notification_detail_more_options_cd)),
     )
 
-    /** Waits for the Inbox to leave its loading state: a notification row or one of the (unlocalised) empty states. */
-    private fun awaitInboxLoaded() {
-        ui.find(By.text(MARKER_PATTERN), FILTER_CHIP_TIMEOUT_MS) ?: ui.find(collapsedRunSelector(), FILTER_CHIP_TIMEOUT_MS)
-    }
-
     /**
-     * Opens the detail screen's overflow menu. After a long sweep the accessibility tree sometimes lags behind what is
+     * Opens the detail screen's overflow menu. The accessibility tree sometimes lags behind what is
      * drawn and omits the toolbar's "More options" button for a while, so when it is not exposed the button is tapped
      * where the toolbar draws it (top-right corner).
      */
@@ -587,7 +524,8 @@ internal class NotificappRobot(
         ui.require(ui.text(R.string.rule_trace_title), "the rule check screen")
     }
 
-    private fun deleteOpenNotification() {
+    /** Deletes the currently open notification through its detail menu and returns to Inbox. */
+    fun deleteOpenNotification() {
         openDetailOverflowMenu()
         ui.click(ui.text(R.string.notification_detail_menu_delete), "Delete in the notification menu")
         ui.require(ui.text(R.string.notification_detail_delete_title), "the delete confirmation")
@@ -597,44 +535,12 @@ internal class NotificappRobot(
     }
 
     /**
-     * Fails when a rule outside this suite is still active (dry-run rules count as active). Such a rule also acts on
-     * fixture notifications, so checks that count rule executions fail for a reason unrelated to the app. Run after
-     * [deleteTestRules], so every rule left is one this suite does not own.
-     */
-    fun requireNoOtherActiveRules() {
-        openTab(R.string.rules_title)
-        if (!awaitRulesList("rules list")) return
-        val active = activeRuleCount()
-        if (active > 0) {
-            throw AssertionError(
-                "$active rule(s) not created by the E2E suite are active and would also act on fixture notifications. " +
-                    "Turn them off in the Rules tab of the test device, then rerun.",
-            )
-        }
-    }
-
-    /**
-     * The count on the Active filter. That filter only shows from two rules on, so with a single rule left the checked
-     * rule toggles are counted instead.
-     */
-    private fun activeRuleCount(): Int {
-        if (ui.find(ui.text(R.string.rules_quick_status_active), RULES_SETTLE_MS) == null) {
-            return device.findObjects(By.descStartsWith(ui.str(R.string.rules_card_toggle_cd, "")).checked(true)).size
-        }
-        return ui.retryOnStale {
-            ui.require(ui.text(R.string.rules_quick_status_active), "the Active rules filter").parent
-                ?.findObject(By.text(COUNT_PATTERN))?.text?.toIntOrNull()
-        } ?: throw AssertionError("Could not read the count of the Active rules filter")
-    }
-
-    /**
      * Waits for the Rules tab to settle and returns whether any rule exists: the search field only shows once there
      * is at least one rule, otherwise the first-run empty state is shown instead.
      */
     private fun awaitRulesList(description: String): Boolean = ui.waitForAny(
         "$description (search field or empty state)",
-        // The Rules search field, by its placeholder: any EditText would also match the search field of the screen
-        // just left (cleanup types into the Inbox search) before the tab switch lands. The suite never types here.
+        // Match the Rules search placeholder so an EditText on the previous screen cannot satisfy this wait.
         ui.text(R.string.rules_search_placeholder),
         ui.text(R.string.rules_explainer_hero_title),
     ) == 0
@@ -646,17 +552,11 @@ internal class NotificappRobot(
         private const val SLIDER_CLASS = "android.widget.SeekBar"
         const val RULE_NAME_PREFIX = "QA E2E"
 
-        /** Match E2E posts and leave manually posted fixture data alone. */
-        private val MARKER_PATTERN: Pattern = Pattern.compile(".*\\b${QaFixture.MARKER_PREFIX}-[0-9A-F]{6}\\b.*")
-        private val COUNT_PATTERN: Pattern = Pattern.compile("\\d+")
-        private const val MAX_NOTIFICATION_DELETIONS = 500
         private const val MAX_FILTER_CHIPS = 5
         private const val MAX_RUN_EXPANSIONS = 40
         private const val MENU_TIMEOUT_MS = 3_000L
-        private const val RULES_SETTLE_MS = 3_000L
         private const val OVERFLOW_X_FRACTION = 0.93
         private const val OVERFLOW_Y_FRACTION = 0.092
-        private const val FILTER_CHIP_TIMEOUT_MS = 3_000L
         private const val FIXTURE_SEARCH = "Notificapp QA"
     }
 }

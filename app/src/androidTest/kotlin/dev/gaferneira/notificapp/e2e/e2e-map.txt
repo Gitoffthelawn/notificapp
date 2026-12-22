@@ -1,0 +1,67 @@
+# Repo-relative Bash glob, then comma-separated test class names. First match wins.
+@smoke  BankAlertToTypedRecordE2ETest,DismissWithEvidenceE2ETest
+
+# Action-specific runtime, configuration and screens exercised by the checks.
+app/src/main/kotlin/*/core/notification/action/alarm/*  AlarmStartStopE2ETest
+app/src/main/kotlin/*/features/alarm/*  AlarmStartStopE2ETest
+app/src/main/kotlin/*/features/ruleeditor/ui/*Alarm*.kt  AlarmStartStopE2ETest
+app/src/main/kotlin/*/core/notification/action/DismissActionExecutor.kt  DismissWithEvidenceE2ETest,QuickActionsE2ETest
+app/src/main/kotlin/*/core/notification/action/Snooze*.kt  SnoozeE2ETest
+app/src/main/kotlin/*/features/ruleeditor/ui/*Snooze*.kt  SnoozeE2ETest
+app/src/main/kotlin/*/core/notification/action/NotificationReplyActionExecutor.kt  SendReplyE2ETest
+app/src/main/kotlin/*/core/notification/action/TapNotificationActionExecutor.kt  SendReplyE2ETest
+app/src/main/kotlin/*/features/ruleeditor/ui/SendReplyBottomSheet.kt  SendReplyE2ETest
+app/src/main/kotlin/*/features/ruleeditor/ui/TapNotificationActionBottomSheet.kt  SendReplyE2ETest
+app/src/main/kotlin/*/core/notification/action/*Webhook*.kt  WebhookDeliveryE2ETest
+app/src/main/kotlin/*/features/webhook/*  WebhookDeliveryE2ETest
+app/src/main/kotlin/*/features/ruleeditor/ui/WebhookConfigBottomSheet.kt  WebhookDeliveryE2ETest
+app/src/main/kotlin/*/core/notification/action/*Broadcast*.kt  SendBroadcastE2ETest
+app/src/main/kotlin/*/features/ruleeditor/ui/*Broadcast*.kt  SendBroadcastE2ETest
+app/src/main/kotlin/*/core/notification/outbound/*  SendBroadcastE2ETest,WebhookDeliveryE2ETest
+app/src/main/kotlin/*/core/notification/action/opennotification/*  OpenNotificationE2ETest
+app/src/main/kotlin/*/features/opennotification/*  OpenNotificationE2ETest
+app/src/main/kotlin/*/core/notification/action/quickactions/*  QuickActionsE2ETest
+app/src/main/kotlin/*/core/notification/action/QuickActionsActionExecutor.kt  QuickActionsE2ETest
+app/src/main/kotlin/*/core/rulesharing/*  OpenNotificationE2ETest,QuickActionsE2ETest
+app/src/main/kotlin/*/core/notification/action/SaveDataActionExecutor.kt  BankAlertToTypedRecordE2ETest
+app/src/main/kotlin/*/features/databrowser/*  BankAlertToTypedRecordE2ETest
+app/src/main/kotlin/*/features/ruleeditor/ui/extractdata/*  @smoke
+app/src/main/kotlin/*/features/ruletrace/*  DismissWithEvidenceE2ETest,SnoozeE2ETest
+app/src/main/kotlin/*/features/rules/*  DismissWithEvidenceE2ETest,OpenNotificationE2ETest,QuickActionsE2ETest
+app/src/main/kotlin/*/features/ruledetails/*  DismissWithEvidenceE2ETest,OpenNotificationE2ETest,QuickActionsE2ETest
+
+# Shared runtime, UI and test infrastructure.
+app/src/main/kotlin/*/core/notification/*  @smoke
+app/src/main/kotlin/*/features/notification/*  @smoke
+app/src/main/kotlin/*/core/extraction/*  @smoke
+app/src/main/kotlin/*/core/di/*  @smoke
+app/src/main/kotlin/*/core/data/*  @smoke
+app/src/main/kotlin/*/core/ui/navigation/*  @smoke
+app/src/main/kotlin/*/core/designsystem/*  @smoke
+app/src/main/kotlin/*/domain/action/*  @smoke
+app/src/main/kotlin/*/domain/model/*  @smoke
+app/src/main/kotlin/*/domain/repository/*  @smoke
+app/src/main/kotlin/*/MainActivity.kt  @smoke
+app/src/main/kotlin/*/features/ruleeditor/*  @smoke
+app/src/main/kotlin/*/features/notificationdetail/*  @smoke
+app/src/main/kotlin/*/features/inbox/*  @smoke
+app/src/main/kotlin/*/features/insights/*  @smoke
+app/src/main/kotlin/*/features/settings/*  @smoke
+app/src/main/kotlin/*/features/appselection/*  @smoke
+app/src/main/res/values*/strings.xml  @smoke
+app/schemas/*  @smoke
+app/src/*/AndroidManifest.xml  @smoke
+app/src/debug/kotlin/*/e2e/E2eRepositories.kt  @smoke
+app/src/androidTest/kotlin/*/e2e/E2eRule.kt  @smoke
+app/src/androidTest/kotlin/*/e2e/E2eUi.kt  @smoke
+app/src/androidTest/kotlin/*/e2e/NotificappRobot.kt  @smoke
+app/src/androidTest/kotlin/*/e2e/QaFixture.kt  @smoke
+app/src/androidTest/kotlin/*/e2e/e2e-map.txt  @smoke
+qa-fixture/*  @smoke
+*.gradle.kts  @smoke
+*.gradle  @smoke
+gradle.properties  @smoke
+gradle/*  @smoke
+gradlew*  @smoke
+buildSrc/*  @smoke
+scripts/qa-e2e.sh  @smoke

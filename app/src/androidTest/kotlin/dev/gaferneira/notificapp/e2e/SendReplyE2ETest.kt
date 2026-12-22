@@ -28,7 +28,7 @@ class SendReplyE2ETest {
         e2e.app.openNotificationDetail(seed)
         e2e.app.startRuleFromNotification(addTextCondition = "you reply")
         e2e.app.pickAction(R.string.action_type_send_reply_label)
-        ui.require(By.clazz("android.widget.EditText"), "reply text editor").text = reply
+        ui.type(reply) { ui.require(By.clazz("android.widget.EditText"), "reply text editor") }
         ui.bottomMost(ui.text(R.string.rule_editor_action_add_action), "confirm Send reply").click()
         e2e.app.nameAndSaveRule(rule)
 

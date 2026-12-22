@@ -146,6 +146,11 @@ android {
         unitTests.isIncludeAndroidResources = true
         unitTests.all {
             it.useJUnitPlatform()
+            // E2eMapTest reads these sources, so a change there must rerun the unit tests.
+            it.inputs
+                .dir("src/androidTest/kotlin/dev/gaferneira/notificapp/e2e")
+                .withPropertyName("e2eSources")
+                .withPathSensitivity(PathSensitivity.RELATIVE)
         }
         // Compose preview screenshot tests via AGP test suites (the standalone
         // com.android.compose.screenshot plugin is no longer maintained). Experimental.

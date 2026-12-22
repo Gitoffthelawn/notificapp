@@ -7,7 +7,7 @@ export const meta = {
     { title: 'Understand', detail: 'intent, blast radius, risk, affected E2E checks' },
     { title: 'Review', detail: 'risk-sized reviewers, one per lens' },
     { title: 'Verify', detail: 'one refuter per reviewer' },
-    { title: 'E2E', detail: 'affected checks, --repeat 3, only with an emulator' },
+    { title: 'E2E', detail: 'affected checks once, --repeat 3 only for added or changed checks' },
   ],
 }
 
@@ -15,6 +15,8 @@ export const meta = {
 const READ_ONLY = 'Do not edit, commit, push, merge or delete anything. Leave the working tree exactly as you found it.'
 const base = (args && args.base) || 'origin/main'
 const emulator = args && args.emulator
+const shellArg = value => "'" + value.replace(/'/g, "'\\''") + "'"
+const e2eSelector = `scripts/qa-e2e.sh --changed ${shellArg(base)}`
 
 const GATES = {
   type: 'object',
@@ -34,9 +36,10 @@ const UNDERSTANDING = {
     riskReason: { type: 'string' },
     lenses: { type: 'array', items: { type: 'string' }, description: 'Review lenses that fit this change' },
     blastRadius: { type: 'string', description: 'Callers, persisted state/wire formats, tests covering and missing' },
-    e2eClasses: { type: 'array', items: { type: 'string' }, description: 'E2E check classes for the screens/flows touched' },
+    e2eClasses: { type: 'array', items: { type: 'string' }, description: 'E2E check classes selected by qa-e2e.sh --changed' },
+    e2eSelectionError: { type: 'string', description: 'Selector error, or an empty string on success' },
   },
-  required: ['branch', 'intent', 'intentMatchesCode', 'risk', 'riskReason', 'lenses', 'blastRadius', 'e2eClasses'],
+  required: ['branch', 'intent', 'intentMatchesCode', 'risk', 'riskReason', 'lenses', 'blastRadius', 'e2eClasses', 'e2eSelectionError'],
 }
 const FINDINGS = {
   type: 'object',
@@ -106,12 +109,13 @@ const u = await agent(
 spec/doc diff and tests, check the code does that (no more, no less), and map its blast radius.
 Rate risk: trivial = docs/comments/tooling only, no app or test code; high = touches concurrency, lifecycle, services/workers,
 persistence (Room, DataStore, backup, rule export) or migrations; otherwise normal.
-Pick the lenses from review-pr.md step 4 that fit this change. List the E2E check classes
-(app/src/androidTest/kotlin/dev/gaferneira/notificapp/e2e/*E2ETest.kt) that drive the touched screens or flows; empty if none.
+Pick the lenses from review-pr.md step 4 that fit this change. Run ${e2eSelector} --dry-run
+and report the selected E2E classes, or an empty list if the command reports no selection. Report any selector error.
 ${READ_ONLY}`,
   { label: 'understand', schema: UNDERSTANDING },
 )
 if (!u) return { verdict: 'blocked', reason: 'could not analyze the change', gates }
+if (u.e2eSelectionError) return { verdict: 'blocked', reason: u.e2eSelectionError, gates }
 
 let reviewers = []
 if (u.risk === 'normal') {
@@ -167,14 +171,17 @@ for (const r of reviewed) {
 if (lostReviews) notChecked.push(`${lostReviews} reviewer(s) failed to return; their lenses were not reviewed`)
 if (u.risk === 'trivial') notChecked.push('Review skipped: trivial change (docs/tooling only)')
 
-// 5. E2E — only when an emulator was named; otherwise it is listed as not checked.
+// 5. E2E — validate the branch selection here. The full suite runs once on main after each batch of merges.
 let e2e = null
 if (u.e2eClasses.length && emulator) {
   phase('E2E')
   e2e = await agent(
-    `Run each class with ANDROID_SERIAL=${emulator} scripts/qa-e2e.sh --repeat 3 <Class>, one class at a time:
-${u.e2eClasses.join(', ')}. passed=true only if every run of every class passed. On a failure, summarize the first
-assertion and point to its build/e2e/<timestamp> folder; do not try to fix anything. ${READ_ONLY}`,
+    `Run ANDROID_SERIAL=${shellArg(emulator)} ${e2eSelector} once for all affected classes.
+Use ${e2eSelector} --dry-run to identify the classes selected by their own existing *E2ETest.kt path.
+If any checks were added or changed that way, run only those classes with
+ANDROID_SERIAL=${shellArg(emulator)} scripts/qa-e2e.sh --repeat 3 <comma-separated classes>.
+passed=true only if every required run passed. On a failure, summarize the first assertion and point to its
+build/e2e/<timestamp> folder; do not try to fix anything. ${READ_ONLY}`,
     { label: 'e2e', schema: E2E },
   )
   if (!e2e) notChecked.push('E2E run failed to report')

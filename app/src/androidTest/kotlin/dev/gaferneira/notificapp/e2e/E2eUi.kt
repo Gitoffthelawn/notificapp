@@ -61,6 +61,9 @@ internal class E2eUi(val device: UiDevice, val targetContext: Context) {
         return block()
     }
 
+    /** Types [value] into the field found by [target], looking it up again if the screen redrew in between. */
+    fun type(value: String, target: () -> UiObject2) = retryOnStale { target().text = value }
+
     fun has(selector: BySelector): Boolean = device.hasObject(selector)
 
     /** Finds and clicks; a node recycled by a recomposition between find and click (stale) is simply re-found. */

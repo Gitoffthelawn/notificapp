@@ -51,9 +51,8 @@ class WebhookDeliveryE2ETest {
         openWebhooks()
         e2e.ui.click(By.desc(e2e.ui.str(R.string.webhook_list_add)), "add webhook")
         e2e.ui.require(e2e.ui.text(R.string.webhook_editor_name), "webhook editor")
-        val fields = e2e.ui.editTexts()
-        fields[0].text = name
-        fields[1].text = "http://127.0.0.1:$port/hook"
+        e2e.ui.type(name) { e2e.ui.editTexts()[0] }
+        e2e.ui.type("http://127.0.0.1:$port/hook") { e2e.ui.editTexts()[1] }
         // Save is the last item of the scrolling form: a tap while the scroll settles is swallowed, so re-tap.
         e2e.ui.clickUntil(
             { e2e.ui.scrollTo(e2e.ui.text(R.string.webhook_editor_save), "save test webhook") },

@@ -44,7 +44,7 @@ Read the relevant doc **before** working in that area.
 ## Verifying changes
 
 - **Gates**: `./gradlew spotlessApply detekt architectureCheck test` (CI runs them via `check`; no pre-commit hook). An `androidTest` change also needs `./gradlew compileDebugAndroidTestKotlin`.
-- **E2E** (emulator only): `ANDROID_SERIAL=<emulator> scripts/qa-e2e.sh [--repeat N] [Class]` — run only the classes for the screens a branch touches; a new or changed check `--repeat 3`. Artifacts in `build/e2e/`.
+- **E2E** (emulator only): on branches run `scripts/qa-e2e.sh --changed [base]`, use `--repeat 3` only for new or changed checks, and run the full suite once on `main` per batch of merges. Artifacts are in `build/e2e/`.
 - **A failing E2E step**: prove the app side by hand before changing app code — the `e2e-debug` skill.
 - **Git worktrees** need `local.properties` copied in (untracked; the build fails without it).
 - **Branches**: one concern per branch, squash-merged to `main`; stacked branches are reviewed against their parent and rebased with `--onto` after it merges.
