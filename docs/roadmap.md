@@ -46,11 +46,7 @@ Sections: **Now** (being built), **Next** (committed direction, rough priority o
 
 ## Now
 
-- **Outbound safeguards** — screen-lock prompt before a rule can send data off the phone, a silent "Forwarding active" indicator while one is live, and a review alert for new forwarding rules; groundwork for the broadcast intent and any future SMS action
-- **Forward to another device** — a starter template that sends matching notifications to ntfy.sh on a random per-rule topic, covering device-to-device forwarding without SMS ([#5](https://github.com/gaferneira/notificapp/issues/5))
-- **Tap a notification button** — a rule taps the button whose label matches (e.g. "Mark as read") on the live notification ([#6](https://github.com/gaferneira/notificapp/issues/6))
-- **Open the notification** — a rule opens the notification’s own destination automatically when Android allows it, or posts an alert the user can tap ([#6](https://github.com/gaferneira/notificapp/issues/6))
-- **Open an app** — a rule opens the main screen of a chosen app, with the same permission handling and lock options as Open the notification
+Nothing in progress beyond the next release.
 
 ## Next
 
@@ -67,10 +63,6 @@ Make existing rules dependable and understandable before expanding the action ca
 - **Accessibility & light/dark parity pass** — touch targets (≥ 48dp), TalkBack labels and headings, contrast, and whole-screen light vs dark checks; only the rule editor has had a dedicated pass
 - **RTL readiness** — once an RTL locale is planned
 
-### More actions
-
-- **Broadcast intent for automation apps** — fire a local broadcast with extracted data as extras so Tasker/MacroDroid/Automate can chain workflows (forward by SMS, email, chat…); zero network, no extra permissions. Also the recommended answer to SMS forwarding ([#5](https://github.com/gaferneira/notificapp/issues/5))
-
 ### Community Rules Gallery
 
 The long-term moat; the shipped starter templates bridge the gap until users contribute rules.
@@ -85,7 +77,7 @@ The long-term moat; the shipped starter templates bridge the gap until users con
 Not committed; open an issue to discuss before building.
 
 - **Post a summary notification** — replace a noisy notification with a clean one built from extracted fields (the "re-writer" use case). Opt-in: a copy loses the source app's updates, conversation styles and channel settings, even if its tap intent is reused
-- **Native Send SMS** ([#5](https://github.com/gaferneira/notificapp/issues/5)) — only if the broadcast intent doesn't cover demand: `SEND_SMS` blocks a Play listing, carries carrier cost, and silent forwarding is the pattern OTP-stealing malware uses; would need a strong warning and never run from an imported rule unreviewed
+- **Native Send SMS** ([#5](https://github.com/gaferneira/notificapp/issues/5)) — only if Send to another app doesn't cover demand: `SEND_SMS` blocks a Play listing, carries carrier cost, and silent forwarding is the pattern OTP-stealing malware uses; would need a strong warning and never run from an imported rule unreviewed
 - **Vibration pattern** per rule — subtle alternative to flash/sound
 - **Activity log** — a chronological, filterable log of every rule firing (`rule_executions`), including action-only firings that extract nothing
 - **Webhook delivery history** — a delivery log table to enable success-rate stats
