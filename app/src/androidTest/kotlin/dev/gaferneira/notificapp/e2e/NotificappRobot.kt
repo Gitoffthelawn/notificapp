@@ -387,14 +387,22 @@ internal class NotificappRobot(
         return device.findObjects(By.textContains(marker)).size
     }
 
-    /** The field replaces the title once opened, and stays open while a query is active. */
+    /**
+     * The field replaces the title once opened, and stays open while a query is active. A field that belongs to an
+     * Inbox still closing disappears before it can be used, so the search is opened again then.
+     */
     private fun searchInbox(query: String) {
         val field = By.clazz("android.widget.EditText")
         val openButton = By.desc(ui.str(R.string.inbox_search_open))
-        if (ui.waitForAny("the Inbox search", field, openButton) == 1) {
-            ui.clickUntil({ ui.require(openButton, "the Inbox search button") }, field, "the Inbox search field")
+        val typed = By.clazz("android.widget.EditText").text(query)
+        repeat(SEARCH_ATTEMPTS) {
+            if (ui.waitForAny("the Inbox search", field, openButton) == 1) {
+                ui.clickUntil({ ui.require(openButton, "the Inbox search button") }, field, "the Inbox search field")
+            }
+            ui.retryOnStale { ui.find(field, SEARCH_FIELD_TIMEOUT_MS)?.text = query }
+            if (ui.find(typed, SEARCH_FIELD_TIMEOUT_MS) != null) return
         }
-        ui.type(query) { ui.require(field, "the Inbox search field") }
+        throw AssertionError("Could not search the Inbox for $query; on screen: ${ui.visibleTexts()}")
     }
 
     /**
@@ -564,6 +572,8 @@ internal class NotificappRobot(
         const val RULE_NAME_PREFIX = "QA E2E"
 
         private const val MAX_FILTER_CHIPS = 5
+        private const val SEARCH_ATTEMPTS = 3
+        private const val SEARCH_FIELD_TIMEOUT_MS = 3_000L
         private const val MAX_RUN_EXPANSIONS = 40
         private const val MENU_TIMEOUT_MS = 3_000L
         private const val OVERFLOW_X_FRACTION = 0.93
