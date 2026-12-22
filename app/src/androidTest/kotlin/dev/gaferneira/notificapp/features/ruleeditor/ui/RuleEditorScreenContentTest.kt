@@ -30,11 +30,13 @@ import dev.gaferneira.notificapp.features.ruleeditor.contract.RuleEditorContract
 import dev.gaferneira.notificapp.features.ruleeditor.contract.RuleEditorContract.UiState
 import dev.gaferneira.notificapp.features.ruleeditor.domain.EditorStep
 import dev.gaferneira.notificapp.features.ruleeditor.domain.RuleUiModel
+import dev.gaferneira.notificapp.features.ruleeditor.ui.components.ActionTypePickerContent
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentSetOf
 import org.junit.Rule
 import org.junit.Test
 
@@ -254,19 +256,22 @@ class RuleEditorScreenContentTest {
 
     @Test
     fun actionPicker_listsAvailableTypes_andReportsSelection() {
-        setContent(
-            UiState(
-                mode = EditorMode.SINGLE_PAGE,
-                isExistingRule = true,
-                rule = completeRule,
-                isActionTypePickerVisible = true,
-            ),
-        )
+        val selected = mutableListOf<ActionType>()
+        composeRule.setContent {
+            NotificappTheme {
+                ActionTypePickerContent(
+                    configuredTypes = emptyList(),
+                    collapsedGroups = persistentSetOf(),
+                    onTypeSelected = { selected += it },
+                    onToggleGroup = {},
+                )
+            }
+        }
 
-        composeRule.onNodeWithText(str(R.string.action_type_read_aloud_label)).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.action_type_dismiss_label)).assertIsDisplayed()
 
-        composeRule.onNodeWithText(str(R.string.action_type_read_aloud_label)).performClick()
-        events shouldContainExactly listOf(UiEvent.OnActionTypeSelected(ActionType.READ_ALOUD))
+        composeRule.onNodeWithText(str(R.string.action_type_dismiss_label)).performClick()
+        selected shouldContainExactly listOf(ActionType.DISMISS_NOTIFICATION)
     }
 
     @Test
