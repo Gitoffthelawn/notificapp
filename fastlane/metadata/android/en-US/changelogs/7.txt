@@ -1,0 +1,5 @@
+New: Mute silences a notification without dismissing it, every time or only repeats from the same chat (beta).
+New: "Keep only the latest" clears older notifications when a new one arrives.
+New: match the kind of notification: message, call, promotion and more.
+New: the Activity log, in Insights, shows what each rule did and why.
+New: templates such as "Alert once per chat" and "Silence chats at night", with search and filters.
