@@ -38,6 +38,14 @@ The Activity block SHALL show three tiles (last 7 days, last 30 days, total) and
 - **WHEN** the screen is shown
 - **THEN** "No matches yet" is shown and no tiles are rendered
 
+### Requirement: Activity log entry
+The Activity block SHALL end with "View activity log", which opens the Activity log (`activity-log`) filtered to this rule, showing test-mode runs when the rule is in dry run.
+
+#### Scenario: Open this rule's log
+- **GIVEN** a rule with statistics
+- **WHEN** the user taps "View activity log"
+- **THEN** the log opens filtered to the rule
+
 ### Requirement: How it works
 One card SHALL show the When -> Do anatomy of the rules explainer (shared `FlowStepRow`: a WHEN chip and a DO chip of equal width, a drawn arrow linking them). The WHEN step SHALL show the app scope as chips (All apps / Only these apps / All apps except; up to 6 apps with icons, then "+N more"), then the combinator line (ALL/ANY, only with more than one condition), up to two condition lines and a muted "+N more" line for the rest ("No conditions" when empty). The DO step SHALL show one chip per action (icon and label, always naming what the action does, never only one of its options; disabled actions muted and marked "Disabled") or "No actions". There is no summary sentence. Each step is one button: the WHEN step opens the Conditions bottom sheet and the DO step the Actions bottom sheet; which sheet is open is UI-local state and no ViewModel event is sent.
 

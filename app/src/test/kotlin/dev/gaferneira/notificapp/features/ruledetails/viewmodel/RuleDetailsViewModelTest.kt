@@ -171,6 +171,20 @@ class RuleDetailsViewModelTest {
         }
 
         @Test
+        fun `activity log opens filtered to this rule, with test-mode runs for a dry-run rule`() {
+            // Given
+            ruleRepository.setRules(listOf(rule.copy(isDryRun = true)))
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            // When
+            viewModel.onEvent(UiEvent.OnActivityLogClicked)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            // Then
+            coVerify(exactly = 1) { navigationHandler.navigate(Routes.activityLog(ruleId = "rule-1", includeDryRun = true)) }
+        }
+
+        @Test
         fun `back pops the screen`() {
             // When
             viewModel.onEvent(UiEvent.OnBackClicked)

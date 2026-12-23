@@ -2372,4 +2372,33 @@
     <string name="mute_open_one_app_settings">Abrir ajustes de %1$s</string>
     <string name="mute_show_all_apps">Ver todas (%1$d)</string>
     <string name="mute_show_fewer_apps">Mostrar menos apps</string>
+
+    <!-- Activity log -->
+    <string name="activity_log_title">Registro de actividad</string>
+    <string name="activity_log_back">Atrás</string>
+    <string name="activity_log_filter_cd">Filtrar actividad</string>
+    <string name="activity_log_filter_title">Filtrar actividad</string>
+    <string name="activity_log_filter_dry_run">Mostrar ejecuciones en modo de prueba</string>
+    <string name="activity_log_filter_rule">Regla</string>
+    <string name="activity_log_filter_any_rule">Cualquier regla</string>
+    <string name="activity_log_filter_done">Listo</string>
+    <string name="activity_log_chip_rule">Regla: %1$s</string>
+    <string name="activity_log_chip_dry_run">Modo de prueba</string>
+    <string name="activity_log_test_mode">Modo de prueba</string>
+    <string name="activity_log_action_line">%1$s · %2$s</string>
+    <string name="activity_log_action_no_details">Sin detalles registrados</string>
+    <string name="activity_log_run_no_details">Se ejecutó, sin detalles registrados</string>
+    <string name="activity_log_rule_deleted">Regla eliminada</string>
+    <string name="activity_log_notification_deleted">Notificación eliminada</string>
+    <string name="activity_log_open">Abrir revisión de regla</string>
+    <string name="activity_log_empty_title">Aún no hay actividad</string>
+    <string name="activity_log_empty_message">Cuando una regla se ejecute con una notificación, aparecerá aquí.</string>
+    <string name="activity_log_dry_only_title">Por ahora solo hay modo de prueba</string>
+    <string name="activity_log_dry_only_message">Ninguna regla ha actuado todavía sobre una notificación.</string>
+    <string name="activity_log_dry_only_action">Mostrar el modo de prueba</string>
+    <string name="activity_log_error">No se pudo cargar el registro de actividad</string>
+    <string name="activity_log_error_message">Ocurrió un error al leer tu historial.</string>
+    <string name="activity_log_retry">Reintentar</string>
+    <string name="insights_activity_log_subtitle">Qué hicieron tus reglas y por qué</string>
+    <string name="rule_details_activity_log">Ver registro de actividad</string>
 </resources>

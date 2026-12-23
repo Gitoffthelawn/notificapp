@@ -36,6 +36,7 @@ internal fun RuleDetailsContent(
     onGoLive: () -> Unit,
     healthIssues: List<RuleHealthIssue>,
     onHealthIssueClick: (RuleHealthIssue) -> Unit,
+    onViewActivityLog: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val tokens = NotificappTheme.tokens
@@ -55,7 +56,7 @@ internal fun RuleDetailsContent(
             )
         }
         if (stats != null) {
-            item { RuleActivitySection(stats = stats) }
+            item { RuleActivitySection(stats = stats, onViewActivityLog = onViewActivityLog) }
         }
         item { HowItWorksSection(rule = rule) }
         item { RuleMetadataFooter(rule = rule) }

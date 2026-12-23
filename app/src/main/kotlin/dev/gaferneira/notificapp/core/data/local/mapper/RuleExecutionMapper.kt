@@ -34,6 +34,12 @@ internal object RuleExecutionMapper {
         results.map { ActionResultDto(it.actionId, it.type.name, it.outcome?.name, it.reason) },
     )
 
+    /**
+     * The exact text [encodeActionResults] writes for an entry with [outcome], for filtering in SQL.
+     * It must follow [ActionResultDto]'s serialized form.
+     */
+    fun outcomeMarker(outcome: ActionOutcome): String = "\"outcome\":\"${outcome.name}\""
+
     /** Decode a stored `action_results` column tolerantly (see the mapper's decoding policy). */
     fun decodeActionResults(raw: String): List<ActionResult> = runCatching {
         json.parseToJsonElement(raw).jsonArray.mapNotNull { element -> decodeActionResult(element) }

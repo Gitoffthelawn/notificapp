@@ -6,14 +6,13 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import dev.gaferneira.notificapp.R
 import dev.gaferneira.notificapp.core.ui.mapping.ui
+import dev.gaferneira.notificapp.core.ui.text.actionOutcomeLabelRes
 import dev.gaferneira.notificapp.core.ui.text.displayText
 import dev.gaferneira.notificapp.core.ui.text.muteRepeatsActionText
 import dev.gaferneira.notificapp.core.ui.text.openAppActionText
 import dev.gaferneira.notificapp.core.ui.text.openNotificationActionText
 import dev.gaferneira.notificapp.core.ui.text.quickActionsSummaryText
 import dev.gaferneira.notificapp.core.ui.text.summaryText
-import dev.gaferneira.notificapp.domain.model.ActionOutcome
-import dev.gaferneira.notificapp.domain.model.ActionResultReason
 import dev.gaferneira.notificapp.domain.model.ActionType
 import dev.gaferneira.notificapp.domain.model.RuleSummary
 import dev.gaferneira.notificapp.domain.model.opensScreen
@@ -133,24 +132,8 @@ internal fun RuleSummary.AppScope.detailText(): String = when (this) {
 
 @Composable
 internal fun ActionLineUi.outcomeLabel(): String = stringResource(
-    when (outcome) {
-        ActionOutcome.SUCCESS -> if (type.opensScreen) R.string.open_notification_outcome_requested else R.string.rule_trace_action_success
-        ActionOutcome.FAILED -> R.string.rule_trace_action_failed
-        ActionOutcome.SKIPPED -> R.string.rule_trace_action_skipped
-        ActionOutcome.SUPPRESSED -> R.string.rule_trace_action_suppressed
-        null -> R.string.rule_trace_action_would_run
-    },
+    outcome?.let { actionOutcomeLabelRes(it, type) } ?: R.string.rule_trace_action_would_run,
 )
-
-/** A recorded [ActionResultReason] code in words; a code this version does not know is shown as stored. */
-@Composable
-internal fun reasonText(reason: String): String = when (reason) {
-    ActionResultReason.SUPERSEDED_BY_DISMISS -> stringResource(R.string.rule_trace_reason_superseded_by_dismiss)
-    ActionResultReason.SUPERSEDED_BY_SNOOZE -> stringResource(R.string.rule_trace_reason_superseded_by_snooze)
-    ActionResultReason.FIRST_ALERTED -> stringResource(R.string.rule_trace_reason_first_alerted)
-    ActionResultReason.REPEAT_MUTED -> stringResource(R.string.rule_trace_reason_repeat_muted)
-    else -> reason
-}
 
 /** What the notification had for a condition ("Saw: ..."), or the reason there is nothing to compare. */
 @Suppress("CyclomaticComplexMethod") // flat exhaustive when over the step/seen variants: one branch per case

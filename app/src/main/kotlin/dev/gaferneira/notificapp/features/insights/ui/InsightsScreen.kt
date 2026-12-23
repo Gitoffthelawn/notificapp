@@ -69,6 +69,7 @@ fun InsightsScreen(
             is InsightsEffect.NavigateToDataBrowser -> navigateTo(Routes.dataBrowser(ruleId = effect.ruleId, since = effect.since), null)
             is InsightsEffect.NavigateToRuleDetails -> navigateTo(Routes.ruleDetails(effect.ruleId), null)
             InsightsEffect.NavigateToWebhooks -> navigateTo(Routes.webhookList(), null)
+            InsightsEffect.NavigateToActivityLog -> navigateTo(Routes.activityLog(), null)
             is InsightsEffect.ShowError -> snackbarHostState.showSnackbar(effect.message.asString(context))
         }
     }
@@ -262,7 +263,7 @@ private fun InsightsLoaded(
     }
 }
 
-/** The dashboard in display order: stats, attention (only with issues), activity chart, breakdown. */
+/** The dashboard in display order: stats, attention (only with issues), activity chart, breakdown, activity log entry. */
 @Composable
 private fun InsightsContent(uiState: InsightsUiState, summary: InsightsSummary, onEvent: (InsightsEvent) -> Unit) {
     InsightsStatStrip(summary = summary, onEvent = onEvent)
@@ -273,4 +274,5 @@ private fun InsightsContent(uiState: InsightsUiState, summary: InsightsSummary, 
         onMetricChange = { onEvent(InsightsEvent.OnChartMetricChange(it)) },
     )
     InsightsBreakdownCard(tab = uiState.selectedBreakdownTab, summary = summary, onEvent = onEvent)
+    InsightsActivityLogRow(onClick = { onEvent(InsightsEvent.OnActivityLogClick) })
 }

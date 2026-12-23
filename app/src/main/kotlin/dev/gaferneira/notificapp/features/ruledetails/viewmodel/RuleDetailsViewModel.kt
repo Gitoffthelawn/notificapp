@@ -108,6 +108,7 @@ class RuleDetailsViewModel @Inject constructor(
             UiEvent.OnResume -> refreshHealth()
             UiEvent.OnBackClicked -> exit()
             UiEvent.OnEditClicked -> onEditClicked()
+            UiEvent.OnActivityLogClicked -> onActivityLogClicked()
             UiEvent.OnSaveToFileClicked,
             is UiEvent.OnSaveLocationChosen,
             UiEvent.OnShareClicked,
@@ -276,6 +277,13 @@ class RuleDetailsViewModel @Inject constructor(
         val id = ruleId ?: return
         viewModelScope.launch {
             navigationHandler.navigate(Routes.ruleEditor(ruleId = id))
+        }
+    }
+
+    private fun onActivityLogClicked() {
+        val rule = uiState.value.rule ?: return
+        viewModelScope.launch {
+            navigationHandler.navigate(Routes.activityLog(ruleId = rule.id, includeDryRun = rule.isDryRun))
         }
     }
 

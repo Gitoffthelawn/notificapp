@@ -1,5 +1,6 @@
 package dev.gaferneira.notificapp.core.data.local.dao
 
+import androidx.paging.PagingSource
 import androidx.room.Dao
 import androidx.room.Embedded
 import androidx.room.Query
@@ -277,6 +278,52 @@ internal interface RuleExecutionDao {
         """,
     )
     fun observeEnabledRuleRunCountsSince(since: Long): Flow<List<RuleActivity>>
+
+    /**
+     * The activity log: executions newest first, filtered in SQL so paging stays correct. Every column is
+     * the execution's own snapshot, so no join is needed; `rule_id` and `notification_id` are NULL once
+     * the rule or notification is gone.
+     *
+     * [outcomeMarker] (see `RuleExecutionMapper.outcomeMarker`) keeps runs where any action recorded that
+     * outcome. `instr` is exact and case-sensitive, and the marker's unescaped quotes can't occur inside a
+     * JSON string value, so an action id or reason can't cause a match.
+     */
+    @Query(
+        """
+        SELECT id AS executionId, rule_id AS ruleId, rule_name AS ruleName, notification_id AS notificationId,
+               package_name AS packageName, app_name AS appName, created_at AS createdAt,
+               was_dry_run AS wasDryRun, action_results AS actionResults
+        FROM rule_executions
+        WHERE (:ruleId IS NULL OR rule_id = :ruleId)
+          AND (:hasPackageFilter = 0 OR package_name IN (:packageNames))
+          AND (:includeDryRun = 1 OR was_dry_run = 0)
+          AND (:outcomeMarker IS NULL OR instr(action_results, :outcomeMarker) > 0)
+        ORDER BY created_at DESC, id DESC
+        """,
+    )
+    fun getActivityLogPaged(
+        ruleId: String?,
+        packageNames: List<String>,
+        hasPackageFilter: Boolean,
+        includeDryRun: Boolean,
+        outcomeMarker: String?,
+    ): PagingSource<Int, ActivityLogRow>
+
+    /** Each source app that has executions, for the activity log's app filter. */
+    @Query(
+        """
+        SELECT package_name AS packageName, MAX(app_name) AS appName
+        FROM rule_executions
+        WHERE package_name != ''
+        GROUP BY package_name
+        ORDER BY appName COLLATE NOCASE, packageName
+        """,
+    )
+    fun observeExecutionApps(): Flow<List<ExecutionAppRow>>
+
+    /** Whether any execution is recorded, dry runs included. */
+    @Query("SELECT EXISTS(SELECT 1 FROM rule_executions)")
+    fun observeHasExecutions(): Flow<Boolean>
 }
 
 /** An execution together with its extracted field values (see [RuleExecutionDao.observeExecutionsForNotification]). */
@@ -321,3 +368,19 @@ internal data class DailyOutcomesRow(val date: String, val actionResults: String
 
 /** Projection for [RuleExecutionDao.observeRuleActionResultsBetween]. */
 internal data class RuleOutcomesRow(val ruleId: String?, val ruleName: String, val actionResults: String)
+
+/** Projection for [RuleExecutionDao.getActivityLogPaged]. */
+internal data class ActivityLogRow(
+    val executionId: String,
+    val ruleId: String?,
+    val ruleName: String,
+    val notificationId: String?,
+    val packageName: String,
+    val appName: String,
+    val createdAt: Long,
+    val wasDryRun: Boolean,
+    val actionResults: String,
+)
+
+/** Projection for [RuleExecutionDao.observeExecutionApps]. */
+internal data class ExecutionAppRow(val packageName: String, val appName: String)

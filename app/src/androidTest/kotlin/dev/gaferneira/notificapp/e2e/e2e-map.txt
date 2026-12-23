@@ -48,6 +48,7 @@ app/src/main/kotlin/*/MainActivity.kt  @smoke
 app/src/main/kotlin/*/features/ruleeditor/*  @smoke
 app/src/main/kotlin/*/features/notificationdetail/*  @smoke
 app/src/main/kotlin/*/features/inbox/*  @smoke
+app/src/main/kotlin/*/features/activitylog/*  @smoke
 app/src/main/kotlin/*/features/insights/*  @smoke
 app/src/main/kotlin/*/features/settings/*  @smoke
 app/src/main/kotlin/*/features/appselection/*  @smoke

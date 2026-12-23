@@ -96,6 +96,14 @@ object Routes {
     fun ruleTrace(ruleId: String, notificationId: String): Screen = Screen.RuleTrace(ruleId, notificationId)
 
     /**
+     * Activity log - what the rules did, newest first.
+     *
+     * @param ruleId Lists only this rule's runs to start with; null lists every rule
+     * @param includeDryRun Whether test-mode runs are shown to start with
+     */
+    fun activityLog(ruleId: String? = null, includeDryRun: Boolean = false): Screen = Screen.ActivityLog(ruleId, includeDryRun)
+
+    /**
      * Rule editor screen - create or edit extraction rules.
      *
      * @param ruleId The ID of the rule to edit (null for new rule)

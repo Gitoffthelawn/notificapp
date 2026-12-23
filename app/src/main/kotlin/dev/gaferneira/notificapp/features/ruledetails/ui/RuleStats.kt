@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -30,6 +31,7 @@ import java.util.Date
 internal fun RuleActivitySection(
     stats: RuleStats,
     modifier: Modifier = Modifier,
+    onViewActivityLog: () -> Unit = {},
 ) {
     val tokens = NotificappTheme.tokens
     Column(
@@ -44,6 +46,9 @@ internal fun RuleActivitySection(
             )
         } else {
             ActivityContent(stats = stats)
+        }
+        TextButton(onClick = onViewActivityLog, modifier = Modifier.testTag(RuleDetailsTestTags.ACTIVITY_LOG)) {
+            Text(stringResource(R.string.rule_details_activity_log))
         }
     }
 }

@@ -141,6 +141,14 @@ Every rule warning row SHALL have an overflow menu with "Mute for 30 days" and "
 - WHEN Insights is displayed
 - THEN no attention row is shown
 
+### Requirement: Activity log entry
+As its last element, below the breakdown card, the dashboard SHALL show one "Activity log" row that opens the unfiltered Activity log (`activity-log`). It is not shown in the global empty state.
+
+#### Scenario: Open the log
+- **GIVEN** the dashboard with data
+- **WHEN** the user taps "Activity log"
+- **THEN** the Activity log opens with no filters
+
 ### Requirement: Activity chart card
 
 The screen SHALL show a card titled "Activity" with a bar chart of daily counts, exactly one bar per day of the period, oldest first, zero-filled, with a dropdown in the card header to choose the metric: Notifications (default; matches the Captured stat), Handled (matches the Handled stat), Rule runs (non-dry-run executions) and Actions failed (failed action outcomes per day). Switching the metric is client-side and SHALL NOT reload data or clear other state. A summary line SHALL show the total, the daily average and the peak day for the metric, or a metric-specific "none in this period" message when the series is all zero. The chart SHALL have an accessibility description giving total and peak day (or "none"), and tapping a bar SHALL show that day's value; a bar selected on one metric is not kept when the metric changes. The card SHALL be hidden if the selected metric has no trend data.

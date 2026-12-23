@@ -74,6 +74,9 @@ object RuleDetailsContract {
         /** User clicked the back button */
         data object OnBackClicked : UiEvent()
 
+        /** User tapped "View activity log" - opens the log filtered to this rule */
+        data object OnActivityLogClicked : UiEvent()
+
         /** User clicked Edit - opens the rule editor */
         data object OnEditClicked : UiEvent()
 

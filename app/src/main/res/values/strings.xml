@@ -2340,4 +2340,33 @@
     <string name="mute_open_one_app_settings">Open %1$s settings</string>
     <string name="mute_show_all_apps">Show all (%1$d)</string>
     <string name="mute_show_fewer_apps">Show fewer apps</string>
+
+    <!-- Activity log -->
+    <string name="activity_log_title">Activity log</string>
+    <string name="activity_log_back">Back</string>
+    <string name="activity_log_filter_cd">Filter activity</string>
+    <string name="activity_log_filter_title">Filter activity</string>
+    <string name="activity_log_filter_dry_run">Show test-mode (dry run) runs</string>
+    <string name="activity_log_filter_rule">Rule</string>
+    <string name="activity_log_filter_any_rule">Any rule</string>
+    <string name="activity_log_filter_done">Done</string>
+    <string name="activity_log_chip_rule">Rule: %1$s</string>
+    <string name="activity_log_chip_dry_run">Test-mode runs</string>
+    <string name="activity_log_test_mode">Test mode</string>
+    <string name="activity_log_action_line">%1$s · %2$s</string>
+    <string name="activity_log_action_no_details">No details recorded</string>
+    <string name="activity_log_run_no_details">Ran, no details recorded</string>
+    <string name="activity_log_rule_deleted">Rule deleted</string>
+    <string name="activity_log_notification_deleted">Notification deleted</string>
+    <string name="activity_log_open">Open rule check</string>
+    <string name="activity_log_empty_title">No activity yet</string>
+    <string name="activity_log_empty_message">When a rule runs on a notification, it shows up here.</string>
+    <string name="activity_log_dry_only_title">Only test-mode runs so far</string>
+    <string name="activity_log_dry_only_message">No rule has acted on a notification yet.</string>
+    <string name="activity_log_dry_only_action">Show test-mode runs</string>
+    <string name="activity_log_error">Couldn\'t load the activity log</string>
+    <string name="activity_log_error_message">Something went wrong while reading your history.</string>
+    <string name="activity_log_retry">Retry</string>
+    <string name="insights_activity_log_subtitle">What your rules did, and why</string>
+    <string name="rule_details_activity_log">View activity log</string>
 </resources>

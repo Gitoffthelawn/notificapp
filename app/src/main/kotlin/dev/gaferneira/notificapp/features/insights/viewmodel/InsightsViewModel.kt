@@ -64,7 +64,9 @@ class InsightsViewModel @Inject constructor(
             InsightsEvent.OnActionBreakdownDismiss,
             is InsightsEvent.OnActionBreakdownRuleClick,
             -> onBreakdownEvent(event)
-            InsightsEvent.OnWebhooksClick -> navigateFromSheet(InsightsEffect.NavigateToWebhooks)
+            InsightsEvent.OnActivityLogClick,
+            InsightsEvent.OnWebhooksClick,
+            -> onScreenLinkEvent(event)
             is InsightsEvent.OnBreakdownTabSelect,
             InsightsEvent.OnSeeAllClick,
             InsightsEvent.OnFullListSheetDismiss,
@@ -84,6 +86,15 @@ class InsightsViewModel @Inject constructor(
 
     private fun closeListSheets() {
         setState { copy(fullListSheet = null, isAttentionSheetOpen = false) }
+    }
+
+    /** Links to whole screens that take no argument. */
+    private fun onScreenLinkEvent(event: InsightsEvent) {
+        when (event) {
+            InsightsEvent.OnActivityLogClick -> sendEffect(InsightsEffect.NavigateToActivityLog)
+            InsightsEvent.OnWebhooksClick -> navigateFromSheet(InsightsEffect.NavigateToWebhooks)
+            else -> Unit
+        }
     }
 
     private fun onValuesEvent(event: InsightsEvent) {

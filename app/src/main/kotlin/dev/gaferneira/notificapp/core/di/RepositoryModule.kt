@@ -4,6 +4,7 @@ import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import dev.gaferneira.notificapp.core.data.repository.ActivityLogRepositoryImpl
 import dev.gaferneira.notificapp.core.data.repository.AlarmSoundRepositoryImpl
 import dev.gaferneira.notificapp.core.data.repository.DataBrowserRepositoryImpl
 import dev.gaferneira.notificapp.core.data.repository.InsightsRepositoryImpl
@@ -19,6 +20,7 @@ import dev.gaferneira.notificapp.core.data.repository.SuggestionDismissalReposit
 import dev.gaferneira.notificapp.core.data.repository.UserPreferencesRepositoryImpl
 import dev.gaferneira.notificapp.core.data.repository.WebhookDeliveryRepositoryImpl
 import dev.gaferneira.notificapp.core.data.repository.WebhookRepositoryImpl
+import dev.gaferneira.notificapp.domain.repository.ActivityLogRepository
 import dev.gaferneira.notificapp.domain.repository.AlarmSoundRepository
 import dev.gaferneira.notificapp.domain.repository.DataBrowserRepository
 import dev.gaferneira.notificapp.domain.repository.InsightsRepository
@@ -93,6 +95,12 @@ internal abstract class RepositoryModule {
      */
     @Binds
     abstract fun bindRuleExecutionRepository(impl: RuleExecutionRepositoryImpl): RuleExecutionRepository
+
+    /**
+     * Binds ActivityLogRepository interface to its implementation.
+     */
+    @Binds
+    abstract fun bindActivityLogRepository(impl: ActivityLogRepositoryImpl): ActivityLogRepository
 
     /**
      * Binds DataBrowserRepository interface to its implementation.

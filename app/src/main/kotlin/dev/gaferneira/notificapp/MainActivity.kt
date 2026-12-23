@@ -69,6 +69,7 @@ import dev.gaferneira.notificapp.core.ui.navigation.rememberNavigationState
 import dev.gaferneira.notificapp.core.ui.utils.isDarkTheme
 import dev.gaferneira.notificapp.domain.model.preferences.ThemePreference
 import dev.gaferneira.notificapp.domain.repository.UserPreferencesRepository
+import dev.gaferneira.notificapp.features.activitylog.ui.ActivityLogScreen
 import dev.gaferneira.notificapp.features.appselection.ui.AppSelectionScreen
 import dev.gaferneira.notificapp.features.backup.ui.BackupScreen
 import dev.gaferneira.notificapp.features.databrowser.ui.DataBrowserScreen
@@ -409,6 +410,15 @@ private fun EntryProviderScope<NavKey>.ruleEntries(navigator: Navigator) {
         RuleTraceScreen(
             ruleId = screen.ruleId,
             notificationId = screen.notificationId,
+        )
+    }
+
+    entry<Screen.ActivityLog> { screen ->
+        ActivityLogScreen(
+            ruleId = screen.ruleId,
+            includeDryRun = screen.includeDryRun,
+            navigateTo = navigator::navigate,
+            navigateBack = navigator::goBack,
         )
     }
 

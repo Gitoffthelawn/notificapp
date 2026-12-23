@@ -131,6 +131,7 @@ internal fun RuleDetailsScreenContent(
                     onGoLive = { onEvent(UiEvent.OnGoLiveClicked) },
                     healthIssues = uiState.healthIssues,
                     onHealthIssueClick = { onEvent(UiEvent.OnHealthIssueClicked(it)) },
+                    onViewActivityLog = { onEvent(UiEvent.OnActivityLogClicked) },
                     modifier = Modifier.fillMaxSize(),
                 )
 

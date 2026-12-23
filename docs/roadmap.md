@@ -76,7 +76,6 @@ The long-term moat; the shipped starter templates bridge the gap until users con
 
 Not committed; open an issue to discuss before building. Roughly ordered by value for effort, best first.
 
-- **Activity log** — a chronological, filterable log of every rule firing (`rule_executions`), including action-only firings that extract nothing
 - **Vibration pattern** per rule — subtle alternative to flash/sound
 - **Privacy & shade tools**:
   - **Keep latest** — when a new match arrives, dismiss the older ones from the same app or conversation; needs only the access the app already has

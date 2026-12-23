@@ -98,6 +98,8 @@ data class ActionBreakdownUiState(
 )
 
 sealed interface InsightsEvent {
+    /** The "Activity log" row. */
+    data object OnActivityLogClick : InsightsEvent
     data class OnPeriodChange(val period: InsightsPeriod) : InsightsEvent
     data object OnRetry : InsightsEvent
     data class OnChartMetricChange(val metric: TrendMetric) : InsightsEvent
@@ -146,6 +148,7 @@ sealed interface InsightsEffect {
     data class NavigateToDataBrowser(val ruleId: String? = null, val since: Long? = null) : InsightsEffect
     data class NavigateToRuleDetails(val ruleId: String) : InsightsEffect
     data object NavigateToWebhooks : InsightsEffect
+    data object NavigateToActivityLog : InsightsEffect
 
     /** A refresh failed while data is on screen: keep the dashboard and surface a transient message. */
     data class ShowError(val message: UiText) : InsightsEffect

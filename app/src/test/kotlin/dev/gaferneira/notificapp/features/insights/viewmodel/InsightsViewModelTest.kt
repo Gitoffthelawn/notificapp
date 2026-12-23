@@ -290,6 +290,7 @@ class InsightsViewModelTest {
         advanceUntilIdle()
 
         val expectations = listOf(
+            InsightsEvent.OnActivityLogClick to InsightsEffect.NavigateToActivityLog,
             InsightsEvent.OnCapturedClick to InsightsEffect.NavigateToInbox(NotificationStatusFilter.ALL, since = WINDOW_START),
             InsightsEvent.OnHandledClick to InsightsEffect.NavigateToInbox(NotificationStatusFilter.PROCESSED, since = WINDOW_START),
             InsightsEvent.OnValuesExtractedClick to InsightsEffect.NavigateToDataBrowser(since = WINDOW_START),

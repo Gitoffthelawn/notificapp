@@ -95,6 +95,15 @@ sealed class Screen : NavKey {
     data class RuleTrace(val ruleId: String, val notificationId: String) : Screen()
 
     /**
+     * Activity log - what the rules did, newest first.
+     *
+     * @property ruleId Seeds the rule filter for this visit; null lists every rule.
+     * @property includeDryRun Seeds the "show test-mode runs" filter for this visit.
+     */
+    @Serializable
+    data class ActivityLog(val ruleId: String? = null, val includeDryRun: Boolean = false) : Screen()
+
+    /**
      * Rule editor screen - create or edit extraction rules.
      */
     @Serializable

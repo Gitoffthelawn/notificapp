@@ -9,6 +9,7 @@ object RuleDetailsTestTags {
     const val HEALTH_MORE = "rule_details_health_more"
     const val HEALTH_SHEET = "rule_details_health_sheet"
     const val STATS = "rule_details_stats"
+    const val ACTIVITY_LOG = "rule_details_activity_log"
     const val CONDITIONS_ROW = "rule_details_conditions_row"
     const val ACTIONS_ROW = "rule_details_actions_row"
     const val CONDITIONS_SHEET = "rule_details_conditions_sheet"
