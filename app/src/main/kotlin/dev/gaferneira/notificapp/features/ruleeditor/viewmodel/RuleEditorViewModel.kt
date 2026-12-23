@@ -9,6 +9,7 @@ import dev.gaferneira.notificapp.core.di.DispatcherType
 import dev.gaferneira.notificapp.core.extraction.RuleEngine
 import dev.gaferneira.notificapp.core.rulesharing.RuleJsonCodec
 import dev.gaferneira.notificapp.core.rulesharing.RuleJsonCodec.withFreshIdentityForImport
+import dev.gaferneira.notificapp.core.rulesharing.RuleTemplates
 import dev.gaferneira.notificapp.core.rulesharing.TemplatePlaceholders
 import dev.gaferneira.notificapp.core.ui.StringResolver
 import dev.gaferneira.notificapp.core.ui.UiText
@@ -356,6 +357,9 @@ class RuleEditorViewModel @Inject constructor(
     private fun initialize(args: InitArgs) {
         if (initArgs == args && uiState.value.loadError == null) return
         initArgs = args
+        // Derived from the arguments on every Initialize, so it also survives process death.
+        val template = args.templateAssetFileName?.let(RuleTemplates::find)
+        setState { copy(requiresAppChoice = template?.requiresApps == true) }
         args.ruleId?.let { id -> viewModelScope.launch { outboundAuthorization.clear(id) } }
         if (restoredFromSavedState) {
             // The draft came back from saved state: keep the user's edits, only re-fetch the

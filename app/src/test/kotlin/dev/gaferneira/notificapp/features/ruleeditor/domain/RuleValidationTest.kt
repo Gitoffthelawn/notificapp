@@ -46,6 +46,20 @@ class RuleValidationTest {
         }
 
         @Test
+        fun `a draft that requires apps is blocked until apps are included, even with conditions`() {
+            RuleValidation.evaluate(rule(), requiresAppChoice = true).blocking shouldBe listOf(EditorIssue.APPS_REQUIRED)
+            RuleValidation.evaluate(rule(apps = listOf(app), include = false), requiresAppChoice = true).blocking shouldBe
+                listOf(EditorIssue.APPS_REQUIRED)
+            RuleValidation.evaluate(rule(apps = listOf(app)), requiresAppChoice = true).blocking shouldBe emptyList()
+        }
+
+        @Test
+        fun `a draft that requires apps reports only that when it also has no conditions`() {
+            RuleValidation.evaluate(rule(withCondition = false), requiresAppChoice = true).blocking shouldBe
+                listOf(EditorIssue.APPS_REQUIRED)
+        }
+
+        @Test
         fun `a blank name is required`() {
             RuleValidation.evaluate(rule(name = "   ")).blocking shouldBe listOf(EditorIssue.NAME_REQUIRED)
         }

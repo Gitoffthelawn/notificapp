@@ -82,9 +82,12 @@ class RuleTemplateGoldenSamplesTest {
             "send-to-tasker-or-macrodroid.json",
             "push-to-my-other-devices-with-ntfy.json",
             "send-to-home-assistant.json",
+            "alert-once-per-chat.json",
         )
 
         private val none = emptyMap<String, String>()
+
+        private fun at(hour: Int, minute: Int) = LocalDateTime.of(2026, 11, 19, hour, minute)
 
         private val samples: List<Sample> = listOf(
             // bank-payment-tracker
@@ -190,6 +193,60 @@ class RuleTemplateGoldenSamplesTest {
             Sample("device-alert-sound-vibration.json", "still charging", "Battery", "Your device is charging, 80% full", null),
             Sample("device-alert-sound-vibration.json", "battery full", "Battery", "Battery full, unplug the charger", none),
             Sample("device-alert-sound-vibration.json", "spanish carga completa", "Batería", "Carga completa", none),
+            // alert-once-per-chat (no conditions: the repeat window is applied at execution)
+            Sample("alert-once-per-chat.json", "any chat message", "Anna", "Are you there?", none),
+            // silence-chats-at-night (the range is inclusive and wraps midnight)
+            Sample("silence-chats-at-night.json", "just before the night", "Anna", "Are you there?", null, at(21, 59)),
+            Sample("silence-chats-at-night.json", "night starts", "Anna", "Are you there?", none, at(22, 0)),
+            Sample("silence-chats-at-night.json", "before midnight", "Anna", "Are you there?", none, at(23, 59)),
+            Sample("silence-chats-at-night.json", "midnight", "Anna", "Are you there?", none, at(0, 0)),
+            Sample("silence-chats-at-night.json", "early morning", "Anna", "Are you there?", none, at(3, 30)),
+            Sample("silence-chats-at-night.json", "night ends", "Anna", "Are you there?", none, at(7, 0)),
+            Sample("silence-chats-at-night.json", "after the night", "Anna", "Are you there?", null, at(7, 1)),
+            Sample("silence-chats-at-night.json", "daytime", "Anna", "Are you there?", null, at(13, 0)),
+            // quiet-work-chat-after-hours (the range is inclusive and wraps midnight)
+            Sample("quiet-work-chat-after-hours.json", "still in the workday", "Anna", "Are you there?", null, at(17, 59)),
+            Sample("quiet-work-chat-after-hours.json", "after hours start", "Anna", "Are you there?", none, at(18, 0)),
+            Sample("quiet-work-chat-after-hours.json", "before midnight", "Anna", "Are you there?", none, at(23, 59)),
+            Sample("quiet-work-chat-after-hours.json", "midnight", "Anna", "Are you there?", none, at(0, 0)),
+            Sample("quiet-work-chat-after-hours.json", "after hours end", "Anna", "Are you there?", none, at(9, 0)),
+            Sample("quiet-work-chat-after-hours.json", "workday starts", "Anna", "Are you there?", null, at(9, 1)),
+            Sample("quiet-work-chat-after-hours.json", "midday", "Anna", "Are you there?", null, at(13, 0)),
+            Sample("quiet-work-chat-after-hours.json", "weekend morning", "Anna", "Are you there?", none, SATURDAY_MORNING),
+            // silence-likes-and-follows
+            Sample("silence-likes-and-follows.json", "liked photo", "Social", "anna liked your photo.", none),
+            Sample("silence-likes-and-follows.json", "likes post", "Social", "Sam likes your post", none),
+            Sample("silence-likes-and-follows.json", "liked reel", "Social", "anna and 3 others liked your reel", none),
+            Sample("silence-likes-and-follows.json", "liked comment", "Social", "sam liked your comment: nice", none),
+            Sample("silence-likes-and-follows.json", "reaction", "Social", "Anna reacted to your story", none),
+            Sample("silence-likes-and-follows.json", "reaction with emoji", "Social", "Anna reacted ❤️ to your story", none),
+            Sample("silence-likes-and-follows.json", "new follower", "Social", "anna_92 started following you.", none),
+            Sample("silence-likes-and-follows.json", "now following", "Social", "Sam is now following you", none),
+            Sample("silence-likes-and-follows.json", "follower count", "Social", "You have a new follower", none),
+            Sample("silence-likes-and-follows.json", "follow suggestions", "Social", "People you may know: Anna and 4 others", none),
+            Sample("silence-likes-and-follows.json", "suggested accounts", "Social", "Suggested accounts for you to follow", none),
+            Sample("silence-likes-and-follows.json", "spanish me gusta", "Social", "A anna le gustó tu foto.", none),
+            Sample("silence-likes-and-follows.json", "spanish le gusta", "Social", "A Sam le gusta tu publicación", none),
+            Sample("silence-likes-and-follows.json", "spanish plural", "Social", "A anna y 3 más les gusta tu historia", none),
+            Sample("silence-likes-and-follows.json", "spanish le ha gustado", "Social", "A Ana le ha gustado tu vídeo", none),
+            Sample("silence-likes-and-follows.json", "spanish reaccion", "Social", "Ana reaccionó a tu historia", none),
+            Sample("silence-likes-and-follows.json", "spanish follower", "Social", "anna empezó a seguirte.", none),
+            Sample("silence-likes-and-follows.json", "spanish comenzo", "Social", "Sam ha comenzado a seguirte", none),
+            Sample("silence-likes-and-follows.json", "spanish new follower", "Social", "Tienes un nuevo seguidor", none),
+            Sample("silence-likes-and-follows.json", "spanish suggestions", "Social", "Personas que quizá conozcas", none),
+            Sample("silence-likes-and-follows.json", "i like it", "Anna", "I like it, see you there", null),
+            Sample("silence-likes-and-follows.json", "would you like", "Anna", "Would you like to come over tonight?", null),
+            Sample("silence-likes-and-follows.json", "liked your idea", "Anna", "I liked your idea from yesterday", null),
+            Sample("silence-likes-and-follows.json", "reaction to a message", "Anna", "Anna reacted ❤️ to your message", null),
+            Sample("silence-likes-and-follows.json", "likely is not like", "Anna", "It is unlikely your post arrives today", null),
+            Sample("silence-likes-and-follows.json", "following a game", "Anna", "Are you following the game?", null),
+            Sample("silence-likes-and-follows.json", "follow up", "Anna", "I will follow up with you tomorrow", null),
+            Sample("silence-likes-and-follows.json", "liked your photography", "Anna", "I liked your photography class", null),
+            Sample("silence-likes-and-follows.json", "spanish me gusta", "Anna", "Me gusta tu foto", null),
+            Sample("silence-likes-and-follows.json", "spanish liked a gift", "Anna", "A mamá le gustó tu regalo", null),
+            Sample("silence-likes-and-follows.json", "spanish te gustaria", "Anna", "¿Te gustaría venir a cenar?", null),
+            Sample("silence-likes-and-follows.json", "spanish follow", "Anna", "Voy a seguirte en el coche", null),
+            Sample("silence-likes-and-follows.json", "spanish reaction to message", "Anna", "Ana reaccionó a tu mensaje", null),
             // partner-priority-reminder
             Sample("partner-priority-reminder.json", "weekday daytime", "Name", "Can you call me when you're free?", none),
             Sample("partner-priority-reminder.json", "weekday after hours", "Name", "Can you call me when you're free?", null, THURSDAY_NIGHT),

@@ -54,6 +54,7 @@ import dev.gaferneira.notificapp.testutil.createTestTimeRangeCondition
 import dev.gaferneira.notificapp.testutil.fakes.FakeDeviceCredentialStatus
 import dev.gaferneira.notificapp.testutil.fakes.FakeOutboundReviewRepository
 import dev.gaferneira.notificapp.testutil.fakes.FakeWebhookRepository
+import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -314,6 +315,19 @@ class RuleEditorViewModelTest {
             state.rule.id shouldBe null
             state.rule.name shouldBe "Template"
             state.hasUnsavedChanges shouldBe false
+        }
+
+        @Test
+        fun `a chat mute template cannot be saved for every app`() = runTest(testDispatcher) {
+            // Given: a template that requires the user to choose apps
+            val asset = "silence-chats-at-night.json"
+            coEvery { ruleTemplateRepository.getTemplateText(asset) } returns Result.success(templateJson())
+
+            // When: initializing with it
+            viewModel.initialize(templateAssetFileName = asset)
+
+            // Then: saving is blocked until apps are chosen
+            viewModel.uiState.value.blockingIssues shouldContain EditorIssue.APPS_REQUIRED
         }
 
         @Test

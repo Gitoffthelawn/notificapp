@@ -92,7 +92,7 @@ A `MUTE_NOTIFICATION` action SHALL read `mute_mode` (`only_repeats`; absent or u
 - The window is fixed and opened by the notification that alerted, per rule, action and conversation. A muted repeat does not extend it. A different window length starts fresh.
 - "Every match" mutes are considered first. A notification that gets muted opens no window. One that stays audible (including when the mute is `SKIPPED` or `FAILED`) opens a window for every "only repeats" mute that has none. A first notification for one rule does not stop another rule's mute.
 - A dismiss or snooze that removes the notification opens no window. Dry-run rules open none.
-- A first match records `SUCCESS` without requesting a mute.
+- A first match records `SUCCESS` with reason `first_alerted`, without requesting a mute. A muted repeat records `SUCCESS` with reason `repeat_muted`. An "only repeats" mute has no reason when the mute did not succeed, or when another mute silenced the notification.
 
 Limits: the windows live in memory, so after a process restart the next message may alert once more. A message identical to one seen recently is skipped as a duplicate and is therefore not muted.
 
@@ -170,7 +170,7 @@ The system SHALL record a match suppressed by `THROTTLE` mode in `RuleExecution`
 - **THEN** the recorded action outcome is `SUCCESS`
 
 ### Requirement: Per-action results are a snapshot
-The system SHALL record, on each `RuleExecution`, one action result per enabled action of the matched rule, in rule order, as `{actionId, type, outcome?, reason?}` in the single `rule_executions.action_results` JSON column (a DTO with stable `@SerialName`s). `type` is copied from the action at execution time, so history never depends on the current rule. `outcome` is absent for dry-run matches (nothing ran). `reason` is an optional stable snake_case code, absent unless the pipeline knows one (currently `superseded_by_dismiss` / `superseded_by_snooze` for `SUPPRESSED` terminal actions and mutes). Decoding SHALL be tolerant (ADR 015): an entry with an unknown type or a malformed element is skipped, an unknown outcome name keeps the entry with no outcome, and malformed JSON yields no results; none of these ever fails the execution.
+The system SHALL record, on each `RuleExecution`, one action result per enabled action of the matched rule, in rule order, as `{actionId, type, outcome?, reason?}` in the single `rule_executions.action_results` JSON column (a DTO with stable `@SerialName`s). `type` is copied from the action at execution time, so history never depends on the current rule. `outcome` is absent for dry-run matches (nothing ran). `reason` is an optional stable snake_case code, absent unless the pipeline knows one (currently `superseded_by_dismiss` / `superseded_by_snooze` for `SUPPRESSED` terminal actions and mutes, and `first_alerted` / `repeat_muted` for "only repeats" mutes). Decoding SHALL be tolerant (ADR 015): an entry with an unknown type or a malformed element is skipped, an unknown outcome name keeps the entry with no outcome, and malformed JSON yields no results; none of these ever fails the execution.
 
 #### Scenario: History keeps the action type after the action is removed
 - **GIVEN** an execution recorded a webhook action

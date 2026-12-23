@@ -23,6 +23,8 @@ data class RuleTemplateInfo(
     val goal: TemplateGoal,
     /** Extra search words in the app language, separated by spaces. */
     @StringRes val keywordsRes: Int,
+    /** The editor blocks Save until the user chooses the apps, so the rule cannot silently apply to all. */
+    val requiresApps: Boolean = false,
 )
 
 /** Intent of a template, in the order the gallery offers it. */
@@ -62,6 +64,18 @@ object RuleTemplates {
             descriptionRes = R.string.template_large_purchase_description,
             categoryRes = R.string.template_category_finance,
             keywordsRes = R.string.template_large_purchase_keywords,
+        ),
+        RuleTemplateInfo(
+            assetFileName = "alert-once-per-chat.json",
+            name = "Alert once per chat",
+            description = "The first message of a chat alerts you; more from it in the next 10 minutes stay silent in your shade. Pick your chat apps.",
+            category = "Messages",
+            goal = TemplateGoal.QUIET,
+            nameRes = R.string.template_alert_once_chat_name,
+            descriptionRes = R.string.template_alert_once_chat_description,
+            categoryRes = R.string.template_category_messages,
+            keywordsRes = R.string.template_alert_once_chat_keywords,
+            requiresApps = true,
         ),
         RuleTemplateInfo(
             assetFileName = "bill-due-today.json",
@@ -121,7 +135,7 @@ object RuleTemplates {
         ),
         RuleTemplateInfo(
             assetFileName = "mute-promotions.json",
-            name = "Mute promotional notifications",
+            name = "Dismiss promotions",
             description = "Automatically dismisses notifications that look like sales or promotions.",
             category = "News & promos",
             goal = TemplateGoal.QUIET,
@@ -206,6 +220,41 @@ object RuleTemplates {
             descriptionRes = R.string.template_throttle_chat_description,
             categoryRes = R.string.template_category_messages,
             keywordsRes = R.string.template_throttle_chat_keywords,
+        ),
+        RuleTemplateInfo(
+            assetFileName = "silence-chats-at-night.json",
+            name = "Silence chats at night",
+            description = "Silences chat notifications from 22:00 to 07:00; they stay in your shade. Pick your chat apps.",
+            category = "Messages",
+            goal = TemplateGoal.QUIET,
+            nameRes = R.string.template_silence_chats_night_name,
+            descriptionRes = R.string.template_silence_chats_night_description,
+            categoryRes = R.string.template_category_messages,
+            keywordsRes = R.string.template_silence_chats_night_keywords,
+            requiresApps = true,
+        ),
+        RuleTemplateInfo(
+            assetFileName = "quiet-work-chat-after-hours.json",
+            name = "Quiet work chat after hours",
+            description = "Silences work chat notifications from 18:00 to 09:00 and all weekend; they stay in your shade. Pick your work apps.",
+            category = "Work",
+            goal = TemplateGoal.QUIET,
+            nameRes = R.string.template_quiet_work_chat_name,
+            descriptionRes = R.string.template_quiet_work_chat_description,
+            categoryRes = R.string.template_category_work,
+            keywordsRes = R.string.template_quiet_work_chat_keywords,
+            requiresApps = true,
+        ),
+        RuleTemplateInfo(
+            assetFileName = "silence-likes-and-follows.json",
+            name = "Silence likes and follows",
+            description = "Silences likes, reactions, new followers and follow suggestions; they stay in your shade.",
+            category = "Social",
+            goal = TemplateGoal.QUIET,
+            nameRes = R.string.template_silence_likes_name,
+            descriptionRes = R.string.template_silence_likes_description,
+            categoryRes = R.string.template_category_social,
+            keywordsRes = R.string.template_silence_likes_keywords,
         ),
         RuleTemplateInfo(
             assetFileName = "device-alert-sound-vibration.json",

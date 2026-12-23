@@ -139,7 +139,17 @@ class RuleTemplatesTest {
         val byGoal = RuleTemplates.all.groupBy({ it.goal }, { it.assetFileName.removeSuffix(".json") })
 
         byGoal.mapValues { it.value.toSet() } shouldBe mapOf(
-            TemplateGoal.QUIET to setOf("mute-promotions", "snooze-digests", "batch-news-every-2h", "hold-until-5pm", "throttle-chatty-group"),
+            TemplateGoal.QUIET to setOf(
+                "mute-promotions",
+                "snooze-digests",
+                "batch-news-every-2h",
+                "hold-until-5pm",
+                "throttle-chatty-group",
+                "alert-once-per-chat",
+                "silence-chats-at-night",
+                "quiet-work-chat-after-hours",
+                "silence-likes-and-follows",
+            ),
             TemplateGoal.ATTENTION to setOf(
                 "wake-for-urgent-alerts",
                 "device-alert-sound-vibration",
@@ -175,6 +185,37 @@ class RuleTemplatesTest {
 
         action.muteRepeatsWindowMinutesOrNull() shouldBe 2
         action.isEnabled shouldBe true
+    }
+
+    @Test
+    fun `mute templates use the intended mode`() {
+        val windows = mapOf(
+            "alert-once-per-chat.json" to 10,
+            "silence-chats-at-night.json" to null,
+            "quiet-work-chat-after-hours.json" to null,
+            "silence-likes-and-follows.json" to null,
+        )
+
+        windows.forEach { (asset, window) ->
+            val action = RuleJsonCodec.decode(readTemplateAsset(asset)).getOrThrow().single().rule.actions.single()
+            action.type shouldBe ActionType.MUTE_NOTIFICATION
+            action.isEnabled shouldBe true
+            action.muteRepeatsWindowMinutesOrNull() shouldBe window
+        }
+    }
+
+    @Test
+    fun `only the chat mute templates require the user to choose apps`() {
+        val requiring = RuleTemplates.all.filter { it.requiresApps }.map { it.assetFileName }
+
+        requiring shouldBe listOf("alert-once-per-chat.json", "silence-chats-at-night.json", "quiet-work-chat-after-hours.json")
+        requiring.forEach { RuleJsonCodec.decode(readTemplateAsset(it)).getOrThrow().single().rule.targetApps.orEmpty() shouldBe emptyList() }
+    }
+
+    @Test
+    fun `home starter suggestions lead with alerting once per chat`() {
+        RuleTemplates.all.take(3).map { it.assetFileName } shouldBe
+            listOf("bank-payment-tracker.json", "large-purchase-alert.json", "alert-once-per-chat.json")
     }
 
     @Test

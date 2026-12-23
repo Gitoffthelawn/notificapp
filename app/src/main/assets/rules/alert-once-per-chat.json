@@ -1,0 +1,24 @@
+{
+  "format": "notificapp-rules",
+  "schemaVersion": 1,
+  "webhooks": [],
+  "rules": [
+  {
+    "id": "template-alert-once-per-chat",
+    "name": "Alert once per chat",
+    "description": "The first message of a chat alerts you; more from it in the next 10 minutes stay silent in your shade. Pick your chat apps.",
+    "category": "Messages",
+    "isActive": true,
+    "isDryRun": false,
+    "targetApps": null,
+    "isIncludeMode": true,
+    "conditionLogic": "ALL",
+    "conditions": [],
+    "actions": [
+      { "id": "action-1", "type": "mute_notification", "isEnabled": true, "config": { "mute_mode": "only_repeats", "mute_window_minutes": "10" }, "fields": [] }
+    ],
+    "createdAt": 0,
+    "updatedAt": 0
+  }
+  ]
+}

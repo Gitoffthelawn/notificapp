@@ -147,6 +147,8 @@ internal fun ActionLineUi.outcomeLabel(): String = stringResource(
 internal fun reasonText(reason: String): String = when (reason) {
     ActionResultReason.SUPERSEDED_BY_DISMISS -> stringResource(R.string.rule_trace_reason_superseded_by_dismiss)
     ActionResultReason.SUPERSEDED_BY_SNOOZE -> stringResource(R.string.rule_trace_reason_superseded_by_snooze)
+    ActionResultReason.FIRST_ALERTED -> stringResource(R.string.rule_trace_reason_first_alerted)
+    ActionResultReason.REPEAT_MUTED -> stringResource(R.string.rule_trace_reason_repeat_muted)
     else -> reason
 }
 

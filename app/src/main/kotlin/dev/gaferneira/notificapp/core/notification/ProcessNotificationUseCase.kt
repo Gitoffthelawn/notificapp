@@ -201,13 +201,15 @@ class ProcessNotificationUseCase @Inject constructor(
             return outcomes
         }
 
-        fun recordMutes(run: ActionRun) {
-            plan.mutes.forEachIndexed { index, actions -> actions.forEach { runs[index][it.id] = run } }
+        fun recordMutes(outcome: ActionOutcome, reasonOf: (MuteScope) -> String?) {
+            plan.mutes.forEachIndexed { index, actions ->
+                actions.forEach { runs[index][it.id] = ActionRun(outcome, reasonOf(MuteScope(matches[index].rule.id, it.id))) }
+            }
         }
 
         suspend fun mute() {
             runMute(notification, matches, plan) { execute(it.ruleIndex, listOf(it.action))[it.action.id] }
-                ?.let { recordMutes(ActionRun(it)) }
+                ?.let { run -> recordMutes(run.outcome) { run.reasons[it] } }
         }
 
         plan.beforeMute.forEachIndexed { index, actions -> execute(index, actions) }
@@ -221,7 +223,7 @@ class ProcessNotificationUseCase @Inject constructor(
             actions.forEach { runs[index][it.id] = ActionRun(ActionOutcome.SUPPRESSED, supersededReason) }
         }
         if (removedByTerminal(notification, terminal.action.type, terminalOutcome)) {
-            recordMutes(ActionRun(ActionOutcome.SUPPRESSED, supersededReason))
+            recordMutes(ActionOutcome.SUPPRESSED) { supersededReason }
         } else {
             mute()
         }
@@ -230,16 +232,16 @@ class ProcessNotificationUseCase @Inject constructor(
 
     /**
      * Decides and runs the one mute of a notification, and keeps the "only repeats" windows: a notification
-     * that was heard opens one for every such mute that has none, a muted one opens none. Returns the outcome
-     * every mute records, or null when the plan has none. A notification that is nobody's repeat is left
-     * alone and records [ActionOutcome.SUCCESS].
+     * that was heard opens one for every such mute that has none, a muted one opens none. Returns what the
+     * mutes record, or null when the plan has none. A notification that is nobody's repeat is left alone and
+     * records [ActionOutcome.SUCCESS].
      */
     private suspend fun runMute(
         notification: Notification,
         matches: List<RuleMatch>,
         plan: ActionPlan,
         execute: suspend (ActionPlan.Pick) -> ActionOutcome?,
-    ): ActionOutcome? {
+    ): MuteRun? {
         val repeats = plan.repeatMutes.associateBy { MuteScope(matches[it.ruleIndex].rule.id, it.action.id) }
         if (plan.mute == null && repeats.isEmpty()) return null
         val conversation = notification.conversationKey()
@@ -247,16 +249,19 @@ class ProcessNotificationUseCase @Inject constructor(
         // An "every match" mute runs whatever the windows say, so they are only claimed if it fails.
         val opened = if (plan.mute == null) muteRepeatTracker.claim(conversation, lengths) else emptySet()
         val pick = plan.mute ?: repeats.entries.firstOrNull { it.key !in opened }?.value
-        return if (pick == null) {
-            ActionOutcome.SUCCESS
-        } else {
-            execute(pick).also { outcome ->
-                when {
-                    outcome == ActionOutcome.SUCCESS -> muteRepeatTracker.release(conversation, opened)
-                    plan.mute != null -> muteRepeatTracker.claim(conversation, lengths)
-                }
-            }
+        val outcome = if (pick == null) ActionOutcome.SUCCESS else execute(pick)
+        when {
+            pick == null -> Unit
+            outcome == ActionOutcome.SUCCESS -> muteRepeatTracker.release(conversation, opened)
+            plan.mute != null -> muteRepeatTracker.claim(conversation, lengths)
         }
+        val reasons = when {
+            pick == null -> repeats.keys.associateWith { ActionResultReason.FIRST_ALERTED }
+            // With an "every match" mute the windows were not asked, so nobody knows which ones were repeats.
+            outcome == ActionOutcome.SUCCESS && plan.mute == null -> (repeats.keys - opened).associateWith { ActionResultReason.REPEAT_MUTED }
+            else -> emptyMap()
+        }
+        return outcome?.let { MuteRun(it, reasons) }
     }
 
     private fun supersededReasonFor(terminal: ActionType): String = if (terminal == ActionType.DISMISS_NOTIFICATION) {
@@ -279,6 +284,9 @@ class ProcessNotificationUseCase @Inject constructor(
 
     /** What running (or not running) one action produced: its outcome and an optional stable reason code. */
     private data class ActionRun(val outcome: ActionOutcome, val reason: String? = null)
+
+    /** The outcome every mute of a notification records, and the reason code of those that have one. */
+    private data class MuteRun(val outcome: ActionOutcome, val reasons: Map<MuteScope, String>)
 
     /**
      * Whether any of these matches earns a raw-content scrub: the rule must not be dry-run, must

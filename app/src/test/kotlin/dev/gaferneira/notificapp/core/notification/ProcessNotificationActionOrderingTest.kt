@@ -383,6 +383,27 @@ class ProcessNotificationActionOrderingTest {
     }
 
     @Test
+    fun `only repeats records whether it alerted or was silenced`() = runTest(testDispatcher) {
+        val r = rule("a", repeats("m"))
+
+        val first = post("family", r).single().actionResults.single()
+        val second = post("family", r).single().actionResults.single()
+
+        first shouldBe ActionResult("m", ActionType.MUTE_NOTIFICATION, ActionOutcome.SUCCESS, ActionResultReason.FIRST_ALERTED)
+        second shouldBe ActionResult("m", ActionType.MUTE_NOTIFICATION, ActionOutcome.SUCCESS, ActionResultReason.REPEAT_MUTED)
+    }
+
+    @Test
+    fun `a first match silenced by another rule claims neither reason`() = runTest(testDispatcher) {
+        post("family", rule("b", repeats("old")))
+
+        val executions = post("family", rule("a", repeats("new")), rule("b", repeats("old")))
+
+        executions.first { it.ruleId == "a" }.actionResults.single().reason shouldBe null
+        executions.first { it.ruleId == "b" }.actionResults.single().reason shouldBe ActionResultReason.REPEAT_MUTED
+    }
+
+    @Test
     fun `a muted repeat does not extend the window`() = runTest(testDispatcher) {
         val r = rule("a", repeats("m", windowMinutes = 2))
 

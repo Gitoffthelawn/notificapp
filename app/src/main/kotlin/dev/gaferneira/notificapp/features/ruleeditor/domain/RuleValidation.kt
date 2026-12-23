@@ -17,6 +17,7 @@ enum class EditorIssue(
 ) {
     NAME_REQUIRED(EditorStep.REVIEW, R.string.rule_editor_attention_name),
     RULE_TOO_BROAD(EditorStep.WHEN, R.string.rule_editor_issue_too_broad, R.string.rule_editor_next_blocked_too_broad),
+    APPS_REQUIRED(EditorStep.WHEN, R.string.rule_editor_issue_apps_required),
     CONDITION_FIELD_MISSING(
         EditorStep.WHEN,
         R.string.rule_editor_issue_condition_field_missing,
@@ -39,10 +40,15 @@ data class ValidationResult(
 /** Pure validation of a draft rule; the single source of truth for gating, messages and warnings. */
 object RuleValidation {
 
-    fun evaluate(rule: RuleUiModel): ValidationResult {
+    /** @param requiresAppChoice the draft comes from a template that must not apply to every app. */
+    fun evaluate(rule: RuleUiModel, requiresAppChoice: Boolean = false): ValidationResult {
         val blocking = buildList {
             if (rule.name.isBlank()) add(EditorIssue.NAME_REQUIRED)
-            if (rule.isTooBroad()) add(EditorIssue.RULE_TOO_BROAD)
+            if (requiresAppChoice && !rule.hasIncludedApps()) {
+                add(EditorIssue.APPS_REQUIRED)
+            } else if (rule.isTooBroad()) {
+                add(EditorIssue.RULE_TOO_BROAD)
+            }
             if (rule.referencesMissingField()) add(EditorIssue.CONDITION_FIELD_MISSING)
             if (!rule.hasEnabledAction()) add(EditorIssue.ACTION_REQUIRED)
         }
@@ -61,7 +67,9 @@ object RuleValidation {
     }
 
     /** No conditions and an app scope of "all apps" or "all except ...": matches (almost) everything. */
-    private fun RuleUiModel.isTooBroad(): Boolean = triggers.isEmpty() && (targetApps.isEmpty() || !isIncludeMode)
+    private fun RuleUiModel.isTooBroad(): Boolean = triggers.isEmpty() && !hasIncludedApps()
+
+    private fun RuleUiModel.hasIncludedApps(): Boolean = targetApps.isNotEmpty() && isIncludeMode
 
     /**
      * Draft fields without any Extract-data action get an enabled one on save (see

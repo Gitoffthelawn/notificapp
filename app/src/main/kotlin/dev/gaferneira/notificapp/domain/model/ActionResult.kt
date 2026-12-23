@@ -30,4 +30,10 @@ object ActionResultReason {
 
     /** A snooze or a mute was dropped because a snooze already handled the notification. */
     const val SUPERSEDED_BY_SNOOZE = "superseded_by_snooze"
+
+    /** An "only repeats" mute left the notification alone, because it is the first of its conversation. */
+    const val FIRST_ALERTED = "first_alerted"
+
+    /** An "only repeats" mute silenced the notification, because its conversation had just alerted. */
+    const val REPEAT_MUTED = "repeat_muted"
 }

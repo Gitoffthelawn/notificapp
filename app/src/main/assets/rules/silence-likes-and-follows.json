@@ -1,0 +1,28 @@
+{
+  "format": "notificapp-rules",
+  "schemaVersion": 1,
+  "webhooks": [],
+  "rules": [
+  {
+    "id": "template-silence-likes-and-follows",
+    "name": "Silence likes and follows",
+    "description": "Silences likes, reactions, new followers and follow suggestions; they stay in your shade.",
+    "category": "Social",
+    "isActive": true,
+    "isDryRun": false,
+    "targetApps": null,
+    "isIncludeMode": true,
+    "conditionLogic": "ANY",
+    "conditions": [
+      {"type": "content_match", "id": "cond-1", "condition": "title_or_content", "operator": "regex_match", "values": ["\\b(liked|likes|reacted( \\S+)? to) your (post|photo|picture|video|reel|story|comment)\\b"]},
+      {"type": "content_match", "id": "cond-2", "condition": "title_or_content", "operator": "regex_match", "values": ["\\b(les? (gusta|gustó|ha gustado|han gustado)|reaccionó a) tu (publicación|foto|video|vídeo|reel|historia|comentario)"]},
+      {"type": "content_match", "id": "cond-3", "condition": "title_or_content", "operator": "contains", "values": ["started following you", "is now following you", "you have a new follower", "you have new followers", "people you may know", "suggested accounts", "empezó a seguirte", "comenzó a seguirte", "ha empezado a seguirte", "ha comenzado a seguirte", "tienes un nuevo seguidor", "tienes nuevos seguidores", "personas que quizá conozcas", "personas que quizás conozcas", "cuentas sugeridas"]}
+    ],
+    "actions": [
+      { "id": "action-1", "type": "mute_notification", "isEnabled": true, "config": {}, "fields": [] }
+    ],
+    "createdAt": 0,
+    "updatedAt": 0
+  }
+  ]
+}

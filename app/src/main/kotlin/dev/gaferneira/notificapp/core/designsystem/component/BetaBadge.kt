@@ -32,6 +32,8 @@ fun BetaBadge(modifier: Modifier = Modifier) {
             text = "BETA", // i18n-ignore: non-translatable badge token
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            softWrap = false,
             color = tokens.colorScheme.onSecondaryContainer,
         )
     }

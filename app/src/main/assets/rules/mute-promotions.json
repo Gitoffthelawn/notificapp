@@ -5,7 +5,7 @@
   "rules": [
   {
     "id": "template-mute-promotions",
-    "name": "Mute promotional notifications",
+    "name": "Dismiss promotions",
     "description": "Automatically dismisses notifications that look like sales or promotions, so your notification shade stays for things that matter.",
     "category": "News & promos",
     "isActive": true,

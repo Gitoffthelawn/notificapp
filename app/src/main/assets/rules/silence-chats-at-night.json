@@ -1,0 +1,26 @@
+{
+  "format": "notificapp-rules",
+  "schemaVersion": 1,
+  "webhooks": [],
+  "rules": [
+  {
+    "id": "template-silence-chats-at-night",
+    "name": "Silence chats at night",
+    "description": "Silences chat notifications from 22:00 to 07:00; they stay in your shade. Pick your chat apps.",
+    "category": "Messages",
+    "isActive": true,
+    "isDryRun": false,
+    "targetApps": null,
+    "isIncludeMode": true,
+    "conditionLogic": "ALL",
+    "conditions": [
+      { "type": "time_range", "id": "cond-1", "start": "22:00", "end": "07:00" }
+    ],
+    "actions": [
+      { "id": "action-1", "type": "mute_notification", "isEnabled": true, "config": {}, "fields": [] }
+    ],
+    "createdAt": 0,
+    "updatedAt": 0
+  }
+  ]
+}

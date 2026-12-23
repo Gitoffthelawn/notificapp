@@ -41,6 +41,8 @@ object RuleEditorContract {
         val currentStep: EditorStep = EditorStep.WHEN,
         /** Whether the draft was started from a starter template (drives the one-line hint card). */
         val isFromTemplate: Boolean = false,
+        /** The starter template needs apps chosen before it can be saved. */
+        val requiresAppChoice: Boolean = false,
         /**
          * Whether the editor was opened on an already saved rule. Decided from [InitArgs.ruleId], so
          * the title reads "Edit rule" even when that rule fails to load (and [RuleUiModel.id] is null).
@@ -114,7 +116,7 @@ object RuleEditorContract {
 
         /** Validation of the current draft; every gate and message below derives from it. */
         val validation: ValidationResult
-            get() = RuleValidation.evaluate(rule)
+            get() = RuleValidation.evaluate(rule, requiresAppChoice)
 
         /** Everything that currently prevents saving; empty when the draft is saveable. */
         val blockingIssues: List<EditorIssue>

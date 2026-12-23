@@ -105,6 +105,18 @@ internal class E2eUi(val device: UiDevice, val targetContext: Context) {
         throw AssertionError("Clicking did not produce $description after $MAX_CLICK_ATTEMPTS attempts")
     }
 
+    /**
+     * Presses Back until [current] gives way to [expected]. A keyboard that is still closing from the screen before
+     * takes the first Back. It only presses again while [current] shows, so it never goes back too far.
+     */
+    fun backUntil(current: BySelector, expected: BySelector, description: String) {
+        repeat(MAX_CLICK_ATTEMPTS) { attempt ->
+            if (attempt == 0 || hasUncached(current)) device.pressBack()
+            if (device.wait(Until.hasObject(expected), CLICK_RESULT_TIMEOUT_MS) || hasUncached(expected)) return
+        }
+        throw AssertionError("Back did not produce $description after $MAX_CLICK_ATTEMPTS attempts")
+    }
+
     /** Waits until the object found by [selector] keeps the same position across two reads (e.g. a sheet finished sliding in). */
     fun waitUntilStill(selector: BySelector, description: String) {
         fun bounds() = retryOnStale { require(selector, description).visibleBounds }

@@ -78,8 +78,7 @@ class DismissWithEvidenceE2ETest {
         ui.scrollTo(By.text(ui.str(R.string.rule_trace_seen_text, CONTROL_TITLE)), "the 'Saw' line of the failing condition")
 
         // Delete this check's control notification and rule through their detail menus.
-        e2e.device.pressBack()
-        ui.require(ui.text(R.string.notification_detail_title), "the control notification detail")
+        ui.backUntil(ui.text(R.string.rule_trace_title), ui.text(R.string.notification_detail_title), "the control notification detail")
         e2e.app.deleteOpenNotification()
         e2e.requireNotificationDeleted(controlMarker)
         e2e.app.launch()

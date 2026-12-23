@@ -47,6 +47,24 @@ Tapping a card SHALL open the rule editor pre-populated and unsaved; "Create rul
 - **THEN** the rule starts in dry run with the corresponding broadcast preset and no source apps chosen
 - **AND** the ntfy template has a fresh topic each time it opens
 
+### Requirement: Templates that need apps chosen
+"Alert once per chat", "Silence chats at night" and "Quiet work chat after hours" ship without source apps and SHALL NOT be saved until the user includes at least one app, even though the last two have a time condition. All apps and "all apps except" do not count. The editor shows the issue in the When section. The requirement applies to the draft opened from the template, not to later edits of the saved rule.
+
+#### Scenario: Saving a chat template without apps
+- **WHEN** the user opens Silence chats at night and saves without choosing an app
+- **THEN** nothing is saved and the editor asks to choose the apps
+
+### Requirement: Mute starter templates
+The Mute templates SHALL use the Mute notification action, start live (not dry run) and belong to the Quiet goal. Alert once per chat (Messages) mutes only repeats within 10 minutes. Silence chats at night (Messages, 22:00 to 07:00) and Quiet work chat after hours (Work, 18:00 to 09:00 and all weekend) mute every match, with both ends of the range included. Silence likes and follows (Social) mutes every notification whose title or content reports a like or reaction on the user's post, photo, video, reel, story or comment, a new follower or follow suggestions, in English or Spanish; private messages and ordinary wording such as "I like it" SHALL NOT match.
+
+#### Scenario: Night template across midnight
+- **WHEN** notifications of the chosen apps arrive at 23:59, 00:00 and 07:00
+- **THEN** all three are muted, and one at 07:01 is not
+
+#### Scenario: Private message is not a social reaction
+- **WHEN** a message reads "Would you like to come over?"
+- **THEN** Silence likes and follows does not match it
+
 ### Requirement: Per-use template values
 A template MAY contain the template-only marker `{{template.random_id}}` in an action's config. Opening the template SHALL replace every occurrence with one fresh value (`notificapp-` followed by 32 hex characters from a secure random source), so two rules created from the same template never share it. Any other `{{template.…}}` marker SHALL make the template fail to open. Delivery tokens (`{{title}}`, `{{field.<id>}}`…) are left for delivery.
 

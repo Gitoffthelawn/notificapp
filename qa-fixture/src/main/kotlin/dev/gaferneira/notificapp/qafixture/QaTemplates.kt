@@ -9,7 +9,8 @@ import kotlin.random.Random
  *
  * Some templates need context: `throttle-chatty-group` and `partner-priority-reminder` match their placeholder
  * condition values (`Group name`, `Name`) until the user edits them, and `partner-priority-reminder` only fires
- * on weekdays from 9:00 to 21:00.
+ * on weekdays from 9:00 to 21:00. `silence-chats-at-night` only fires from 22:00 to 07:00 and
+ * `quiet-work-chat-after-hours` from 18:00 to 09:00 and on weekends.
  *
  * A `{code}` placeholder in a sample's text is replaced with a fresh random 6-digit code on every post (see
  * [render]), so reposting is never dropped by Notificapp's duplicate detection (same app + title + text).
@@ -21,6 +22,7 @@ object QaTemplates {
     data class Sample(val key: String, val title: String, val text: String, val kind: Kind)
 
     val all: List<Sample> = listOf(
+        Sample("alert-once-per-chat", "Mia", "Are you there?", Kind.QUIET),
         Sample("appointment-tracker", "Clinic", "Your appointment with Dr. Lee is on Nov 21 at 3:30 PM", Kind.TRACK),
         Sample("bank-payment-tracker", "Payment received", "Your payment of \$54.20 to Coffee House was paid on Nov 18", Kind.TRACK),
         Sample("batch-news-every-2h", "Morning Brief", "Markets open higher after earnings", Kind.QUIET),
@@ -36,8 +38,11 @@ object QaTemplates {
         Sample("package-delivery-tracker", "Order 1Z999AA10123456784", "Your package was delivered to the front door", Kind.TRACK),
         Sample("partner-priority-reminder", "Name", "Can you call me when you're free?", Kind.ALERT),
         Sample("push-to-my-other-devices-with-ntfy", "Delivery update", "Your package has shipped", Kind.ACT),
+        Sample("quiet-work-chat-after-hours", "Release team", "Build is green", Kind.QUIET),
         Sample("send-to-home-assistant", "Garage", "The garage door is open", Kind.ACT),
         Sample("send-to-tasker-or-macrodroid", "Order update", "Your order is ready", Kind.ACT),
+        Sample("silence-chats-at-night", "Family", "Good night everyone", Kind.QUIET),
+        Sample("silence-likes-and-follows", "Social", "anna_92 started following you.", Kind.QUIET),
         Sample("snooze-digests", "Tech Weekly", "Your weekly newsletter is here", Kind.QUIET),
         Sample("throttle-chatty-group", "Group name", "Mia: who's bringing snacks?", Kind.QUIET),
         Sample("wake-for-urgent-alerts", "Monitoring", "URGENT: server cpu above 95%", Kind.ALERT),

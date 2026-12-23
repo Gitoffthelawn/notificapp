@@ -1,0 +1,27 @@
+{
+  "format": "notificapp-rules",
+  "schemaVersion": 1,
+  "webhooks": [],
+  "rules": [
+  {
+    "id": "template-quiet-work-chat-after-hours",
+    "name": "Quiet work chat after hours",
+    "description": "Silences work chat notifications from 18:00 to 09:00 and all weekend; they stay in your shade. Pick your work apps.",
+    "category": "Work",
+    "isActive": true,
+    "isDryRun": false,
+    "targetApps": null,
+    "isIncludeMode": true,
+    "conditionLogic": "ANY",
+    "conditions": [
+      { "type": "time_range", "id": "cond-1", "start": "18:00", "end": "09:00" },
+      { "type": "day_of_week", "id": "cond-2", "days": ["SATURDAY", "SUNDAY"] }
+    ],
+    "actions": [
+      { "id": "action-1", "type": "mute_notification", "isEnabled": true, "config": {}, "fields": [] }
+    ],
+    "createdAt": 0,
+    "updatedAt": 0
+  }
+  ]
+}

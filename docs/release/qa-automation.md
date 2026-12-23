@@ -115,6 +115,7 @@ These came from debugging real flaky runs; follow them in new checks.
 
 - **Tap what is clickable.** In the notification shade, a synthetic click on a notification's title text never fires its content intent; tap the enclosing `com.android.systemui:id/expandableNotificationRow` (see `AlarmStartStopE2ETest.openAlarmNotification`).
 - **Re-tap until the next screen shows.** A tap on a screen that is still settling (a tab switch, a details screen opening) can be swallowed. Use `E2eUi.clickUntil { find target } expected`, not `click` followed by `require`.
+- **Go back with `E2eUi.backUntil`.** A keyboard still closing from the previous screen (e.g. Inbox search) takes the Back press, and the current screen stays.
 - **Look the object up again when it went stale.** Retrying `click()` on a `UiObject2` that threw `StaleObjectException` fails every time; put the lookup *inside* `retryOnStale { }`.
 - **Type through `E2eUi.type`.** It looks the field up again when the screen redraws between finding it and typing.
 - **Wait for a sheet before scrolling it.** A swipe while it is still sliding in can land outside and close it; `require` something inside the sheet first.

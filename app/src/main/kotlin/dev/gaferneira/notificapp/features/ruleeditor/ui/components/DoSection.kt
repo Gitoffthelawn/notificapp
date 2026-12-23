@@ -5,11 +5,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -164,24 +163,25 @@ private fun ActionCardLabel(
         IconBadge(icon = meta.icon, iconTint = tokens.colorScheme.primary, iconSize = tokens.sizes.icon)
 
         Column(modifier = Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = stringResource(meta.labelRes),
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium,
-                    color = tokens.colors.textPrimary,
-                )
-                if (action.type.isBeta) {
-                    Spacer(modifier = Modifier.width(tokens.spacing.sm))
-                    BetaBadge()
+            Text(
+                text = stringResource(meta.labelRes),
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium,
+                color = tokens.colors.textPrimary,
+            )
+            // Below the name, not beside it: the controls leave too little width for both.
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(tokens.spacing.sm),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (action.type.isBeta) BetaBadge()
+                subtitle?.let {
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = tokens.colors.textSecondary,
+                    )
                 }
-            }
-            subtitle?.let {
-                Text(
-                    text = it,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = tokens.colors.textSecondary,
-                )
             }
         }
     }
@@ -275,6 +275,7 @@ private fun DoSectionWithSnoozePreview() {
     NotificappTheme {
         DoSection(
             actions = persistentListOf(
+                RuleAction(id = "mute", type = ActionType.MUTE_NOTIFICATION, config = mapOf("mute_mode" to "only_repeats")),
                 RuleAction(
                     id = "1",
                     type = ActionType.SAVE_DATA,
