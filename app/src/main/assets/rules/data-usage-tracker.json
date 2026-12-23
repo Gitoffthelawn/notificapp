@@ -7,7 +7,7 @@
     "id": "template-data-usage-tracker",
     "name": "Mobile data usage",
     "description": "Records how much mobile data you have used and your plan size from your carrier's usage alerts, in GB. Pick your carrier app in the next step.",
-    "category": "Usage",
+    "category": "Device",
     "isActive": true,
     "isDryRun": false,
     "targetApps": null,

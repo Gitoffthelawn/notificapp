@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -31,8 +32,13 @@ import androidx.compose.ui.text.font.FontWeight
 import dev.gaferneira.notificapp.R
 import dev.gaferneira.notificapp.core.designsystem.component.HairlineDivider
 import dev.gaferneira.notificapp.core.designsystem.component.QuickFilterChip
+import dev.gaferneira.notificapp.core.designsystem.component.QuickFilterChipTone
+import dev.gaferneira.notificapp.core.designsystem.component.SearchField
 import dev.gaferneira.notificapp.core.designsystem.theme.NotificappTheme
 import dev.gaferneira.notificapp.core.rulesharing.RuleTemplates
+import dev.gaferneira.notificapp.core.rulesharing.TemplateGoal
+import dev.gaferneira.notificapp.features.ruletemplates.contract.RuleTemplatesEvent
+import dev.gaferneira.notificapp.features.ruletemplates.contract.RuleTemplatesUiState
 
 /** Back arrow and the gallery title. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -55,21 +61,34 @@ internal fun RuleTemplatesTopBar(onBackClick: () -> Unit, modifier: Modifier = M
     )
 }
 
-/** Single-select category filter; "All" (null) first. Kept outside the list so it never scrolls away. */
+/** Search field and the two filter rows. Kept outside the list so they never scroll away. */
 @Composable
-internal fun CategoryFilterRow(
-    categories: List<String>,
-    selected: String?,
-    onSelected: (String?) -> Unit,
-    modifier: Modifier = Modifier,
-) {
+internal fun TemplateFilters(uiState: RuleTemplatesUiState, onEvent: (RuleTemplatesEvent) -> Unit, modifier: Modifier = Modifier) {
     val spacing = NotificappTheme.tokens.spacing
-    LazyRow(
-        modifier = modifier,
-        contentPadding = PaddingValues(horizontal = spacing.gutter, vertical = spacing.xs),
-        horizontalArrangement = Arrangement.spacedBy(spacing.sm),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    Column(modifier = modifier) {
+        SearchField(
+            query = uiState.query,
+            onQueryChange = { onEvent(RuleTemplatesEvent.OnQueryChanged(it)) },
+            placeholder = stringResource(R.string.templates_search_hint),
+            clearContentDescription = stringResource(R.string.templates_search_clear),
+            modifier = Modifier.padding(horizontal = spacing.gutter, vertical = spacing.xs),
+        )
+        GoalFilterRow(
+            selected = uiState.selectedGoal,
+            onSelected = { onEvent(RuleTemplatesEvent.OnGoalSelected(it)) },
+        )
+        TopicFilterRow(
+            topics = uiState.topics,
+            selected = uiState.selectedTopic,
+            onSelected = { onEvent(RuleTemplatesEvent.OnTopicSelected(it)) },
+        )
+    }
+}
+
+/** Single-select goal filter; "All" (null) first. */
+@Composable
+private fun GoalFilterRow(selected: TemplateGoal?, onSelected: (TemplateGoal?) -> Unit, modifier: Modifier = Modifier) {
+    FilterRow(modifier = modifier) {
         item(key = "all") {
             QuickFilterChip(
                 label = stringResource(R.string.templates_filter_all),
@@ -78,15 +97,42 @@ internal fun CategoryFilterRow(
                 role = Role.RadioButton,
             )
         }
-        items(items = categories, key = { it }) { category ->
+        items(items = TemplateGoal.entries, key = { it.name }) { goal ->
             QuickFilterChip(
-                label = RuleTemplates.categoryLabelRes(category)?.let { stringResource(it) } ?: category,
-                selected = selected == category,
-                onClick = { onSelected(category) },
+                label = stringResource(goal.labelRes),
+                selected = selected == goal,
+                onClick = { onSelected(goal) },
                 role = Role.RadioButton,
             )
         }
     }
+}
+
+/** Optional topic filter: at most one selected, and tapping it again clears it. */
+@Composable
+private fun TopicFilterRow(topics: List<String>, selected: String?, onSelected: (String) -> Unit, modifier: Modifier = Modifier) {
+    FilterRow(modifier = modifier) {
+        items(items = topics, key = { it }) { topic ->
+            QuickFilterChip(
+                label = RuleTemplates.categoryLabelRes(topic)?.let { stringResource(it) } ?: topic,
+                selected = selected == topic,
+                onClick = { onSelected(topic) },
+                tone = QuickFilterChipTone.Accent,
+            )
+        }
+    }
+}
+
+@Composable
+private fun FilterRow(modifier: Modifier = Modifier, content: LazyListScope.() -> Unit) {
+    val spacing = NotificappTheme.tokens.spacing
+    LazyRow(
+        modifier = modifier,
+        contentPadding = PaddingValues(horizontal = spacing.gutter),
+        horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+        content = content,
+    )
 }
 
 /** Always-visible escape hatch for people who know what they want, visually secondary to the templates. */

@@ -6,7 +6,7 @@
       "id": "template-send-to-tasker-or-macrodroid",
       "name": "Send to Tasker or MacroDroid",
       "description": "Set up an Intent Received trigger in Tasker or MacroDroid to use matching notifications in an automation.",
-      "category": "Alerts",
+      "category": "Automation",
       "isActive": true,
       "isDryRun": true,
       "targetApps": null,

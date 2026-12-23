@@ -6,7 +6,7 @@
       "id": "template-send-to-home-assistant",
       "name": "Send to Home Assistant",
       "description": "Add the action to the Last update trigger sensor in the Companion app to use matching notifications in Home Assistant.",
-      "category": "Alerts",
+      "category": "Automation",
       "isActive": true,
       "isDryRun": true,
       "targetApps": null,

@@ -7,7 +7,7 @@
     "id": "template-mute-promotions",
     "name": "Mute promotional notifications",
     "description": "Automatically dismisses notifications that look like sales or promotions, so your notification shade stays for things that matter.",
-    "category": "Noise control",
+    "category": "News & promos",
     "isActive": true,
     "isDryRun": false,
     "targetApps": null,

@@ -7,7 +7,7 @@
     "id": "template-device-alert-sound-vibration",
     "name": "Device alert with sound and vibration",
     "description": "Plays the alarm sound and vibrates when a notification says your device is fully charged. Pick the app that sends it in the next step, or edit the text to match another alert.",
-    "category": "Alerts",
+    "category": "Device",
     "isActive": true,
     "isDryRun": false,
     "targetApps": null,

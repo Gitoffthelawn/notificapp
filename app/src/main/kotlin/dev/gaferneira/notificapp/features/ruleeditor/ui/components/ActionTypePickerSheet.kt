@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -82,6 +83,8 @@ fun ActionTypePickerSheet(
             collapsedGroups = state.collapsedGroups,
             onTypeSelected = onTypeSelected,
             onToggleGroup = { viewModel.onEvent(UiEvent.ToggleGroup(it)) },
+            // Always full height, so the sheet does not resize while a group expands or collapses.
+            modifier = Modifier.fillMaxHeight(),
         )
     }
 }

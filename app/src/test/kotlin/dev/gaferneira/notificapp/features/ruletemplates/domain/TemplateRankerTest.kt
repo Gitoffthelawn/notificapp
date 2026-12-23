@@ -2,6 +2,7 @@ package dev.gaferneira.notificapp.features.ruletemplates.domain
 
 import dev.gaferneira.notificapp.core.extraction.RuleEngine
 import dev.gaferneira.notificapp.core.rulesharing.RuleTemplateInfo
+import dev.gaferneira.notificapp.core.rulesharing.TemplateGoal
 import dev.gaferneira.notificapp.domain.model.MatchingCondition
 import dev.gaferneira.notificapp.domain.model.MatchingOperator
 import dev.gaferneira.notificapp.domain.model.Rule
@@ -32,6 +33,8 @@ class TemplateRankerTest {
         nameRes = 0,
         descriptionRes = 0,
         categoryRes = 0,
+        goal = TemplateGoal.QUIET,
+        keywordsRes = 0,
     )
 
     private fun containing(word: String) = createTestRule(
@@ -123,6 +126,20 @@ class TemplateRankerTest {
     }
 
     @Test
+    fun `a template that only checks the schedule gets no evidence`() {
+        // Given: a day-only template, which would match anything captured on that day
+        val thursday = createTestRule(conditions = listOf(RuleCondition.DayOfWeekCondition(id = "d", days = setOf(DayOfWeek.THURSDAY))))
+        val candidates = listOf(candidate("schedule", thursday), candidate("bank", containing("bank")))
+
+        // When
+        val ranked = ranker.rank(candidates, listOf(notification("bank 1")), emptyList(), now, ZoneOffset.UTC)
+
+        // Then
+        ranked.ids() shouldContainExactly listOf("bank", "schedule")
+        ranked.last().matchCount shouldBe null
+    }
+
+    @Test
     fun `a template whose rule could not be decoded has no evidence`() {
         val ranked = ranker.rank(listOf(candidate("broken", null)), listOf(notification("x")), emptyList(), now)
 
@@ -151,9 +168,9 @@ class TemplateRankerTest {
 
     @Test
     fun `day-of-week conditions are evaluated at the notification's captured time`() {
-        // Given: a Friday-only template and one notification captured on Thursday, one on Friday
-        val friday = createTestRule(conditions = listOf(RuleCondition.DayOfWeekCondition(id = "d", days = setOf(DayOfWeek.FRIDAY))))
-        val history = listOf(notification("t", thursdayNoon - 1000, "thu"), notification("f", fridayNoon - 1000, "fri"))
+        // Given: a Friday-only text template and one notification captured on Thursday, one on Friday
+        val friday = createTestRule(conditions = containing("sale").conditions + RuleCondition.DayOfWeekCondition(id = "d", days = setOf(DayOfWeek.FRIDAY)))
+        val history = listOf(notification("sale", thursdayNoon - 1000, "thu"), notification("sale", fridayNoon - 1000, "fri"))
 
         // When: ranked as of the day after both were captured (wall-clock now is irrelevant)
         val ranked = ranker.rank(listOf(candidate("friday", friday)), history, emptyList(), fridayNoon, ZoneOffset.UTC)

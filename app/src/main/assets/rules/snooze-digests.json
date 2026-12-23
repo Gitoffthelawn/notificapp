@@ -7,7 +7,7 @@
     "id": "template-snooze-digests",
     "name": "Snooze newsletters and digests",
     "description": "Holds back newsletter and digest notifications for 4 hours so they arrive in a batch instead of interrupting you one at a time.",
-    "category": "Noise control",
+    "category": "News & promos",
     "isActive": true,
     "isDryRun": false,
     "targetApps": null,

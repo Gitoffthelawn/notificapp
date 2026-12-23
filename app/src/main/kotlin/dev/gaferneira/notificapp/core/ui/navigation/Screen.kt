@@ -105,7 +105,7 @@ sealed class Screen : NavKey {
     ) : Screen()
 
     /**
-     * Starter rule template gallery with category filters; the create-rule entry point.
+     * Starter rule template gallery with search and goal/topic filters; the create-rule entry point.
      */
     @Serializable
     data object RuleTemplates : Screen()

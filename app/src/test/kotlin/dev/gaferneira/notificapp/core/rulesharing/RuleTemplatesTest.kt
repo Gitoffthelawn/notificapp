@@ -121,8 +121,42 @@ class RuleTemplatesTest {
             RuleTemplates.categoryLabelRes(template.category) shouldBe template.categoryRes
         }
         RuleTemplates.all.map { it.nameRes }.distinct().size shouldBe RuleTemplates.all.size
-        RuleTemplates.find("mute-promotions.json")?.category shouldBe "Noise control"
+        RuleTemplates.find("mute-promotions.json")?.category shouldBe "News & promos"
         RuleTemplates.find("missing.json") shouldBe null
+    }
+
+    @Test
+    fun `every template asset carries the same topic as its catalog entry`() {
+        RuleTemplates.all.forEach { template ->
+            val rule = RuleJsonCodec.decode(readTemplateAsset(template.assetFileName)).getOrThrow().single().rule
+            rule.category shouldBe template.category
+        }
+    }
+
+    @Test
+    fun `templates are grouped by the expected goals`() {
+        val byGoal = RuleTemplates.all.groupBy({ it.goal }, { it.assetFileName.removeSuffix(".json") })
+
+        byGoal.mapValues { it.value.toSet() } shouldBe mapOf(
+            TemplateGoal.QUIET to setOf("mute-promotions", "snooze-digests", "batch-news-every-2h", "hold-until-5pm", "throttle-chatty-group"),
+            TemplateGoal.ATTENTION to setOf(
+                "wake-for-urgent-alerts",
+                "device-alert-sound-vibration",
+                "partner-priority-reminder",
+                "flash-verification-codes",
+                "large-purchase-alert",
+                "bill-due-today",
+            ),
+            TemplateGoal.TRACK to setOf("bank-payment-tracker", "package-delivery-tracker", "appointment-tracker", "data-usage-tracker"),
+            TemplateGoal.SHARE to setOf(
+                "forward-to-another-device",
+                "send-to-tasker-or-macrodroid",
+                "push-to-my-other-devices-with-ntfy",
+                "send-to-home-assistant",
+                "delivery-updates",
+                "copy-otp-and-dismiss",
+            ),
+        )
     }
 
     /** Runs [assetFileName] as the editor loads it (fresh ids) on a notification; extracted values keyed by field name, or null when it does not match. */
@@ -192,7 +226,7 @@ class RuleTemplatesTest {
         val file = RuleJsonCodec.decode(readTemplateAsset(template.assetFileName)).getOrThrow()
         val rule = TemplatePlaceholders { bytes -> bytes.fill(0xab.toByte()) }.resolve(file.single().rule).getOrThrow()
 
-        template.category shouldBe "Alerts"
+        template.category shouldBe "Automation"
         val action = rule.actions.single()
         action.type shouldBe ActionType.SEND_WEBHOOK
         action.isEnabled shouldBe true

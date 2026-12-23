@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -12,11 +13,13 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.gaferneira.notificapp.R
 import dev.gaferneira.notificapp.core.designsystem.theme.NotificappTheme
 import dev.gaferneira.notificapp.core.rulesharing.RuleTemplateInfo
 import dev.gaferneira.notificapp.core.rulesharing.RuleTemplates
+import dev.gaferneira.notificapp.core.rulesharing.TemplateGoal
 import dev.gaferneira.notificapp.features.ruletemplates.contract.RuleTemplateItem
 import dev.gaferneira.notificapp.features.ruletemplates.contract.RuleTemplatesEvent
 import dev.gaferneira.notificapp.features.ruletemplates.contract.RuleTemplatesUiState
@@ -46,10 +49,14 @@ class RuleTemplatesScreenContentTest {
 
     private fun state(
         templates: List<RuleTemplateItem> = RuleTemplates.all.map { RuleTemplateItem(it) },
-        selectedCategory: String? = null,
+        query: String = "",
+        selectedGoal: TemplateGoal? = null,
+        selectedTopic: String? = null,
     ) = RuleTemplatesUiState(
-        categories = RuleTemplates.all.map { it.category }.distinct().toImmutableList(),
-        selectedCategory = selectedCategory,
+        query = query,
+        selectedGoal = selectedGoal,
+        topics = RuleTemplates.all.map { it.category }.distinct().toImmutableList(),
+        selectedTopic = selectedTopic,
         templates = templates.toImmutableList(),
     )
 
@@ -77,33 +84,54 @@ class RuleTemplatesScreenContentTest {
     }
 
     @Test
-    fun categoryChips_showAllFirstAndEachCategory_withAllSelectedByDefault() {
+    fun goalAndTopicChips_showAllSelectedByDefault_andNoTopicSelected() {
         setContent(state())
 
         chip(str(R.string.templates_filter_all)).assertIsSelected()
+        chip(str(TemplateGoal.QUIET.labelRes)).assertIsNotSelected()
         chip(str(finance.categoryRes)).assertIsNotSelected()
-        chip(str(noise.categoryRes)).assertIsNotSelected()
     }
 
     @Test
-    fun selectedCategoryChip_isMarkedSelected() {
-        setContent(state(selectedCategory = "Finance"))
+    fun selectedChips_areMarkedSelected() {
+        setContent(state(selectedGoal = TemplateGoal.TRACK, selectedTopic = "Finance"))
 
+        chip(str(TemplateGoal.TRACK.labelRes)).assertIsSelected()
         chip(str(finance.categoryRes)).assertIsSelected()
         chip(str(R.string.templates_filter_all)).assertIsNotSelected()
     }
 
     @Test
-    fun categoryChips_sendTheMatchingSelection() {
-        setContent(state(selectedCategory = "Finance"))
+    fun chips_sendTheMatchingSelection() {
+        setContent(state())
 
         chip(str(R.string.templates_filter_all)).performClick()
-        chip(str(noise.categoryRes)).performClick()
+        chip(str(TemplateGoal.QUIET.labelRes)).performClick()
+        chip(str(finance.categoryRes)).performClick()
 
         events shouldContainExactly listOf(
-            RuleTemplatesEvent.OnCategorySelected(null),
-            RuleTemplatesEvent.OnCategorySelected("Reminders"),
+            RuleTemplatesEvent.OnGoalSelected(null),
+            RuleTemplatesEvent.OnGoalSelected(TemplateGoal.QUIET),
+            RuleTemplatesEvent.OnTopicSelected("Finance"),
         )
+    }
+
+    @Test
+    fun searchField_sendsTheQuery() {
+        setContent(state())
+
+        composeRule.onNode(hasSetTextAction()).performTextInput("bank")
+
+        events shouldContainExactly listOf(RuleTemplatesEvent.OnQueryChanged("bank"))
+    }
+
+    @Test
+    fun noResults_offersToClearFilters() {
+        setContent(state(templates = emptyList(), query = "zzz"))
+
+        composeRule.onNodeWithText(str(R.string.filter_empty_clear)).performClick()
+
+        events shouldContainExactly listOf(RuleTemplatesEvent.OnClearFilters)
     }
 
     @Test

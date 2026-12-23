@@ -7,7 +7,7 @@
     "id": "template-batch-news-every-2h",
     "name": "Batch news every 2 hours",
     "description": "Holds back news notifications and delivers them together every 2 hours between 8:00 and 22:00. Pick your news apps in the next step.",
-    "category": "Noise control",
+    "category": "News & promos",
     "isActive": true,
     "isDryRun": false,
     "targetApps": null,

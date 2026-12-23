@@ -6,7 +6,7 @@
       "id": "template-push-to-my-other-devices-with-ntfy",
       "name": "Push to my other devices with ntfy",
       "description": "Install ntfy on both devices and subscribe to the topic shown in the action to receive matching notifications.",
-      "category": "Alerts",
+      "category": "Automation",
       "isActive": true,
       "isDryRun": true,
       "targetApps": null,

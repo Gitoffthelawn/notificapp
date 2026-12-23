@@ -4,6 +4,7 @@ import dev.gaferneira.notificapp.core.extraction.RuleEngine
 import dev.gaferneira.notificapp.core.rulesharing.RuleTemplateInfo
 import dev.gaferneira.notificapp.domain.model.Notification
 import dev.gaferneira.notificapp.domain.model.Rule
+import dev.gaferneira.notificapp.domain.model.RuleCondition
 import dev.gaferneira.notificapp.features.ruletemplates.contract.RuleTemplateItem
 import java.time.Instant
 import java.time.ZoneId
@@ -29,7 +30,8 @@ data class TemplateCandidate(
  * of the not-yet-added in curated order, then already-added templates in curated order. Ties keep
  * curated order, so with no history the result is exactly the curated order.
  *
- * A template without conditions matches everything, so it never gets evidence (`matchCount = null`).
+ * A template that never looks at the notification (no conditions, or only day/time ones) matches
+ * everything, so it never gets evidence (`matchCount = null`).
  */
 class TemplateRanker @Inject constructor(private val ruleEngine: RuleEngine) {
 
@@ -67,11 +69,21 @@ class TemplateRanker @Inject constructor(private val ruleEngine: RuleEngine) {
     }
 
     private fun matchCount(rule: Rule?, notifications: List<Notification>, zone: ZoneId): Int? {
-        if (rule == null || rule.conditions.isEmpty()) return null
+        if (rule == null || rule.conditions.none { it.looksAtNotification() }) return null
         return notifications.count { notification ->
             val capturedAt = Instant.ofEpochMilli(notification.timestamp).atZone(zone).toLocalDateTime()
             ruleEngine.evaluate(notification, listOf(rule), capturedAt, zone).isNotEmpty()
         }
+    }
+
+    /** False for schedule-only conditions, which match any notification captured at the right moment. */
+    private fun RuleCondition.looksAtNotification(): Boolean = when (this) {
+        is RuleCondition.DayOfWeekCondition, is RuleCondition.TimeRangeCondition -> false
+        is RuleCondition.Group -> children.any { it.looksAtNotification() }
+        is RuleCondition.ContentMatchCondition,
+        is RuleCondition.DetectedValueCondition,
+        is RuleCondition.ExtractedValueCondition,
+        -> true
     }
 
     /**

@@ -2,16 +2,20 @@ package dev.gaferneira.notificapp.features.ruletemplates.contract
 
 import androidx.compose.runtime.Immutable
 import dev.gaferneira.notificapp.core.rulesharing.RuleTemplateInfo
+import dev.gaferneira.notificapp.core.rulesharing.TemplateGoal
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
 @Immutable
 data class RuleTemplatesUiState(
-    /** Distinct template categories, in catalog order. */
-    val categories: ImmutableList<String> = persistentListOf(),
-    /** The active filter, or null for "All". */
-    val selectedCategory: String? = null,
-    /** Templates matching [selectedCategory], most relevant first once ranking has loaded. */
+    val query: String = "",
+    /** The active goal filter, or null for "All". */
+    val selectedGoal: TemplateGoal? = null,
+    /** Distinct topics of the templates in [selectedGoal], in catalog order. */
+    val topics: ImmutableList<String> = persistentListOf(),
+    /** The active topic filter, or null when none is selected. */
+    val selectedTopic: String? = null,
+    /** Templates matching the query and both filters, most relevant first once ranking has loaded. */
     val templates: ImmutableList<RuleTemplateItem> = persistentListOf(),
 )
 
@@ -29,7 +33,12 @@ data class RuleTemplateItem(
 )
 
 sealed interface RuleTemplatesEvent {
-    data class OnCategorySelected(val category: String?) : RuleTemplatesEvent
+    data class OnQueryChanged(val query: String) : RuleTemplatesEvent
+    data class OnGoalSelected(val goal: TemplateGoal?) : RuleTemplatesEvent
+
+    /** Selects [topic], or clears it when it is already selected. */
+    data class OnTopicSelected(val topic: String) : RuleTemplatesEvent
+    data object OnClearFilters : RuleTemplatesEvent
     data class OnTemplateClick(val template: RuleTemplateInfo) : RuleTemplatesEvent
     data object OnStartFromScratch : RuleTemplatesEvent
 }

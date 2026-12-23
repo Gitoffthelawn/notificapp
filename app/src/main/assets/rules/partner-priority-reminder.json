@@ -7,7 +7,7 @@
     "id": "template-partner-priority-reminder",
     "name": "Priority messages from someone",
     "description": "Rings an alarm with sound and vibration for messages from a person you choose, on weekdays between 9:00 and 21:00. Replace the sample name in the text condition and pick your messaging app.",
-    "category": "Alerts",
+    "category": "Messages",
     "isActive": true,
     "isDryRun": false,
     "targetApps": null,

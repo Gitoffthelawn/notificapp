@@ -7,7 +7,7 @@
     "id": "template-hold-until-5pm",
     "name": "Hold until 5 PM",
     "description": "Holds back notifications that can wait and delivers them together at 5 PM. After 5 PM they arrive as usual. Pick your non-urgent apps in the next step.",
-    "category": "Noise control",
+    "category": "Work",
     "isActive": true,
     "isDryRun": false,
     "targetApps": null,

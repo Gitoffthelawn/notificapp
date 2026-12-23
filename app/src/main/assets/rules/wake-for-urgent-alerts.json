@@ -7,7 +7,7 @@
     "id": "template-wake-for-urgent-alerts",
     "name": "Wake me for urgent alerts",
     "description": "Rings a full alarm when a notification is marked urgent or an emergency, even if the phone is on silent, but not when it says it is not urgent. Pick which apps should be able to wake you in the next step.",
-    "category": "Alerts",
+    "category": "Work",
     "isActive": true,
     "isDryRun": false,
     "targetApps": null,
