@@ -25,4 +25,20 @@ class NotificationBackupJsonTest {
 
         BackupArchive.json.decodeFromString<NotificationEntity>(encoded).utcOffsetMinutes shouldBe -210
     }
+
+    @Test
+    fun `a backup row without a category restores as unknown`() {
+        BackupArchive.json.decodeFromString<NotificationEntity>(jsonWithoutOffset).category shouldBe null
+    }
+
+    @Test
+    fun `category survives a backup round trip, none declared included`() {
+        listOf("msg", "", null).forEach { category ->
+            val entity = BackupArchive.json.decodeFromString<NotificationEntity>(jsonWithoutOffset).copy(category = category)
+
+            val encoded = BackupArchive.json.encodeToString(NotificationEntity.serializer(), entity)
+
+            BackupArchive.json.decodeFromString<NotificationEntity>(encoded).category shouldBe category
+        }
+    }
 }

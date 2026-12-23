@@ -6,6 +6,7 @@ import dev.gaferneira.notificapp.core.data.local.entity.RuleActionEntity
 import dev.gaferneira.notificapp.core.data.local.entity.RuleConditionEntity
 import dev.gaferneira.notificapp.core.data.local.entity.RuleFieldEntity
 import dev.gaferneira.notificapp.domain.model.ActionType
+import dev.gaferneira.notificapp.domain.model.NotificationKind
 import dev.gaferneira.notificapp.domain.model.RuleCondition
 import dev.gaferneira.notificapp.domain.model.RuleField
 import io.kotest.matchers.shouldBe
@@ -34,6 +35,24 @@ class TolerantDecodingTest {
     @Test
     fun `unknown enum name inside a known condition type decodes to the placeholder`() {
         val payload = """{"type":"content_match","id":"c1","condition":"GONE","operator":"CONTAINS","value":"x"}"""
+
+        RuleConditionMapper.toDomain(RuleConditionEntity(id = "c1", ruleId = "r", payload = payload)) shouldBe
+            RuleCondition.DayOfWeekCondition(id = "c1", days = emptySet())
+    }
+
+    @Test
+    fun `a kind condition is stored with stable names and read back`() {
+        val condition = RuleCondition.NotificationKindCondition(id = "c1", kinds = setOf(NotificationKind.MESSAGE, NotificationKind.MISSED_CALL))
+
+        val entity = RuleConditionMapper.toEntity(condition, ruleId = "r")
+
+        entity.payload shouldBe """{"type":"notification_kind","id":"c1","kinds":["message","missed_call"]}"""
+        RuleConditionMapper.toDomain(entity) shouldBe condition
+    }
+
+    @Test
+    fun `an unknown kind makes the stored condition the never-matching placeholder`() {
+        val payload = """{"type":"notification_kind","id":"c1","kinds":["message","hologram"]}"""
 
         RuleConditionMapper.toDomain(RuleConditionEntity(id = "c1", ruleId = "r", payload = payload)) shouldBe
             RuleCondition.DayOfWeekCondition(id = "c1", days = emptySet())

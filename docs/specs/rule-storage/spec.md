@@ -7,7 +7,7 @@ Defines how a rule's `RuleCondition` list is persisted and how the persisted sha
 ## Requirements
 
 ### Requirement: Condition persistence uses a JSON polymorphic column
-The system SHALL persist a rule's `RuleCondition` list as a single JSON-serialized, polymorphically-discriminated column (kotlinx.serialization, `@SerialName` per subtype) rather than one row per condition in typed columns. Mappers SHALL round-trip every condition subtype (`ContentMatchCondition`, `DayOfWeekCondition`, `TimeRangeCondition`) without data loss.
+The system SHALL persist a rule's `RuleCondition` list as a single JSON-serialized, polymorphically-discriminated column (kotlinx.serialization, `@SerialName` per subtype) rather than one row per condition in typed columns. Mappers SHALL round-trip every condition subtype (`ContentMatchCondition`, `NotificationKindCondition`, `DayOfWeekCondition`, `TimeRangeCondition`) without data loss. A `notification_kind` condition stores its `kinds` by wire name, as in a rule file; an unknown kind makes it the never-matching placeholder on read.
 
 #### Scenario: Content condition round-trips through storage
 - **WHEN** a rule with a `ContentMatchCondition` is saved and then loaded

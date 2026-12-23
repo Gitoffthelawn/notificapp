@@ -155,6 +155,7 @@ internal object RuleTraceUiMapper {
         is Observed.TitleOrContent -> SeenValue.TitleOrContent(title, content)
         is Observed.DayOfWeek -> SeenValue.Day(actual)
         is Observed.Time -> SeenValue.Time(actual)
+        is Observed.Kind -> SeenValue.Kind(actual)
         is Observed.Extracted -> SeenValue.Extracted(fieldNames[fieldId], value?.text)
         is Observed.Detected -> SeenValue.Detected(inspection.reading?.text)
         is Observed.InvalidPattern -> SeenValue.InvalidPattern(pattern)

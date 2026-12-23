@@ -40,6 +40,7 @@ fun StatusBarNotification.toRawData(): RawNotificationData {
         isGroupSummary = notification.flags and Notification.FLAG_GROUP_SUMMARY != 0,
         actionButtons = notification.tappableButtons().map { it.second },
         conversationId = notification.shortcutId?.takeIf { it.isNotBlank() }?.let(::ConversationId),
+        category = notification.category,
     )
 }
 

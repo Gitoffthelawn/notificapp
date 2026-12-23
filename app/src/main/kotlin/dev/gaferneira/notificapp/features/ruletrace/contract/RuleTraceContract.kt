@@ -6,6 +6,7 @@ import dev.gaferneira.notificapp.domain.model.ActionType
 import dev.gaferneira.notificapp.domain.model.ConditionCombinator
 import dev.gaferneira.notificapp.domain.model.LockedBehavior
 import dev.gaferneira.notificapp.domain.model.MatchingCondition
+import dev.gaferneira.notificapp.domain.model.NotificationKind
 import dev.gaferneira.notificapp.domain.model.QuickActionButton
 import dev.gaferneira.notificapp.domain.model.RuleCondition
 import dev.gaferneira.notificapp.domain.model.RuleSummary
@@ -202,6 +203,9 @@ object RuleTraceContract {
         data class Day(val day: DayOfWeek) : SeenValue
 
         data class Time(val time: LocalTime) : SeenValue
+
+        /** The kind the app declared; null when it was not saved for this notification. */
+        data class Kind(val kind: NotificationKind?) : SeenValue
 
         /** [text] is null when the field produced no value. */
         data class Extracted(val fieldName: String?, val text: String?) : SeenValue

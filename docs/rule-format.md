@@ -105,6 +105,14 @@ Compares a value this same rule extracts (its `save_data` fields). `comparator` 
 
 Matches on a number or amount detected directly in the notification, without a `save_data` action and without storing anything. `detector` is `amount` (Smart amount detection) or `number` (Smart number detection); the value read is exactly what an equivalent smart field would extract. `source` is `title`, `text_content` or `title_or_content` (default; title and content are evaluated separately and never concatenated, `negate` applies to the combined result). `occurrence` (optional) is `null` for Auto, `N >= 1` for the Nth candidate in text order or `-1` for the last. `comparator` is one of `greater_than`, `greater_or_equal`, `less_than`, `less_or_equal`, `equals` (`value` is a plain number with `.` as decimal point) or `is_present` (`value` empty: "has an amount/number"). `unit` (optional) restricts matching to values with that canonical unit (an ISO currency code for `amount`, e.g. `GB`, `%`, `°C` for `number`); a value with a different, missing or ambiguous (`$`, `kr`) unit counts as nothing detected. Nothing detected makes the condition false, `negate` included. Import rejects (typed `InvalidDetectedValueCondition`) an unknown detector, source or comparator, an `occurrence` of 0 or below -1, or a numeric `value` that does not parse, at any group depth.
 
+### `notification_kind` — what the app says the notification is
+
+```json
+{ "type": "notification_kind", "id": "...", "kinds": ["message", "call"] }
+```
+
+`kinds` holds any of `message`, `call`, `missed_call`, `email`, `reminder`, `event`, `alarm`, `promotion`, `social` and `not_specified` (the app declared no category, or one not listed here). The condition holds when the kind of the notification, taken from the category the source app declares, is one of them; an empty array never matches. An unknown value rejects the import. Notifications captured before the app stored the category have no kind and never match, also when a rule is tested against history. Additive to the format, so `schemaVersion` is unchanged; app versions without this condition reject such a file.
+
 ### `day_of_week` and `time_range` — schedule conditions
 
 `day_of_week` carries `days`, English upper-case `java.time.DayOfWeek` names (`MONDAY` ... `SUNDAY`); `time_range` carries `start` and `end` as ISO `HH:mm` (or `HH:mm:ss`) local times (the range may cross midnight). A day name or time that does not parse rejects the import with a typed `InvalidSchedule` error.

@@ -83,6 +83,7 @@ class TemplateRanker @Inject constructor(private val ruleEngine: RuleEngine) {
         is RuleCondition.ContentMatchCondition,
         is RuleCondition.DetectedValueCondition,
         is RuleCondition.ExtractedValueCondition,
+        is RuleCondition.NotificationKindCondition,
         -> true
     }
 

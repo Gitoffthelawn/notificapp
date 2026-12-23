@@ -36,7 +36,7 @@ The top card SHALL state one sentence derived from the first failing step, with 
 - **THEN** the verdict reads "Stopped at Conditions" naming the condition and the failing step is open by default
 
 ### Requirement: Conditions show what was seen
-The Conditions step SHALL show the condition tree (ALL/ANY groups indented by depth). Each condition SHALL show what the notification actually had ("Saw: ..."). Conditions skipped by a short-circuit SHALL be "Not checked", not failed. Conditions that read the notification's text SHALL be "Can't tell: text removed" (Info) when a rule removed that text.
+The Conditions step SHALL show the condition tree (ALL/ANY groups indented by depth). Each condition SHALL show what the notification actually had ("Saw: ..."). A kind-of-notification condition SHALL show the declared kind ("Saw: Message"), or "Not saved for this notification" when it is unknown. Conditions skipped by a short-circuit SHALL be "Not checked", not failed. Conditions that read the notification's text SHALL be "Can't tell: text removed" (Info) when a rule removed that text.
 
 #### Scenario: Short-circuit
 - **GIVEN** an ALL rule whose first condition fails

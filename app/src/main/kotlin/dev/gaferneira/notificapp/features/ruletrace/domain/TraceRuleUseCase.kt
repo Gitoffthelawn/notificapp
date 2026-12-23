@@ -277,8 +277,8 @@ class TraceRuleUseCase @Inject constructor(
     private fun ConditionTrace.Leaf.readsContent(): Boolean = when (val seen = observed) {
         is Observed.Text -> seen.field == MatchingCondition.TITLE || seen.field == MatchingCondition.TEXT_CONTENT
         is Observed.TitleOrContent, is Observed.Detected, is Observed.Extracted -> true
-        // A leaf a short-circuit skipped (null) reads whatever its condition reads; day/time and invalid patterns do not.
-        null, is Observed.DayOfWeek, is Observed.Time, is Observed.InvalidPattern -> false
+        // A leaf a short-circuit skipped (null) reads whatever its condition reads; day/time, kind and invalid patterns do not.
+        null, is Observed.DayOfWeek, is Observed.Time, is Observed.Kind, is Observed.InvalidPattern -> false
     }
 
     private companion object {

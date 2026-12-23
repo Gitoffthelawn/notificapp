@@ -84,8 +84,8 @@ Two taps within the same second still produce identical text.
 - Custom (`post_custom`): title and text as given, text followed by `<stamp>`, run marker in the sub text.
 - Vibrate (`post_vibrate`): as Custom, on the `qa_fixture_vibrate` channel, which vibrates for 3 s. Use it to check that
   Mute cuts an alert short. No button on the screen; the fixture logs `Vibrate <marker> id=<id>`.
-- Message (`post_message`): as Vibrate (same channel), one message of a conversation: the title is the sender, with an
-  optional `shortcut_id`. With `same_id=true` every message of that sender updates the same notification, as WhatsApp
+- Message (`post_message`): as Vibrate (same channel), one message of a conversation (declares `CATEGORY_MESSAGE`): the title
+  is the sender, with an optional `shortcut_id`. With `same_id=true` every message of that sender updates the same notification, as WhatsApp
   does. The fixture logs `Message <marker> id=<id>`.
 - Open (`post_open`): reports command success as soon as the post is scheduled. After the delay, the fixture posts
   from its application context even if the launcher activity is in the background. The body adds the marker and

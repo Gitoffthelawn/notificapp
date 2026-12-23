@@ -61,6 +61,20 @@ class NotificationRepositoryImplTest {
     }
 
     @Test
+    fun `the declared category round-trips between entity and domain model`() = runTest(testDispatcher) {
+        every { dao.getAll() } returns flowOf(listOf(entity("n1").copy(category = "msg"), entity("n2").copy(category = ""), entity("n3")))
+        coEvery { dao.upsert(any()) } returns Unit
+
+        repository.observeAllNotifications().test {
+            awaitItem().map { it.category } shouldBe listOf("msg", "", null)
+            cancelAndIgnoreRemainingEvents()
+        }
+        repository.saveNotification(createTestNotification(category = "msg")).isSuccess shouldBe true
+
+        coVerify(exactly = 1) { dao.upsert(match { it.category == "msg" }) }
+    }
+
+    @Test
     fun `saving a notification persists its button labels and stable semantic keys`() = runTest(testDispatcher) {
         val notification = createTestNotification().copy(
             actionButtons = listOf(NotificationButton("Archive", ButtonSemanticType.ARCHIVE)),

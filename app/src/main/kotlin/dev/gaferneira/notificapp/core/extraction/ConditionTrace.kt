@@ -3,6 +3,7 @@ package dev.gaferneira.notificapp.core.extraction
 import dev.gaferneira.notificapp.domain.model.ConditionCombinator
 import dev.gaferneira.notificapp.domain.model.MatchingCondition
 import dev.gaferneira.notificapp.domain.model.Notification
+import dev.gaferneira.notificapp.domain.model.NotificationKind
 import dev.gaferneira.notificapp.domain.model.RuleCondition
 import java.time.LocalTime
 
@@ -61,6 +62,9 @@ sealed interface Observed {
 
     /** The evaluation time, truncated to the minute exactly as the matcher compares it. */
     data class Time(val actual: LocalTime) : Observed
+
+    /** The kind the app declared; null when it was not saved for this notification. */
+    data class Kind(val actual: NotificationKind?) : Observed
 
     /** The typed value extracted for [fieldId]; null when that field produced nothing (failed or unknown). */
     data class Extracted(val fieldId: String, val value: ExtractedValue?) : Observed

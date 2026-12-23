@@ -34,6 +34,7 @@ fun createTestNotification(
     appliedRulesCount: Int = 0,
     sbnKey: String? = null,
     utcOffsetMinutes: Int = 0,
+    category: String? = null,
 ): Notification = Notification(
     id = id,
     packageName = packageName,
@@ -46,6 +47,7 @@ fun createTestNotification(
     appliedRulesCount = appliedRulesCount,
     sbnKey = sbnKey,
     utcOffsetMinutes = utcOffsetMinutes,
+    category = category,
 )
 
 @Suppress("LongParameterList") // test fixture builder: one defaulted knob per condition field

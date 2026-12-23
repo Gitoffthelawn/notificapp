@@ -37,6 +37,8 @@ class NotificationNormalizer {
             sbnKey = raw.key,
             actionButtons = raw.actionButtons,
             conversationId = raw.conversationId,
+            // "" = the app declared none; null is reserved for notifications captured before it was stored
+            category = raw.category.orEmpty(),
             utcOffsetMinutes = zone.rules.getOffset(Instant.ofEpochMilli(raw.postTime)).totalSeconds / SECONDS_PER_MINUTE,
         )
     }

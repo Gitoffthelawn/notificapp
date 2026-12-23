@@ -14,6 +14,7 @@ import dev.gaferneira.notificapp.domain.model.MUTE_ALERT_AFTER_READ_KEY
 import dev.gaferneira.notificapp.domain.model.MatchingCondition
 import dev.gaferneira.notificapp.domain.model.MatchingOperator
 import dev.gaferneira.notificapp.domain.model.MuteMode
+import dev.gaferneira.notificapp.domain.model.NotificationKind
 import dev.gaferneira.notificapp.domain.model.QUICK_ACTION_TEXT_KEY
 import dev.gaferneira.notificapp.domain.model.QUICK_ACTION_URL_KEY
 import dev.gaferneira.notificapp.domain.model.QuickActionButton
@@ -837,6 +838,27 @@ class RuleJsonCodecTest {
 
         // Then: the import is rejected with a typed failure
         result.exceptionOrNull().shouldBeInstanceOf<RuleImportFailure.UnknownCombinator>().value shouldBe "any"
+    }
+
+    @Test
+    fun `a kind condition round-trips through the wire format`() {
+        val kinds = RuleCondition.NotificationKindCondition(id = "k1", kinds = NotificationKind.entries.toSet())
+
+        val encoded = RuleJsonCodec.encode(rule.copy(conditions = persistentListOf(kinds)))
+
+        Regex(""""type"\s*:\s*"notification_kind"""").containsMatchIn(encoded) shouldBe true
+        Regex(""""missed_call"""").containsMatchIn(encoded) shouldBe true
+        RuleJsonCodec.decode(encoded).getOrThrow().single().rule.conditions shouldBe listOf(kinds)
+    }
+
+    @Test
+    fun `decode rejects an unknown kind of notification`() {
+        val kinds = RuleCondition.NotificationKindCondition(id = "k1", kinds = setOf(NotificationKind.MESSAGE))
+        val encoded = RuleJsonCodec.encode(rule.copy(conditions = persistentListOf(kinds)))
+        val tampered = encoded.replace("\"message\"", "\"hologram\"")
+        tampered shouldNotBe encoded
+
+        RuleJsonCodec.decode(tampered).exceptionOrNull().shouldBeInstanceOf<RuleImportFailure.UnknownValue>()
     }
 
     @Test

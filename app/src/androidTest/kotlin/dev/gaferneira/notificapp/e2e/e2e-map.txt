@@ -28,6 +28,8 @@ app/src/main/kotlin/*/core/notification/action/QuickActionsActionExecutor.kt  Qu
 app/src/main/kotlin/*/core/rulesharing/*  OpenNotificationE2ETest,OpenAppE2ETest,QuickActionsE2ETest
 app/src/main/kotlin/*/core/notification/action/SaveDataActionExecutor.kt  BankAlertToTypedRecordE2ETest
 app/src/main/kotlin/*/features/databrowser/*  BankAlertToTypedRecordE2ETest
+app/src/main/kotlin/*/domain/model/NotificationKind.kt  NotificationKindE2ETest
+app/src/main/kotlin/*/features/ruleeditor/*NotificationKind*  NotificationKindE2ETest
 app/src/main/kotlin/*/features/ruleeditor/ui/extractdata/*  @smoke
 app/src/main/kotlin/*/features/ruletrace/*  DismissWithEvidenceE2ETest,SnoozeE2ETest
 app/src/main/kotlin/*/features/rules/*  DismissWithEvidenceE2ETest,OpenNotificationE2ETest,OpenAppE2ETest,QuickActionsE2ETest

@@ -210,6 +210,7 @@ class QaNotifier(
         val content = text.trim() + stamp()
         val id = if (sameId) senderId(title.trim()) else nextId.incrementAndGet()
         val posted = post(title.trim(), content, subText = marker, notificationId = id, channelId = VIBRATE_CHANNEL_ID) {
+            setCategory(NotificationCompat.CATEGORY_MESSAGE)
             shortcutId?.let { setShortcutId(it) }
         }
         if (!posted) return NOT_POSTED

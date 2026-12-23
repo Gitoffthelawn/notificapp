@@ -56,7 +56,7 @@ import dev.gaferneira.notificapp.core.data.local.entity.WebhookEntity
     ],
     version = AppDatabase.CURRENT_VERSION,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 @TypeConverters(RuleTypeConverters::class)
 internal abstract class AppDatabase : RoomDatabase() {
@@ -75,6 +75,6 @@ internal abstract class AppDatabase : RoomDatabase() {
         /**
          * Single source of truth for the `@Database(version = ...)` above, for tests/tooling.
          */
-        const val CURRENT_VERSION = 2
+        const val CURRENT_VERSION = 3
     }
 }

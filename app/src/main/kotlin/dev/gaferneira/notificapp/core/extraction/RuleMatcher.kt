@@ -113,6 +113,9 @@ object RuleMatcher {
             val time = now.toLocalTime().truncatedTo(ChronoUnit.MINUTES)
             leaf(condition, matchesTimeRange(condition, time), Observed.Time(time))
         }
+        is RuleCondition.NotificationKindCondition -> notification.kind.let { kind ->
+            leaf(condition, kind != null && kind in condition.kinds, Observed.Kind(kind))
+        }
         // An empty group is fail-closed (unlike the top-level list, where empty means "global rule").
         is RuleCondition.Group -> if (condition.children.isEmpty()) {
             ConditionTrace.Group(condition, condition.combinator, emptyList(), TraceOutcome.FAILED)

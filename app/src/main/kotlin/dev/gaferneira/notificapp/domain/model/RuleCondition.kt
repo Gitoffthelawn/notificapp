@@ -108,6 +108,17 @@ sealed interface RuleCondition {
     ) : RuleCondition
 
     /**
+     * Matches when the [Notification.kind] (what the app declares it to be) is one of [kinds]. Fail
+     * closed: an empty set, or a notification whose kind is unknown, never matches - not even
+     * [NotificationKind.NOT_SPECIFIED], which means the app is known to have declared nothing usable.
+     */
+    @Immutable
+    data class NotificationKindCondition(
+        override val id: String,
+        val kinds: Set<NotificationKind>,
+    ) : RuleCondition
+
+    /**
      * A nested group of conditions, combined by its own [combinator] - the recursive shape that
      * lets a rule express `(A AND B) OR C`-style trees. Group-of-group nesting is allowed, bounded
      * by `RuleWireMapper.MAX_CONDITION_DEPTH` on import to keep a hand-crafted import from being a
@@ -134,6 +145,7 @@ fun RuleCondition.withId(id: String): RuleCondition = when (this) {
     is RuleCondition.DetectedValueCondition -> copy(id = id)
     is RuleCondition.DayOfWeekCondition -> copy(id = id)
     is RuleCondition.TimeRangeCondition -> copy(id = id)
+    is RuleCondition.NotificationKindCondition -> copy(id = id)
     is RuleCondition.Group -> copy(id = id)
 }
 

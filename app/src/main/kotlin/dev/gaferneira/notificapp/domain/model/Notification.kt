@@ -20,6 +20,8 @@ package dev.gaferneira.notificapp.domain.model
  * @property actionButtons Captured button labels and semantic types in notification action order
  * @property conversationId The app's own id for the conversation, when it declares one. In memory only:
  *   null on anything read back from storage
+ * @property category The category the app declared, as is: `""` when it declared none, null when unknown
+ *   (captured before it was stored). See [kind].
  */
 data class Notification(
     val id: String,
@@ -36,8 +38,13 @@ data class Notification(
     val outcome: NotificationOutcome = NotificationOutcome.None,
     val actionButtons: List<NotificationButton> = emptyList(),
     val conversationId: ConversationId? = null,
+    val category: String? = null,
 ) {
     val app = AppInfo(packageName, appName)
+
+    /** What the app says this notification is; null when unknown, which no kind condition matches. */
+    val kind: NotificationKind?
+        get() = category?.let(NotificationKind::fromCategory)
 
     /**
      * Whether the free-text fields were scrubbed by a rule's delete-raw-content-after-extraction

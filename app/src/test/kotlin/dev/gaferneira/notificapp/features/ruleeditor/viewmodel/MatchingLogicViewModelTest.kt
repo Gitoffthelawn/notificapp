@@ -7,6 +7,7 @@ import dev.gaferneira.notificapp.core.ui.UiText
 import dev.gaferneira.notificapp.domain.model.MatchingCondition
 import dev.gaferneira.notificapp.domain.model.MatchingOperator
 import dev.gaferneira.notificapp.domain.model.Notification
+import dev.gaferneira.notificapp.domain.model.NotificationKind
 import dev.gaferneira.notificapp.domain.model.RuleCondition
 import dev.gaferneira.notificapp.domain.model.RuleField
 import dev.gaferneira.notificapp.domain.model.ValueComparator
@@ -111,6 +112,18 @@ class MatchingLogicViewModelTest {
             state.mode shouldBe UiState.Mode.EDIT
             state.conditionType shouldBe ConditionType.DAY_OF_WEEK
             state.selectedDays shouldBe setOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY)
+        }
+
+        @Test
+        fun `hydrates state from a NotificationKindCondition and switches to EDIT mode`() {
+            val condition = RuleCondition.NotificationKindCondition(id = "cond-1", kinds = setOf(NotificationKind.CALL))
+
+            viewModel.onEvent(UiEvent.InitForEdit(condition))
+
+            val state = viewModel.uiState.value
+            state.mode shouldBe UiState.Mode.EDIT
+            state.conditionType shouldBe ConditionType.NOTIFICATION_KIND
+            state.selectedKinds shouldBe setOf(NotificationKind.CALL)
         }
 
         @Test
@@ -401,6 +414,38 @@ class MatchingLogicViewModelTest {
 
                 val created = awaitItem().shouldBeInstanceOf<UiEffect.ConditionCreated>().condition
                 created.shouldBeInstanceOf<RuleCondition.DayOfWeekCondition>().days shouldBe setOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY)
+                awaitItem() shouldBe UiEffect.Dismiss
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+        @Test
+        fun `confirm NOTIFICATION_KIND with no selected kind sets a validation error without dismissing`() = runTest(testDispatcher) {
+            viewModel.onEvent(UiEvent.OnConditionTypeChange(ConditionType.NOTIFICATION_KIND))
+
+            viewModel.effect.test {
+                viewModel.onEvent(UiEvent.OnConfirm)
+                testDispatcher.scheduler.advanceUntilIdle()
+
+                awaitItem() shouldBe UiEffect.ShowError(UiText.StringResource(R.string.matching_logic_error_kinds_required))
+                expectNoEvents()
+            }
+            viewModel.uiState.value.validationError shouldBe UiText.StringResource(R.string.matching_logic_error_kinds_required)
+        }
+
+        @Test
+        fun `confirm NOTIFICATION_KIND carries the toggled kinds`() = runTest(testDispatcher) {
+            viewModel.onEvent(UiEvent.OnConditionTypeChange(ConditionType.NOTIFICATION_KIND))
+            viewModel.onEvent(UiEvent.OnKindToggled(NotificationKind.MESSAGE))
+            viewModel.onEvent(UiEvent.OnKindToggled(NotificationKind.CALL))
+            viewModel.onEvent(UiEvent.OnKindToggled(NotificationKind.CALL))
+
+            viewModel.effect.test {
+                viewModel.onEvent(UiEvent.OnConfirm)
+                testDispatcher.scheduler.advanceUntilIdle()
+
+                val created = awaitItem().shouldBeInstanceOf<UiEffect.ConditionCreated>().condition
+                created.shouldBeInstanceOf<RuleCondition.NotificationKindCondition>().kinds shouldBe setOf(NotificationKind.MESSAGE)
                 awaitItem() shouldBe UiEffect.Dismiss
                 cancelAndIgnoreRemainingEvents()
             }

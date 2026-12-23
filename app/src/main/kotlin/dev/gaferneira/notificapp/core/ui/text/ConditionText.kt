@@ -8,6 +8,7 @@ import dev.gaferneira.notificapp.R
 import dev.gaferneira.notificapp.domain.model.ConditionCombinator
 import dev.gaferneira.notificapp.domain.model.MatchingCondition
 import dev.gaferneira.notificapp.domain.model.MatchingOperator
+import dev.gaferneira.notificapp.domain.model.NotificationKind
 import dev.gaferneira.notificapp.domain.model.RuleCondition
 import dev.gaferneira.notificapp.domain.model.ValueComparator
 import java.time.format.TextStyle
@@ -60,6 +61,12 @@ internal fun RuleCondition.displayText(fieldNames: Map<String, String> = emptyMa
         val locale = LocalConfiguration.current.locales[0]
         days.sortedBy { it.value }.joinToString(", ") { it.getDisplayName(TextStyle.FULL_STANDALONE, locale) }
     }
+    is RuleCondition.NotificationKindCondition -> if (kinds.isEmpty()) {
+        stringResource(R.string.condition_kinds_none)
+    } else {
+        val names = kinds.sorted().map { it.displayName() }
+        stringResource(R.string.condition_kind_summary, names.joinToString(", "))
+    }
     is RuleCondition.TimeRangeCondition -> stringResource(
         R.string.condition_time_range,
         start.hour,
@@ -74,6 +81,22 @@ internal fun RuleCondition.displayText(fieldNames: Map<String, String> = emptyMa
         combinator.displayName(),
     )
 }
+
+@Composable
+internal fun NotificationKind.displayName(): String = stringResource(
+    when (this) {
+        NotificationKind.MESSAGE -> R.string.notification_kind_message
+        NotificationKind.CALL -> R.string.notification_kind_call
+        NotificationKind.MISSED_CALL -> R.string.notification_kind_missed_call
+        NotificationKind.EMAIL -> R.string.notification_kind_email
+        NotificationKind.REMINDER -> R.string.notification_kind_reminder
+        NotificationKind.EVENT -> R.string.notification_kind_event
+        NotificationKind.ALARM -> R.string.notification_kind_alarm
+        NotificationKind.PROMOTION -> R.string.notification_kind_promotion
+        NotificationKind.SOCIAL -> R.string.notification_kind_social
+        NotificationKind.NOT_SPECIFIED -> R.string.notification_kind_not_specified
+    },
+)
 
 /** Label of a comparator in the picker and in summaries of non-numeric comparisons. */
 @Composable

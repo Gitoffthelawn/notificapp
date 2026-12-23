@@ -5,11 +5,16 @@ import dev.gaferneira.notificapp.core.rulesharing.dto.ConditionDto
 import dev.gaferneira.notificapp.domain.model.ConditionCombinator
 import dev.gaferneira.notificapp.domain.model.MatchingCondition
 import dev.gaferneira.notificapp.domain.model.MatchingOperator
+import dev.gaferneira.notificapp.domain.model.NotificationKind
 import dev.gaferneira.notificapp.domain.model.RuleCondition
 import dev.gaferneira.notificapp.domain.model.ValueComparator
 import dev.gaferneira.notificapp.domain.model.ValueDetector
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.encodeToJsonElement
+import kotlinx.serialization.json.jsonPrimitive
 import timber.log.Timber
 import java.time.DayOfWeek
 import java.time.LocalTime
@@ -108,6 +113,11 @@ internal object RuleConditionMapper {
             id = id,
             days = days.map { it.name },
         )
+        is RuleCondition.NotificationKindCondition -> ConditionDto.NotificationKind(
+            id = id,
+            // Unlike the other enums, stored by wire name: the payload is the same as in a rule file
+            kinds = kinds.map { json.encodeToJsonElement(NotificationKind.serializer(), it).jsonPrimitive.content },
+        )
         is RuleCondition.TimeRangeCondition -> ConditionDto.TimeRange(
             id = id,
             start = start.toString(),
@@ -147,6 +157,10 @@ internal object RuleConditionMapper {
             value = value,
             unit = unit,
             negate = negate,
+        )
+        is ConditionDto.NotificationKind -> RuleCondition.NotificationKindCondition(
+            id = id,
+            kinds = kinds.map { json.decodeFromJsonElement(NotificationKind.serializer(), JsonPrimitive(it)) }.toSet(),
         )
         is ConditionDto.DayOfWeek -> RuleCondition.DayOfWeekCondition(
             id = id,

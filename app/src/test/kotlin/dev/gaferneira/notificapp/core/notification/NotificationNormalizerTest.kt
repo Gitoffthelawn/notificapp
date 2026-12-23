@@ -239,4 +239,14 @@ class NotificationNormalizerTest {
 
         normalizer.normalize(raw, "App", utc).conversationId shouldBe ConversationId("chat")
     }
+
+    @Test
+    fun `the declared category is kept as is`() {
+        normalizer.normalize(rawData().copy(category = "msg"), appName = "App", zone = utc).category shouldBe "msg"
+    }
+
+    @Test
+    fun `a notification without a category is stored as none declared, not as unknown`() {
+        normalizer.normalize(rawData(), appName = "App", zone = utc).category shouldBe ""
+    }
 }

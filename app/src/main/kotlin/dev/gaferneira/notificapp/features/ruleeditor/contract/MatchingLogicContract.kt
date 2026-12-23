@@ -4,6 +4,7 @@ import dev.gaferneira.notificapp.core.ui.UiText
 import dev.gaferneira.notificapp.domain.model.MatchingCondition
 import dev.gaferneira.notificapp.domain.model.MatchingOperator
 import dev.gaferneira.notificapp.domain.model.Notification
+import dev.gaferneira.notificapp.domain.model.NotificationKind
 import dev.gaferneira.notificapp.domain.model.RuleCondition
 import dev.gaferneira.notificapp.domain.model.RuleField
 import dev.gaferneira.notificapp.domain.model.ValueComparator
@@ -14,8 +15,8 @@ import java.time.LocalTime
 /**
  * MVI Contract for the MatchingLogicBottomSheet.
  *
- * Manages the state for creating and editing matching conditions (WHEN logic), across all three
- * [RuleCondition] families: content-match, day-of-week, and time-range.
+ * Manages the state for creating and editing matching conditions (WHEN logic), across the editable
+ * [RuleCondition] families.
  */
 object MatchingLogicContract {
 
@@ -24,6 +25,9 @@ object MatchingLogicContract {
      */
     enum class ConditionType {
         CONTENT,
+
+        /** What the posting app says the notification is (message, call, promotion...). */
+        NOTIFICATION_KIND,
         DAY_OF_WEEK,
         TIME_RANGE,
 
@@ -75,6 +79,8 @@ object MatchingLogicContract {
         val matchingIgnoreCase: Boolean = true,
         /** Inverts the match ("does not contain"...); picked together with the operator - CONTENT family only */
         val matchingNegate: Boolean = false,
+        /** Selected kinds - NOTIFICATION_KIND family only */
+        val selectedKinds: Set<NotificationKind> = emptySet(),
         /** Selected days - DAY_OF_WEEK family only */
         val selectedDays: Set<DayOfWeek> = emptySet(),
         /** Range start - TIME_RANGE family only */
@@ -190,6 +196,9 @@ object MatchingLogicContract {
 
         /** Update whether the detected value comparison is inverted */
         data class OnDetectedNegateChange(val negate: Boolean) : UiEvent()
+
+        /** Toggle a kind of notification on/off in the selected set */
+        data class OnKindToggled(val kind: NotificationKind) : UiEvent()
 
         /** Toggle a day of week on/off in the selected set */
         data class OnDayToggled(val day: DayOfWeek) : UiEvent()

@@ -2,16 +2,44 @@
 
 ## Purpose
 
-Defines the typed `RuleCondition` families a rule can be gated on — notification-content matching, numbers and amounts detected in the notification, values the rule extracts, day-of-week, and time-range — how each family evaluates against a notification/point in time, and how multiple conditions on the same rule combine. The sealed shape is designed so future condition families (e.g. device-state) add a new subtype without changing this evaluation contract.
+Defines the typed `RuleCondition` families a rule can be gated on — notification-content matching, numbers and amounts detected in the notification, values the rule extracts, the kind the app declares, day-of-week, and time-range — how each family evaluates against a notification/point in time, and how multiple conditions on the same rule combine. The sealed shape is designed so future condition families (e.g. device-state) add a new subtype without changing this evaluation contract.
 
 ## Requirements
 
 ### Requirement: Sealed condition evaluation is total and fail-closed
-`RuleCondition` SHALL be a sealed interface with at least three implementations: `ContentMatchCondition`, `DayOfWeekCondition`, `TimeRangeCondition`. `RuleMatcher` SHALL dispatch each condition to a per-family evaluator and every evaluator SHALL resolve to `true` or `false` for any input — it SHALL NOT throw. A condition that cannot be evaluated SHALL resolve to `false` (fail-closed), never `true`.
+`RuleCondition` SHALL be a sealed interface with at least three implementations: `ContentMatchCondition`, `NotificationKindCondition`, `DayOfWeekCondition`, `TimeRangeCondition`. `RuleMatcher` SHALL dispatch each condition to a per-family evaluator and every evaluator SHALL resolve to `true` or `false` for any input — it SHALL NOT throw. A condition that cannot be evaluated SHALL resolve to `false` (fail-closed), never `true`.
 
 #### Scenario: Evaluation never throws
 - **WHEN** `RuleMatcher.matches` evaluates any condition in the sealed hierarchy
 - **THEN** it returns a boolean and does not throw
+
+### Requirement: Kind-of-notification matching
+The system SHALL store the category the source app declared with each captured notification, exactly as declared: null when unknown (captured before this was stored), `""` when the app declared none, else the raw value. Nothing SHALL be guessed from the text, style or package. `NotificationKindCondition(kinds: Set<NotificationKind>)` SHALL match when the notification's kind is one of `kinds`. The kinds are Message (`msg`), Call (`call`), Missed call (`missed_call`), Email (`email`), Reminder (`reminder`), Event (`event`), Alarm (`alarm`), Promotion (`promo`), Social (`social`) and "Not specified by the app" (none declared, or a category not in this list). An empty `kinds` set SHALL match nothing, and a notification with an unknown (null) category SHALL match no kind, "Not specified by the app" included. There is no negation.
+
+Notifications captured before this was stored have no kind and never match, which also applies when a rule is tested against history, checked against a stored notification or previewed on a template match count.
+
+#### Scenario: Declared kind is selected
+- **WHEN** the condition selects Message and Call and the app declared the message category
+- **THEN** it matches; with the promotion category it does not
+
+#### Scenario: Not specified by the app
+- **WHEN** the condition selects "Not specified by the app" and the app declared no category, or `progress`
+- **THEN** it matches
+
+#### Scenario: Unknown kind fails closed
+- **WHEN** the notification was captured before the category was stored, with every kind selected
+- **THEN** the condition does not match
+
+#### Scenario: Empty selection
+- **WHEN** `kinds` is empty
+- **THEN** it matches nothing
+
+### Requirement: Kind-of-notification editing
+The editor SHALL offer the kinds as multi-select chips with a warning icon and the line "Each app decides this, and some don't set it or get it wrong.", refuse to save with none selected, and, when there is a sample notification, show the kind its app declared (or that it was not saved). Prefilling a rule from a notification SHALL NOT add this condition.
+
+#### Scenario: Nothing selected
+- **WHEN** the user confirms the condition with no kind selected
+- **THEN** a validation error is shown and no condition is added
 
 ### Requirement: Day-of-week matching
 `DayOfWeekCondition(days: Set<DayOfWeek>)` SHALL match the notification's arrival time (its capture timestamp read with the UTC offset stored on the notification at capture, never the wall clock at evaluation and never the current device zone) when its `DayOfWeek` is a member of `days`. An empty `days` set SHALL match no day (fail-closed, not "match every day").

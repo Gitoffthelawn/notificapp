@@ -3,6 +3,7 @@ package dev.gaferneira.notificapp.core.extraction
 import dev.gaferneira.notificapp.domain.model.ConditionCombinator
 import dev.gaferneira.notificapp.domain.model.MatchingCondition
 import dev.gaferneira.notificapp.domain.model.MatchingOperator
+import dev.gaferneira.notificapp.domain.model.NotificationKind
 import dev.gaferneira.notificapp.domain.model.RuleCondition
 import dev.gaferneira.notificapp.domain.model.RuleField
 import dev.gaferneira.notificapp.domain.model.ValueComparator
@@ -341,4 +342,17 @@ class RuleMatcherExplainTest {
     }
 
     // endregion
+
+    @Test
+    fun `a kind condition reports the declared kind, or that none was saved`() {
+        val condition = RuleCondition.NotificationKindCondition(id = "k", kinds = setOf(NotificationKind.MESSAGE))
+
+        listOf("promo" to NotificationKind.PROMOTION, null to null).forEach { (category, kind) ->
+            val trace = RuleMatcher.explain(createTestNotification(category = category), listOf(condition), LocalDateTime.of(2026, 7, 6, 12, 0))
+
+            val leaf = trace.children.single() as ConditionTrace.Leaf
+            leaf.outcome shouldBe TraceOutcome.FAILED
+            leaf.observed shouldBe Observed.Kind(kind)
+        }
+    }
 }

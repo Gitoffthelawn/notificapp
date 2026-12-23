@@ -23,6 +23,7 @@ import dev.gaferneira.notificapp.domain.model.NotificationButton
  * @property tickerText Notification ticker text
  * @property isGroupSummary Whether the notification carries `FLAG_GROUP_SUMMARY` (see [NotificationCaptureFilter])
  * @property conversationId The notification's `shortcutId`, when it has one
+ * @property category `Notification.category` as declared, null when the app set none
  */
 data class RawNotificationData(
     val packageName: String,
@@ -38,4 +39,5 @@ data class RawNotificationData(
     val isGroupSummary: Boolean = false,
     val actionButtons: List<NotificationButton> = emptyList(),
     val conversationId: ConversationId? = null,
+    val category: String? = null,
 )

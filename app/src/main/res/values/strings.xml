@@ -858,6 +858,7 @@
     <string name="condition_operator_not_contains_word">does not contain the word</string>
     <string name="condition_operator_not_regex_match">does not match regex</string>
     <string name="condition_type_content">Content</string>
+    <string name="condition_type_notification_kind">Kind of notification</string>
     <string name="condition_type_day_of_week">Day of week</string>
     <string name="condition_type_time_range">Time range</string>
     <string name="condition_combinator_all">All</string>
@@ -914,6 +915,18 @@
     <string name="condition_values_or">\' or \'</string>
     <string name="condition_values_list_separator">\', \'</string>
     <string name="condition_days_none">Never (no days selected)</string>
+    <string name="notification_kind_message">Message</string>
+    <string name="notification_kind_call">Call</string>
+    <string name="notification_kind_missed_call">Missed call</string>
+    <string name="notification_kind_email">Email</string>
+    <string name="notification_kind_reminder">Reminder</string>
+    <string name="notification_kind_event">Event</string>
+    <string name="notification_kind_alarm">Alarm</string>
+    <string name="notification_kind_promotion">Promotion</string>
+    <string name="notification_kind_social">Social</string>
+    <string name="notification_kind_not_specified">Not specified by the app</string>
+    <string name="condition_kind_summary">Kind of notification: %1$s</string>
+    <string name="condition_kinds_none">Never (no kind selected)</string>
     <string name="condition_time_range">%1$02d:%2$02d–%3$02d:%4$02d</string>
     <plurals name="condition_group_summary">
         <item quantity="one">Group: %1$d condition (%2$s)</item>
@@ -1175,6 +1188,7 @@
     <string name="matching_logic_description">Define the condition under which this rule should trigger.</string>
     <string name="matching_logic_error_value_required">Please enter a value to match</string>
     <string name="matching_logic_error_days_required">Please select at least one day</string>
+    <string name="matching_logic_error_kinds_required">Please select at least one kind</string>
     <string name="matching_logic_operator_group_text">Text</string>
     <string name="matching_logic_operator_group_exclude">Exclude</string>
     <string name="matching_logic_operator_group_advanced">Advanced</string>
@@ -1222,6 +1236,10 @@
     <string name="matching_logic_value_remove">Remove %1$s</string>
     <string name="matching_logic_values_help">Matches when any of these values does</string>
     <string name="matching_logic_days_prompt">Trigger only on these days</string>
+    <string name="matching_logic_kind_title">Which kinds?</string>
+    <string name="matching_logic_kind_helper">Each app decides this, and some don\'t set it or get it wrong.</string>
+    <string name="matching_logic_kind_sample">Sample notification: %1$s</string>
+    <string name="matching_logic_kind_sample_unknown">Sample notification: kind not saved</string>
     <string name="matching_logic_time_from">From</string>
     <string name="matching_logic_time_to">To</string>
     <string name="matching_logic_time_spans_midnight">This range spans midnight (%1$s – %2$s covers overnight).</string>
@@ -1996,6 +2014,7 @@
     <string name="rule_trace_seen_nothing_detected">Saw: nothing detected</string>
     <string name="rule_trace_seen_invalid_pattern">Invalid pattern: %1$s</string>
     <string name="rule_trace_seen_unavailable">Can\'t tell: text removed</string>
+    <string name="rule_trace_seen_kind_unknown">Not saved for this notification</string>
     <string name="rule_trace_action_success">Done</string>
     <string name="rule_trace_action_failed">Failed</string>
     <string name="rule_trace_action_skipped">Skipped</string>

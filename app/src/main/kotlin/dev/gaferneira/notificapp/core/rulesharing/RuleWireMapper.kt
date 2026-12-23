@@ -20,6 +20,7 @@ import dev.gaferneira.notificapp.domain.model.ExtractionSource
 import dev.gaferneira.notificapp.domain.model.HttpMethod
 import dev.gaferneira.notificapp.domain.model.MatchingCondition
 import dev.gaferneira.notificapp.domain.model.MatchingOperator
+import dev.gaferneira.notificapp.domain.model.NotificationKind
 import dev.gaferneira.notificapp.domain.model.Rule
 import dev.gaferneira.notificapp.domain.model.RuleAction
 import dev.gaferneira.notificapp.domain.model.RuleCondition
@@ -308,6 +309,10 @@ private fun RuleCondition.toDto(): ConditionDto = when (this) {
         id = id,
         days = days.map { it.name },
     )
+    is RuleCondition.NotificationKindCondition -> ConditionDto.NotificationKind(
+        id = id,
+        kinds = kinds.map { it.toWireString(NotificationKind.serializer()) },
+    )
     is RuleCondition.TimeRangeCondition -> ConditionDto.TimeRange(
         id = id,
         start = start.toString(),
@@ -346,6 +351,10 @@ private fun ConditionDto.toDomain(depth: Int): RuleCondition {
             negate = negate,
         )
         is ConditionDto.DetectedValue -> toDetectedDomain()
+        is ConditionDto.NotificationKind -> RuleCondition.NotificationKindCondition(
+            id = id,
+            kinds = kinds.map { it.fromWireStringStrict(NotificationKind.serializer(), "notification kind") }.toSet(),
+        )
         is ConditionDto.DayOfWeek -> RuleCondition.DayOfWeekCondition(
             id = id,
             days = days.map { name -> parseOrInvalidSchedule(name) { DayOfWeek.valueOf(name) } }.toSet(),

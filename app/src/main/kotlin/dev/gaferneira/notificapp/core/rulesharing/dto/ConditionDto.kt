@@ -65,6 +65,14 @@ sealed class ConditionDto {
     ) : ConditionDto()
 
     @Serializable
+    @SerialName("notification_kind")
+    data class NotificationKind(
+        @SerialName("id") override val id: String,
+        /** snake_case names of a `NotificationKind` (`message`..`not_specified`). */
+        @SerialName("kinds") val kinds: List<String>,
+    ) : ConditionDto()
+
+    @Serializable
     @SerialName("day_of_week")
     data class DayOfWeek(
         @SerialName("id") override val id: String,

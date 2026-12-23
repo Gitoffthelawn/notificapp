@@ -57,6 +57,18 @@ class RawNotificationReaderTest {
     }
 
     @Test
+    fun `the declared category is read`() {
+        val notification = Notification.Builder(context, "chat").setCategory(Notification.CATEGORY_MESSAGE).build()
+
+        sbn(notification).toRawData().category shouldBe Notification.CATEGORY_MESSAGE
+    }
+
+    @Test
+    fun `a notification without a category has none`() {
+        sbn(message(groupSummary = false)).toRawData().category shouldBe null
+    }
+
+    @Test
     fun `button capture keeps eligible actions in platform order`() {
         val archive = action("Archive").setSemanticAction(Notification.Action.SEMANTIC_ACTION_ARCHIVE).build()
         val freeForm = action("Reply").addRemoteInput(

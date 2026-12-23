@@ -21,6 +21,8 @@ import kotlinx.serialization.Serializable
  * @property utcOffsetMinutes Zone offset from UTC in minutes at capture time (see `Notification.utcOffsetMinutes`)
  * @property contentHash MD5 hash of package/title/content, precomputed at write time so
  *   deduplication can be answered by a `SELECT EXISTS(...)` query instead of re-hashing rows (PERF-006)
+ * @property category Declared category (see `Notification.category`); null for rows and backups from before
+ *   schema 3, which is different from `""` (the app declared none)
  */
 @Entity(
     tableName = "notifications",
@@ -72,4 +74,7 @@ internal data class NotificationEntity(
 
     @ColumnInfo(name = "action_buttons", defaultValue = "'[]'")
     val actionButtons: String = "[]",
+
+    @ColumnInfo(name = "category")
+    val category: String? = null,
 )

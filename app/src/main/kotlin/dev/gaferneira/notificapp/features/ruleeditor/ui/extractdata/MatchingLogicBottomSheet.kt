@@ -39,8 +39,8 @@ import dev.gaferneira.notificapp.features.ruleeditor.ui.components.displayName
 import dev.gaferneira.notificapp.features.ruleeditor.viewmodel.MatchingLogicViewModel
 
 /**
- * Bottom sheet for configuring matching logic (conditions), across all three [RuleCondition]
- * families: content-match, day-of-week, and time-range. A type picker dispatches to the relevant
+ * Bottom sheet for configuring matching logic (conditions), across the editable [RuleCondition]
+ * families. A type picker dispatches to the relevant
  * config body (the sheet only dispatches, it doesn't own each family's UI).
  * Uses its own MVI ViewModel for state management.
  *
@@ -167,6 +167,11 @@ private fun ConditionFamilyContent(
 ) {
     when (uiState.conditionType) {
         MatchingLogicContract.ConditionType.CONTENT -> ConditionModeContent(uiState = uiState, onEvent = onEvent)
+        MatchingLogicContract.ConditionType.NOTIFICATION_KIND -> NotificationKindModeContent(
+            selectedKinds = uiState.selectedKinds,
+            sample = uiState.sampleNotification,
+            onKindToggled = { onEvent(MatchingLogicContract.UiEvent.OnKindToggled(it)) },
+        )
         MatchingLogicContract.ConditionType.DAY_OF_WEEK -> DayOfWeekModeContent(
             selectedDays = uiState.selectedDays,
             onDayToggled = { onEvent(MatchingLogicContract.UiEvent.OnDayToggled(it)) },

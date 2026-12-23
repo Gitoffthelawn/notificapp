@@ -599,6 +599,7 @@
     <string name="condition_operator_not_contains_word">no contiene la palabra</string>
     <string name="condition_operator_not_regex_match">no coincide con la regex</string>
     <string name="condition_type_content">Contenido</string>
+    <string name="condition_type_notification_kind">Tipo de notificación</string>
     <string name="condition_type_day_of_week">Día de la semana</string>
     <string name="condition_type_time_range">Rango horario</string>
     <string name="condition_combinator_all">Todas</string>
@@ -650,6 +651,18 @@
     <string name="condition_values_or">\' o \'</string>
     <string name="condition_values_list_separator">\', \'</string>
     <string name="condition_days_none">Nunca (sin días seleccionados)</string>
+    <string name="notification_kind_message">Mensaje</string>
+    <string name="notification_kind_call">Llamada</string>
+    <string name="notification_kind_missed_call">Llamada perdida</string>
+    <string name="notification_kind_email">Correo</string>
+    <string name="notification_kind_reminder">Recordatorio</string>
+    <string name="notification_kind_event">Evento</string>
+    <string name="notification_kind_alarm">Alarma</string>
+    <string name="notification_kind_promotion">Promoción</string>
+    <string name="notification_kind_social">Social</string>
+    <string name="notification_kind_not_specified">No especificado por la app</string>
+    <string name="condition_kind_summary">Tipo de notificación: %1$s</string>
+    <string name="condition_kinds_none">Nunca (sin tipos seleccionados)</string>
     <string name="condition_time_range">%1$02d:%2$02d–%3$02d:%4$02d</string>
     <plurals name="condition_group_summary">
         <item quantity="one">Grupo: %1$d condición (%2$s)</item>
@@ -993,6 +1006,7 @@
     <string name="matching_logic_description">Define la condición en la que se debe activar esta regla.</string>
     <string name="matching_logic_error_value_required">Ingresa un valor para comparar</string>
     <string name="matching_logic_error_days_required">Selecciona al menos un día</string>
+    <string name="matching_logic_error_kinds_required">Selecciona al menos un tipo</string>
     <string name="rule_editor_condition">Condición</string>
     <string name="rule_editor_operator">Operador</string>
     <string name="matching_logic_operator_group_text">Texto</string>
@@ -1042,6 +1056,10 @@
     <string name="matching_logic_value_remove">Quitar %1$s</string>
     <string name="matching_logic_values_help">Coincide cuando cualquiera de estos valores coincide</string>
     <string name="matching_logic_days_prompt">Activar solo en estos días</string>
+    <string name="matching_logic_kind_title">¿Qué tipos?</string>
+    <string name="matching_logic_kind_helper">Cada app decide este dato, y algunas no lo indican o lo ponen mal.</string>
+    <string name="matching_logic_kind_sample">Notificación de ejemplo: %1$s</string>
+    <string name="matching_logic_kind_sample_unknown">Notificación de ejemplo: tipo no guardado</string>
     <string name="matching_logic_time_from">Desde</string>
     <string name="matching_logic_time_to">Hasta</string>
     <string name="matching_logic_time_spans_midnight">Este rango cruza la medianoche (%1$s – %2$s abarca la noche).</string>
@@ -2027,6 +2045,7 @@
     <string name="rule_trace_seen_nothing_detected">Vio: nada detectado</string>
     <string name="rule_trace_seen_invalid_pattern">Patrón no válido: %1$s</string>
     <string name="rule_trace_seen_unavailable">No se puede saber: texto eliminado</string>
+    <string name="rule_trace_seen_kind_unknown">No se guardó para esta notificación</string>
     <string name="rule_trace_action_success">Hecha</string>
     <string name="rule_trace_action_failed">Fallida</string>
     <string name="rule_trace_action_skipped">Omitida</string>

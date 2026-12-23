@@ -11,6 +11,7 @@ import dev.gaferneira.notificapp.core.ui.UiText
 import dev.gaferneira.notificapp.core.ui.mvi.MviViewModel
 import dev.gaferneira.notificapp.domain.model.MatchingCondition
 import dev.gaferneira.notificapp.domain.model.MatchingOperator
+import dev.gaferneira.notificapp.domain.model.NotificationKind
 import dev.gaferneira.notificapp.domain.model.RuleCondition
 import dev.gaferneira.notificapp.domain.model.RuleField
 import dev.gaferneira.notificapp.domain.model.ValueComparator
@@ -30,7 +31,7 @@ import javax.inject.Inject
 /**
  * ViewModel for the MatchingLogicBottomSheet.
  *
- * Manages the state for creating and editing matching conditions, across all three
+ * Manages the state for creating and editing matching conditions, across the editable
  * [RuleCondition] families. Self-contained with no dependencies on the parent RuleEditorViewModel.
  */
 @HiltViewModel
@@ -70,6 +71,7 @@ class MatchingLogicViewModel @Inject constructor(
             is MatchingLogicContract.UiEvent.OnStartTimeChange,
             is MatchingLogicContract.UiEvent.OnEndTimeChange,
             -> onScheduleEvent(event)
+            is MatchingLogicContract.UiEvent.OnKindToggled -> toggleKind(event.kind)
             is MatchingLogicContract.UiEvent.OnAvailableFieldsChange,
             is MatchingLogicContract.UiEvent.OnExtractedFieldChange,
             is MatchingLogicContract.UiEvent.OnExtractedComparatorChange,
@@ -225,6 +227,7 @@ class MatchingLogicViewModel @Inject constructor(
                     selectedDays = condition.days,
                     validationError = null,
                 )
+                is RuleCondition.NotificationKindCondition -> editingKinds(condition)
                 is RuleCondition.TimeRangeCondition -> copy(
                     mode = MatchingLogicContract.UiState.Mode.EDIT,
                     conditionType = MatchingLogicContract.ConditionType.TIME_RANGE,
@@ -260,6 +263,13 @@ class MatchingLogicViewModel @Inject constructor(
             }
         }
     }
+
+    private fun MatchingLogicContract.UiState.editingKinds(condition: RuleCondition.NotificationKindCondition) = copy(
+        mode = MatchingLogicContract.UiState.Mode.EDIT,
+        conditionType = MatchingLogicContract.ConditionType.NOTIFICATION_KIND,
+        selectedKinds = condition.kinds,
+        validationError = null,
+    )
 
     private fun updateConditionType(type: MatchingLogicContract.ConditionType) {
         setState { copy(conditionType = type, validationError = null) }
@@ -331,6 +341,15 @@ class MatchingLogicViewModel @Inject constructor(
         }
     }
 
+    private fun toggleKind(kind: NotificationKind) {
+        setState {
+            copy(
+                selectedKinds = if (kind in selectedKinds) selectedKinds - kind else selectedKinds + kind,
+                validationError = null,
+            )
+        }
+    }
+
     private fun toggleDay(day: DayOfWeek) {
         setState {
             copy(
@@ -387,6 +406,8 @@ class MatchingLogicViewModel @Inject constructor(
             } else {
                 regexErrorFor(state.matchingOperator, state.effectiveValues())
             }
+        MatchingLogicContract.ConditionType.NOTIFICATION_KIND ->
+            if (state.selectedKinds.isEmpty()) UiText.StringResource(R.string.matching_logic_error_kinds_required) else null
         MatchingLogicContract.ConditionType.DAY_OF_WEEK ->
             if (state.selectedDays.isEmpty()) UiText.StringResource(R.string.matching_logic_error_days_required) else null
         MatchingLogicContract.ConditionType.TIME_RANGE -> null
@@ -436,6 +457,7 @@ class MatchingLogicViewModel @Inject constructor(
             ignoreCase = state.matchingIgnoreCase,
             negate = state.matchingNegate,
         )
+        MatchingLogicContract.ConditionType.NOTIFICATION_KIND -> RuleCondition.NotificationKindCondition(id = id, kinds = state.selectedKinds)
         MatchingLogicContract.ConditionType.DAY_OF_WEEK -> RuleCondition.DayOfWeekCondition(id = id, days = state.selectedDays)
         MatchingLogicContract.ConditionType.TIME_RANGE -> RuleCondition.TimeRangeCondition(id = id, start = state.startTime, end = state.endTime)
         MatchingLogicContract.ConditionType.DETECTED_VALUE -> buildDetectedCondition(state, id)

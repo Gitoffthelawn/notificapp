@@ -3,6 +3,7 @@ package dev.gaferneira.notificapp.core.extraction
 import dev.gaferneira.notificapp.domain.model.ConditionCombinator
 import dev.gaferneira.notificapp.domain.model.MatchingCondition
 import dev.gaferneira.notificapp.domain.model.MatchingOperator
+import dev.gaferneira.notificapp.domain.model.NotificationKind
 import dev.gaferneira.notificapp.domain.model.RuleCondition
 import dev.gaferneira.notificapp.testutil.createTestCondition
 import dev.gaferneira.notificapp.testutil.createTestDayOfWeekCondition
@@ -617,6 +618,44 @@ class RuleMatcherTest {
             // Then: it matches only that day
             result shouldBe true
         }
+    }
+
+    // endregion
+
+    // region NotificationKindCondition
+
+    private fun kindMatches(category: String?, vararg kinds: NotificationKind): Boolean = RuleMatcher.matches(
+        createTestNotification(category = category),
+        listOf(RuleCondition.NotificationKindCondition(id = "k", kinds = kinds.toSet())),
+        FIXED_NOW,
+    )
+
+    @Test
+    fun `kind matches when the declared kind is one of the selected`() {
+        kindMatches("msg", NotificationKind.CALL, NotificationKind.MESSAGE) shouldBe true
+    }
+
+    @Test
+    fun `kind does not match when the declared kind is not selected`() {
+        kindMatches("promo", NotificationKind.MESSAGE) shouldBe false
+    }
+
+    @Test
+    fun `an empty kind set never matches`() {
+        kindMatches("msg") shouldBe false
+        kindMatches("") shouldBe false
+    }
+
+    @Test
+    fun `an unknown category never matches, not even not specified`() {
+        kindMatches(null, *NotificationKind.entries.toTypedArray()) shouldBe false
+    }
+
+    @Test
+    fun `not specified matches a notification without a category or with one that is not offered`() {
+        kindMatches("", NotificationKind.NOT_SPECIFIED) shouldBe true
+        kindMatches("progress", NotificationKind.NOT_SPECIFIED) shouldBe true
+        kindMatches("msg", NotificationKind.NOT_SPECIFIED) shouldBe false
     }
 
     // endregion

@@ -80,6 +80,26 @@ class DatabaseMigrationTest {
     }
 
     @Test
+    fun migrate2To3_keepsNotificationsWithAnUnknownCategory() {
+        helper.createDatabase(TEST_DB, 2).use { db ->
+            db.execSQL(
+                """
+                INSERT INTO notifications (id, package_name, app_name, title, raw_content, timestamp, is_processed)
+                VALUES ('n1', 'com.example', 'Example', 'Title', 'Title', 1000, 0)
+                """.trimIndent(),
+            )
+        }
+
+        helper.runMigrationsAndValidate(TEST_DB, 3, true, *APP_DATABASE_MIGRATIONS).use { db ->
+            db.query("SELECT title, category FROM notifications WHERE id = 'n1'").use { cursor ->
+                cursor.moveToFirst() shouldBe true
+                cursor.getString(0) shouldBe "Title"
+                cursor.isNull(1) shouldBe true
+            }
+        }
+    }
+
+    @Test
     fun redactContent_clearsStoredActionButtons() = runBlocking<Unit> {
         helper.createDatabase(TEST_DB, AppDatabase.CURRENT_VERSION).close()
         withRoomDatabase { db ->

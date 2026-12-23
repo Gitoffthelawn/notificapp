@@ -84,7 +84,7 @@ Not committed; open an issue to discuss before building. Roughly ordered by valu
   - **Reject calls** — first check whether "Tap a notification button" can already press Decline on a call notification; a dedicated action would need a phone permission
   - **Secret, Sticky** — text hidden on the lock screen, comes back after a swipe. Listeners are not known to be able to change another app's notification, so each would dismiss the original and post a copy: build on "Post a summary notification" and inherit its limits. Secret may also show the original briefly before it is replaced
 - **More triggers**, by permission cost:
-  - **No new permission** — the category the source app declares (message, call, alarm, promo…), multi-week schedules (every other week), pocket check (proximity sensor)
+  - **No new permission** — multi-week schedules (every other week), pocket check (proximity sensor)
   - **New permission, asked only when a rule uses it** — contact (contacts; matching the sender name in the title covers the simple case today), Bluetooth device (nearby devices), Wi-Fi network and place (location, in the background). Location is the most sensitive permission the app would hold: needs a clear reason and a `PRIVACY.md` update
   - **"Is urgent" and topic detection** — on-device only; belongs to [On-Device AI](#on-device-ai-extraction-future-optional-flavor)
 - **Bulk re-extraction** — after fixing a rule's extraction, re-run only extraction over stored history (preview old → new, transactional apply, never re-running actions); the single-notification version already exists

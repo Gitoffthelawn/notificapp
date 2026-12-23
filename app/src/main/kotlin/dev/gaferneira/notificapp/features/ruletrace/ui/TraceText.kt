@@ -7,6 +7,7 @@ import androidx.compose.ui.res.stringResource
 import dev.gaferneira.notificapp.R
 import dev.gaferneira.notificapp.core.ui.mapping.ui
 import dev.gaferneira.notificapp.core.ui.text.actionOutcomeLabelRes
+import dev.gaferneira.notificapp.core.ui.text.displayName
 import dev.gaferneira.notificapp.core.ui.text.displayText
 import dev.gaferneira.notificapp.core.ui.text.muteRepeatsActionText
 import dev.gaferneira.notificapp.core.ui.text.openAppActionText
@@ -150,6 +151,8 @@ internal fun SeenValue?.text(): String {
         )
         is SeenValue.Day -> stringResource(R.string.rule_trace_seen_value, day.getDisplayName(TextStyle.FULL_STANDALONE, locale))
         is SeenValue.Time -> stringResource(R.string.rule_trace_seen_value, DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).format(time))
+        is SeenValue.Kind -> kind?.let { stringResource(R.string.rule_trace_seen_value, it.displayName()) }
+            ?: stringResource(R.string.rule_trace_seen_kind_unknown)
         is SeenValue.Extracted -> text?.let { stringResource(R.string.rule_trace_seen_value, it) } ?: stringResource(R.string.rule_trace_seen_no_value)
         is SeenValue.Detected -> text?.let { stringResource(R.string.rule_trace_seen_value, it) } ?: stringResource(R.string.rule_trace_seen_nothing_detected)
         is SeenValue.InvalidPattern -> stringResource(R.string.rule_trace_seen_invalid_pattern, pattern)

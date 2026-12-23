@@ -229,10 +229,13 @@ class RuleJsonCodecGoldenFileTest {
         wireNames.forEach { golden shouldContain "\"type\": \"$it\"" }
     }
 
+    /** As [typesAddedAfterV1]: their round trip lives in RuleJsonCodecTest. */
+    private val conditionsAddedAfterV1 = setOf(RuleCondition.NotificationKindCondition::class)
+
     @Test
     fun `the golden file contains every condition subtype`() {
         // Given: every permitted subtype of the sealed RuleCondition hierarchy
-        val allSubtypes = RuleCondition::class.java.permittedSubclasses.map { it.kotlin }.toSet()
+        val allSubtypes = RuleCondition::class.java.permittedSubclasses.map { it.kotlin }.toSet() - conditionsAddedAfterV1
         allSubtypes.isNotEmpty() shouldBe true
 
         // When: decoding the golden file and walking its condition tree (groups included)

@@ -354,6 +354,7 @@ private fun NotificationEntity.toModel(): Notification = Notification(
     sbnKey = this.sbnKey,
     utcOffsetMinutes = this.utcOffsetMinutes,
     actionButtons = NotificationButtonMapper.decode(actionButtons),
+    category = this.category,
 )
 
 /**
@@ -384,6 +385,7 @@ private fun Notification.toEntity(): NotificationEntity = NotificationEntity(
     utcOffsetMinutes = this.utcOffsetMinutes,
     contentHash = ContentHasher.hash(this.packageName, this.title, this.content),
     actionButtons = NotificationButtonMapper.encode(actionButtons),
+    category = this.category,
 )
 
 /**
