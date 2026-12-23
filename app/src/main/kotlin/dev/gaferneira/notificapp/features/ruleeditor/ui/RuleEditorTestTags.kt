@@ -48,6 +48,7 @@ object RuleEditorTestTags {
     const val MUTE_CONFIRM = "ruleEditor.mute.confirm"
     const val MUTE_EVERY_MATCH = "ruleEditor.mute.everyMatch"
     const val MUTE_ONLY_REPEATS = "ruleEditor.mute.onlyRepeats"
+    const val MUTE_ALERT_AFTER_READ = "ruleEditor.mute.alertAfterRead"
     const val SNOOZE_SWITCH_TO_MUTE = "ruleEditor.snooze.switchToMute"
     const val MUTE_SILENCE_QUESTION = "ruleEditor.mute.silenceQuestion"
     const val MUTE_APP_SETTINGS = "ruleEditor.mute.appSettings"

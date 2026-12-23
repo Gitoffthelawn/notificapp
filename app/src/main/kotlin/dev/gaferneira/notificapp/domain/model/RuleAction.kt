@@ -153,13 +153,14 @@ data class RuleAction(
 
         /**
          * Create a mute action. [MuteMode.EVERY_MATCH] stores no config, which is also how a mute without a
-         * mode is read.
+         * mode is read. [alertAfterRead] is on unless stored as off, so only "off" is written.
          */
         fun createMute(
             id: String,
             mode: MuteMode = MuteMode.EVERY_MATCH,
             windowMinutes: Int = DEFAULT_MUTE_WINDOW_MINUTES,
             isEnabled: Boolean = true,
+            alertAfterRead: Boolean = true,
         ): RuleAction = RuleAction(
             id = id,
             type = ActionType.MUTE_NOTIFICATION,
@@ -167,10 +168,11 @@ data class RuleAction(
             config = if (mode == MuteMode.EVERY_MATCH) {
                 emptyMap()
             } else {
-                mapOf(
-                    MUTE_MODE_KEY to mode.name.lowercase(),
-                    MUTE_WINDOW_MINUTES_KEY to windowMinutes.coerceIn(MIN_MUTE_WINDOW_MINUTES, MAX_MUTE_WINDOW_MINUTES).toString(),
-                )
+                buildMap {
+                    put(MUTE_MODE_KEY, mode.name.lowercase())
+                    put(MUTE_WINDOW_MINUTES_KEY, windowMinutes.coerceIn(MIN_MUTE_WINDOW_MINUTES, MAX_MUTE_WINDOW_MINUTES).toString())
+                    if (!alertAfterRead) put(MUTE_ALERT_AFTER_READ_KEY, "false")
+                }
             },
         )
 

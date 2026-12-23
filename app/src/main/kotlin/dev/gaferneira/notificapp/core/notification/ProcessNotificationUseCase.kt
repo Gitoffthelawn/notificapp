@@ -8,6 +8,7 @@ import dev.gaferneira.notificapp.core.notification.action.ActionDispatcher
 import dev.gaferneira.notificapp.core.notification.action.ActionPlan
 import dev.gaferneira.notificapp.core.notification.action.MuteRepeatTracker
 import dev.gaferneira.notificapp.core.notification.action.MuteScope
+import dev.gaferneira.notificapp.core.notification.action.MuteWindowSpec
 import dev.gaferneira.notificapp.core.notification.action.SnoozeReleaseTracker
 import dev.gaferneira.notificapp.core.notification.action.conversationKey
 import dev.gaferneira.notificapp.domain.model.ActionOutcome
@@ -20,6 +21,7 @@ import dev.gaferneira.notificapp.domain.model.Notification
 import dev.gaferneira.notificapp.domain.model.RuleAction
 import dev.gaferneira.notificapp.domain.model.RuleExecution
 import dev.gaferneira.notificapp.domain.model.RuleMatch
+import dev.gaferneira.notificapp.domain.model.getMuteAlertAfterRead
 import dev.gaferneira.notificapp.domain.model.getMuteWindowMinutes
 import dev.gaferneira.notificapp.domain.model.saveDataFields
 import dev.gaferneira.notificapp.domain.repository.NotificationRepository
@@ -91,6 +93,9 @@ class ProcessNotificationUseCase @Inject constructor(
                 Timber.d("Monitoring paused; skipping notification from ${notification.packageName}")
                 return@withContext Result.success(emptyList())
             }
+
+            // Before any early return: even a duplicate shows that an app removal was only a refresh.
+            muteRepeatTracker.onPosted(notification.conversationKey(), notification.sbnKey)
 
             // The OS re-posts a snoozed notification when its snooze ends (a Snooze action, or a Mute's
             // momentary one). It was already captured and processed when first posted, so re-processing it would store a duplicate and re-run every
@@ -245,15 +250,17 @@ class ProcessNotificationUseCase @Inject constructor(
         val repeats = plan.repeatMutes.associateBy { MuteScope(matches[it.ruleIndex].rule.id, it.action.id) }
         if (plan.mute == null && repeats.isEmpty()) return null
         val conversation = notification.conversationKey()
-        val lengths = repeats.mapValues { it.value.action.getMuteWindowMinutes() * MILLIS_PER_MINUTE }
+        val windows = repeats.mapValues {
+            MuteWindowSpec(it.value.action.getMuteWindowMinutes() * MILLIS_PER_MINUTE, it.value.action.getMuteAlertAfterRead())
+        }
         // An "every match" mute runs whatever the windows say, so they are only claimed if it fails.
-        val opened = if (plan.mute == null) muteRepeatTracker.claim(conversation, lengths) else emptySet()
+        val opened = if (plan.mute == null) muteRepeatTracker.claim(conversation, windows, notification.sbnKey) else emptySet()
         val pick = plan.mute ?: repeats.entries.firstOrNull { it.key !in opened }?.value
         val outcome = if (pick == null) ActionOutcome.SUCCESS else execute(pick)
         when {
             pick == null -> Unit
             outcome == ActionOutcome.SUCCESS -> muteRepeatTracker.release(conversation, opened)
-            plan.mute != null -> muteRepeatTracker.claim(conversation, lengths)
+            plan.mute != null -> muteRepeatTracker.claim(conversation, windows, notification.sbnKey)
         }
         val reasons = when {
             pick == null -> repeats.keys.associateWith { ActionResultReason.FIRST_ALERTED }

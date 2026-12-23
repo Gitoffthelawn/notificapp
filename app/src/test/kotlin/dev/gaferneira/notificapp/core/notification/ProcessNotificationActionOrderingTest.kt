@@ -2,6 +2,7 @@ package dev.gaferneira.notificapp.core.notification
 
 import dev.gaferneira.notificapp.core.extraction.RuleEngine
 import dev.gaferneira.notificapp.core.notification.action.ActionDispatcher
+import dev.gaferneira.notificapp.core.notification.action.MuteRemovalSignal
 import dev.gaferneira.notificapp.core.notification.action.SystemNotificationController
 import dev.gaferneira.notificapp.core.notification.action.SystemNotificationControllerHolder
 import dev.gaferneira.notificapp.core.notification.action.opennotification.OpenNotificationActionExecutor
@@ -414,6 +415,20 @@ class ProcessNotificationActionOrderingTest {
         post("family", r)
 
         executed shouldBe listOf("m")
+    }
+
+    @Test
+    fun `after the user reads the chat the next message alerts again`() = runTest(testDispatcher) {
+        val r = rule("a", repeats("m"))
+
+        post("family", r)
+        post("family", r)
+        executed shouldBe listOf("m")
+        muteRepeatTracker.onRemoved("source-key", MuteRemovalSignal.READ_BY_USER)
+        val third = post("family", r)
+
+        executed shouldBe listOf("m")
+        third.single().actionResults.single().reason shouldBe ActionResultReason.FIRST_ALERTED
     }
 
     @Test

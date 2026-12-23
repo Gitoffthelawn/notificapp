@@ -23,6 +23,8 @@ import dev.gaferneira.notificapp.core.notification.NotificationNormalizer
 import dev.gaferneira.notificapp.core.notification.ProcessNotificationUseCase
 import dev.gaferneira.notificapp.core.notification.action.CurrentTimeProvider
 import dev.gaferneira.notificapp.core.notification.action.MUTE_SNOOZE_MILLIS
+import dev.gaferneira.notificapp.core.notification.action.MuteRemovalPolicy
+import dev.gaferneira.notificapp.core.notification.action.MuteRepeatTracker
 import dev.gaferneira.notificapp.core.notification.action.NetworkRetryDebouncer
 import dev.gaferneira.notificapp.core.notification.action.NotificationMuteWindow
 import dev.gaferneira.notificapp.core.notification.action.SnoozeReleaseTracker
@@ -72,6 +74,9 @@ class NotificappListenerService :
 
     @Inject
     lateinit var snoozeReleaseTracker: SnoozeReleaseTracker
+
+    @Inject
+    lateinit var muteRepeatTracker: MuteRepeatTracker
 
     @Inject
     lateinit var systemNotificationControllerHolder: SystemNotificationControllerHolder
@@ -328,6 +333,13 @@ class NotificappListenerService :
             // Start clearing now so a subsequent same-key post cannot overtake the removal.
             serviceScope.launch(start = CoroutineStart.UNDISPATCHED) {
                 snoozeReleaseTracker.clear(sbnKey)
+            }
+        }
+
+        MuteRemovalPolicy.signalFor(reason)?.let { signal ->
+            // Started now for the same reason: the next post must not be judged before this removal.
+            serviceScope.launch(start = CoroutineStart.UNDISPATCHED) {
+                muteRepeatTracker.onRemoved(sbnKey, signal)
             }
         }
 

@@ -5,6 +5,7 @@ import dev.gaferneira.notificapp.core.ui.mvi.MviViewModel
 import dev.gaferneira.notificapp.domain.model.DEFAULT_MUTE_WINDOW_MINUTES
 import dev.gaferneira.notificapp.domain.model.MuteMode
 import dev.gaferneira.notificapp.domain.model.RuleAction
+import dev.gaferneira.notificapp.domain.model.getMuteAlertAfterRead
 import dev.gaferneira.notificapp.domain.model.getMuteMode
 import dev.gaferneira.notificapp.domain.model.getMuteWindowMinutes
 import dev.gaferneira.notificapp.features.ruleeditor.contract.MuteNotificationContract.UiEffect
@@ -28,6 +29,7 @@ class MuteNotificationViewModel @Inject constructor() : MviViewModel<UiState, Ui
             is UiEvent.Initialize -> initialize(event)
             is UiEvent.SelectMode -> setState { copy(mode = event.mode) }
             is UiEvent.ChangeWindow -> setState { copy(windowMinutes = event.minutes) }
+            is UiEvent.ChangeAlertAfterRead -> setState { copy(alertAfterRead = event.enabled) }
             UiEvent.ToggleApps -> setState { copy(appsExpanded = !appsExpanded) }
             is UiEvent.OpenAppSettings -> sendEffect(UiEffect.OpenAppSettings(event.packageName))
             UiEvent.OpenSystemSettings -> sendEffect(UiEffect.OpenSystemSettings)
@@ -45,6 +47,7 @@ class MuteNotificationViewModel @Inject constructor() : MviViewModel<UiState, Ui
                 apps = if (event.isIncludeMode) event.targetApps else persistentListOf(),
                 mode = event.initial?.getMuteMode() ?: MuteMode.EVERY_MATCH,
                 windowMinutes = event.initial?.getMuteWindowMinutes() ?: DEFAULT_MUTE_WINDOW_MINUTES,
+                alertAfterRead = event.initial?.getMuteAlertAfterRead() ?: true,
             )
         }
     }
@@ -59,6 +62,7 @@ class MuteNotificationViewModel @Inject constructor() : MviViewModel<UiState, Ui
                     mode = uiState.value.mode,
                     windowMinutes = uiState.value.windowMinutes,
                     isEnabled = initial?.isEnabled ?: true,
+                    alertAfterRead = uiState.value.alertAfterRead,
                 ),
             ),
         )

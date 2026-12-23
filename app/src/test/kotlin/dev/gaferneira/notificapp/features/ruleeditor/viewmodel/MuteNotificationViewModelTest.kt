@@ -5,6 +5,7 @@ import dev.gaferneira.notificapp.domain.model.ActionType
 import dev.gaferneira.notificapp.domain.model.AppInfo
 import dev.gaferneira.notificapp.domain.model.MuteMode
 import dev.gaferneira.notificapp.domain.model.RuleAction
+import dev.gaferneira.notificapp.domain.model.getMuteAlertAfterRead
 import dev.gaferneira.notificapp.domain.model.muteRepeatsWindowMinutesOrNull
 import dev.gaferneira.notificapp.features.ruleeditor.contract.MuteNotificationContract.UiEffect
 import dev.gaferneira.notificapp.features.ruleeditor.contract.MuteNotificationContract.UiEvent
@@ -172,6 +173,27 @@ class MuteNotificationViewModelTest {
 
             awaitItem().shouldBeInstanceOf<UiEffect.Save>().action.muteRepeatsWindowMinutesOrNull() shouldBe 30
         }
+    }
+
+    @Test
+    fun `alerting after a read is on by default and can be switched off`() = runTest(dispatcher) {
+        viewModel.effect.test {
+            initialize()
+            state.alertAfterRead shouldBe true
+
+            viewModel.onEvent(UiEvent.SelectMode(MuteMode.ONLY_REPEATS))
+            viewModel.onEvent(UiEvent.ChangeAlertAfterRead(false))
+            viewModel.onEvent(UiEvent.Confirm)
+
+            awaitItem().shouldBeInstanceOf<UiEffect.Save>().action.getMuteAlertAfterRead() shouldBe false
+        }
+    }
+
+    @Test
+    fun `editing a mute with alert after read off keeps it off`() {
+        initialize(initial = RuleAction.createMute("mute", MuteMode.ONLY_REPEATS, alertAfterRead = false))
+
+        state.alertAfterRead shouldBe false
     }
 
     @Test

@@ -8,9 +8,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Info
@@ -19,6 +21,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -155,11 +158,21 @@ private fun WhichOnes(
             modifier = Modifier.testTag(RuleEditorTestTags.MUTE_ONLY_REPEATS),
         )
         AnimatedVisibility(visible = state.mode == MuteMode.ONLY_REPEATS) {
-            ThrottleWindowSelector(
-                selectedMinutes = state.windowMinutes,
-                onWindowChange = { onEvent(UiEvent.ChangeWindow(it)) },
-                titleRes = R.string.mute_window_title,
-            )
+            Column(
+                modifier = Modifier.padding(top = NotificappTheme.tokens.spacing.sm),
+                verticalArrangement = Arrangement.spacedBy(NotificappTheme.tokens.spacing.md),
+            ) {
+                ThrottleWindowSelector(
+                    selectedMinutes = state.windowMinutes,
+                    onWindowChange = { onEvent(UiEvent.ChangeWindow(it)) },
+                    titleRes = R.string.mute_window_title,
+                )
+                AlertAfterReadRow(
+                    checked = state.alertAfterRead,
+                    onCheckedChange = { onEvent(UiEvent.ChangeAlertAfterRead(it)) },
+                    modifier = Modifier.testTag(RuleEditorTestTags.MUTE_ALERT_AFTER_READ),
+                )
+            }
         }
     }
 }
@@ -186,6 +199,33 @@ private fun MuteModeOption(
             Text(text = title, style = MaterialTheme.typography.bodyMedium, color = tokens.colors.textPrimary)
             subtitle?.let { MuteBodyText(it) }
         }
+    }
+}
+
+@Composable
+private fun AlertAfterReadRow(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val tokens = NotificappTheme.tokens
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = tokens.sizes.minTouchTarget)
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(tokens.spacing.md),
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(R.string.mute_alert_after_read),
+                style = MaterialTheme.typography.bodyMedium,
+                color = tokens.colors.textPrimary,
+            )
+            MuteBodyText(stringResource(R.string.mute_alert_after_read_supporting))
+        }
+        Switch(checked = checked, onCheckedChange = null)
     }
 }
 

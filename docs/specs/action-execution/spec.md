@@ -86,15 +86,16 @@ Limitations: a very short sound may be heard; the hint is device-wide, so anothe
 - **THEN** no hint is requested
 
 ### Requirement: Mute only repeats
-A `MUTE_NOTIFICATION` action SHALL read `mute_mode` (`only_repeats`; absent or unknown means every match) and, for "only repeats", `mute_window_minutes` (default 10, clamped to 1..1440). With "only repeats", the first notification of a conversation alerts and later ones within the window are muted.
+A `MUTE_NOTIFICATION` action SHALL read `mute_mode` (`only_repeats`; absent or unknown means every match) and, for "only repeats", `mute_window_minutes` (default 10, clamped to 1..1440) and `mute_alert_after_read` (only `false` turns it off; absent or unknown is on). With "only repeats", the first notification of a conversation alerts and later ones within the window are muted.
 
 - A conversation is the package plus the notification's `shortcutId` when present, else the package plus the normalized title, else the package. The `sbnKey` is not used, because some apps reuse one id for every conversation. The `shortcutId` is held in memory only: it is never stored, exported, shared or logged.
-- The window is fixed and opened by the notification that alerted, per rule, action and conversation. A muted repeat does not extend it. A different window length starts fresh.
+- The window is fixed and opened by the notification that alerted, per rule, action and conversation. A muted repeat does not extend it. A different window length starts fresh; a changed `mute_alert_after_read` applies to the open window without restarting it.
+- With `mute_alert_after_read` on, the window also ends once a notification the conversation posted while it was open is gone because the user saw it, so the next message alerts and opens a new window. A click, a swipe or clear all ends it at once. A removal by the app (cancel, cancel all, cancelled group summary) ends it only if the conversation does not post again within 1 second, which is a refresh. A snooze (including the mute's own), a cancel by a notification listener (including this app's) and every other removal reason are ignored. An `sbnKey` shared by several conversations ends the windows of all of them. With it off, the window always lasts its whole length.
 - "Every match" mutes are considered first. A notification that gets muted opens no window. One that stays audible (including when the mute is `SKIPPED` or `FAILED`) opens a window for every "only repeats" mute that has none. A first notification for one rule does not stop another rule's mute.
 - A dismiss or snooze that removes the notification opens no window. Dry-run rules open none.
 - A first match records `SUCCESS` with reason `first_alerted`, without requesting a mute. A muted repeat records `SUCCESS` with reason `repeat_muted`. An "only repeats" mute has no reason when the mute did not succeed, or when another mute silenced the notification.
 
-Limits: the windows live in memory, so after a process restart the next message may alert once more. A message identical to one seen recently is skipped as a duplicate and is therefore not muted.
+Limits: the app only sees that the notification is gone, not that the chat was read, so swiping it away also ends the window, and reading the chat in an app that leaves its notification up does not. The windows live in memory, so after a process restart the next message may alert once more. A message identical to one seen recently is skipped as a duplicate and is therefore not muted.
 
 #### Scenario: Second message of a conversation
 - **WHEN** two notifications of one conversation match an "only repeats" mute within its window
@@ -104,6 +105,18 @@ Limits: the windows live in memory, so after a process restart the next message 
 #### Scenario: Window elapses
 - **WHEN** a match arrives after the window opened by the last audible one has elapsed
 - **THEN** it is not muted and opens a new window
+
+#### Scenario: Chat read
+- **WHEN** the user opens or swipes away the notification of a conversation with an open window and `mute_alert_after_read` on
+- **THEN** the next message of that conversation alerts and opens a new window
+
+#### Scenario: App refreshes its notification
+- **WHEN** the app removes the notification and posts the conversation again within 1 second
+- **THEN** the window stays open and the message is muted
+
+#### Scenario: Alert after read is off
+- **WHEN** `mute_alert_after_read` is `false` and the user reads the chat within the window
+- **THEN** the next message is still muted
 
 #### Scenario: Removed notification
 - **WHEN** a dismiss removes a notification that matched an "only repeats" mute

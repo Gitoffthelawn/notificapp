@@ -74,6 +74,13 @@ class MuteE2ETest {
         // Another sender's first message is not
         val leo = e2e.fixture.postMessage(newMarker(), "$SENDER Leo", TEXT)
         verifyStays(leo, removals(leo))
+
+        // Once the app takes the notifications down, as chat apps do for a chat that was read, the next message alerts
+        e2e.fixture.clearNotifications()
+        SystemClock.sleep(STABLE_MS) // a post right after the removal would count as a refresh
+        val anaRemovalsAfterRead = removals(ana)
+        e2e.fixture.postMessage(newMarker(), "$SENDER Ana", TEXT)
+        verifyStays(ana, anaRemovalsAfterRead)
     }
 
     /** How many times the listener logged a snooze of fixture notification [id]; ids of a sender repeat across runs. */

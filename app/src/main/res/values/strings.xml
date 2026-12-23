@@ -2326,6 +2326,8 @@
     <string name="mute_mode_repeats">Only repeats</string>
     <string name="mute_mode_repeats_subtitle">The first one alerts you. More from the same conversation stay silent.</string>
     <string name="mute_window_title">Silence repeats for</string>
+    <string name="mute_alert_after_read">Alert again after I read the chat</string>
+    <string name="mute_alert_after_read_supporting">Off: stays silent for the whole time.</string>
     <string name="mute_repeats_card">Repeats, %1$s</string>
     <string name="mute_repeats_summary">Mute repeats (%1$s)</string>
     <string name="mute_rule_caveat">Android plays the alert before Notificapp can react, so you may hear a brief sound first. Another alert arriving at the same moment may be muted too.</string>

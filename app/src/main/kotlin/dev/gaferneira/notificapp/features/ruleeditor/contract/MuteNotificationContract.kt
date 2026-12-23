@@ -20,6 +20,8 @@ object MuteNotificationContract {
         val mode: MuteMode = MuteMode.EVERY_MATCH,
         /** Only saved with [MuteMode.ONLY_REPEATS]. */
         val windowMinutes: Int = DEFAULT_MUTE_WINDOW_MINUTES,
+        /** Only saved with [MuteMode.ONLY_REPEATS]. */
+        val alertAfterRead: Boolean = true,
     ) {
         val visibleApps: ImmutableList<AppInfo>
             get() = if (appsExpanded) apps else apps.take(COLLAPSED_APP_COUNT).toImmutableList()
@@ -36,6 +38,7 @@ object MuteNotificationContract {
         ) : UiEvent
         data class SelectMode(val mode: MuteMode) : UiEvent
         data class ChangeWindow(val minutes: Int) : UiEvent
+        data class ChangeAlertAfterRead(val enabled: Boolean) : UiEvent
         data object ToggleApps : UiEvent
         data class OpenAppSettings(val packageName: String) : UiEvent
         data object OpenSystemSettings : UiEvent

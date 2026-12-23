@@ -78,13 +78,13 @@ Tapping an existing configurable action card SHALL open the bottom sheet for tha
 - **AND** no option to change the action type is presented
 
 ### Requirement: Mute notification sheet
-The BETA sheet SHALL say, in one short text that holds for both modes, that muted notifications disappear for a moment and then return to the shade without sound. Below it, "Which ones?" SHALL offer "Every match" (the default, also for an action with no mode) and "Only repeats" ("The first one alerts you. More from the same conversation stay silent."), with a window picker (the duration presets and a custom slider, default 10 minutes) shown only for the latter. There SHALL be a visible note that a brief sound may be heard first, because Android plays the alert before Notificapp can react, and that another alert arriving at the same moment may be muted too.
+The BETA sheet SHALL say, in one short text that holds for both modes, that muted notifications disappear for a moment and then return to the shade without sound. Below it, "Which ones?" SHALL offer "Every match" (the default, also for an action with no mode) and "Only repeats" ("The first one alerts you. More from the same conversation stay silent."), with a window picker (the duration presets and a custom slider, default 10 minutes) and, under it, a switch row "Alert again after I read the chat" ("Off: stays silent for the whole time."), on by default, both shown only for the latter. The whole row SHALL toggle, with a switch role and state. There SHALL be a visible note that a brief sound may be heard first, because Android plays the alert before Notificapp can react, and that another alert arriving at the same moment may be muted too.
 
 The alternative SHALL be folded behind the question "Need complete silence?", collapsed when the sheet opens. Expanded, it SHALL say that the user sets the app's notifications to Silent in Android settings, that this affects every notification in the chosen category and not only the rule's matches, and that it does not need this action.
 
 For a rule limited to specific apps (include mode), the expanded part SHALL depend on how many there are. With one app, it names the app and a single "Open <app> settings" button opens its notification settings. With several, it SHALL say that each app has its own setting and show one compact row per app (icon and name); only the first three show until "Show all (N)" is tapped. For an all-apps or exclude rule it SHALL offer one button to the general app notification settings (the app list before Android 13). If a settings screen cannot be opened, a fallback settings screen SHALL open.
 
-Add or Update SHALL add or keep the action, which stores no configuration. Dismissing the sheet SHALL add nothing.
+Add or Update SHALL add or keep the action. "Every match" stores no configuration; "Only repeats" stores the mode and window, and `mute_alert_after_read` only when the switch is off. Dismissing the sheet SHALL add nothing.
 
 #### Scenario: Rule limited to one app
 - **WHEN** the user expands the question for a rule limited to one app

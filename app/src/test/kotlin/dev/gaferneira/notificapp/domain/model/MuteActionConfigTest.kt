@@ -24,6 +24,20 @@ class MuteActionConfigTest {
     }
 
     @Test
+    fun `alert after read is on unless the config says false`() {
+        mute().getMuteAlertAfterRead() shouldBe true
+        mute(MUTE_ALERT_AFTER_READ_KEY to "maybe").getMuteAlertAfterRead() shouldBe true
+        mute(MUTE_ALERT_AFTER_READ_KEY to "false").getMuteAlertAfterRead() shouldBe false
+    }
+
+    @Test
+    fun `alert after read is written only when off and only for only repeats`() {
+        RuleAction.createMute("m", MuteMode.ONLY_REPEATS).config.containsKey(MUTE_ALERT_AFTER_READ_KEY) shouldBe false
+        RuleAction.createMute("m", MuteMode.ONLY_REPEATS, alertAfterRead = false).config[MUTE_ALERT_AFTER_READ_KEY] shouldBe "false"
+        RuleAction.createMute("m", alertAfterRead = false).config shouldBe emptyMap()
+    }
+
+    @Test
     fun `only repeats stores its mode and window, every match stores nothing`() {
         val repeats = RuleAction.createMute("m", MuteMode.ONLY_REPEATS, windowMinutes = 2)
 

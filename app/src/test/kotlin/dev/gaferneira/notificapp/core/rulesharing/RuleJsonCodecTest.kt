@@ -10,6 +10,7 @@ import dev.gaferneira.notificapp.domain.model.ButtonSemanticType
 import dev.gaferneira.notificapp.domain.model.ConditionCombinator
 import dev.gaferneira.notificapp.domain.model.ExtractionSource
 import dev.gaferneira.notificapp.domain.model.LockedBehavior
+import dev.gaferneira.notificapp.domain.model.MUTE_ALERT_AFTER_READ_KEY
 import dev.gaferneira.notificapp.domain.model.MatchingCondition
 import dev.gaferneira.notificapp.domain.model.MatchingOperator
 import dev.gaferneira.notificapp.domain.model.MuteMode
@@ -30,6 +31,7 @@ import dev.gaferneira.notificapp.domain.model.WEBHOOK_TEMPLATE_KEY
 import dev.gaferneira.notificapp.domain.model.defaults
 import dev.gaferneira.notificapp.domain.model.getBroadcastConfig
 import dev.gaferneira.notificapp.domain.model.getLockedBehavior
+import dev.gaferneira.notificapp.domain.model.getMuteAlertAfterRead
 import dev.gaferneira.notificapp.domain.model.getQuickActionButtons
 import dev.gaferneira.notificapp.domain.model.getSnoozeMode
 import dev.gaferneira.notificapp.domain.model.getTapActionTarget
@@ -453,6 +455,17 @@ class RuleJsonCodecTest {
         val decoded = RuleJsonCodec.decode(RuleJsonCodec.encode(muteRule)).getOrThrow().single().rule.actions.single()
 
         decoded.muteRepeatsWindowMinutesOrNull() shouldBe 25
+    }
+
+    @Test
+    fun `alert after read round-trips when off and defaults to on without the key`() {
+        fun roundTrip(action: RuleAction) = RuleJsonCodec.decode(RuleJsonCodec.encode(rule.copy(actions = persistentListOf(action))))
+            .getOrThrow().single().rule.actions.single()
+
+        roundTrip(RuleAction.createMute("a1", MuteMode.ONLY_REPEATS, alertAfterRead = false)).getMuteAlertAfterRead() shouldBe false
+        val withoutKey = roundTrip(RuleAction.createMute("a1", MuteMode.ONLY_REPEATS))
+        withoutKey.config.containsKey(MUTE_ALERT_AFTER_READ_KEY) shouldBe false
+        withoutKey.getMuteAlertAfterRead() shouldBe true
     }
 
     @Test

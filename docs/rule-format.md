@@ -151,6 +151,7 @@ For `create_alarm`, `alarm_silence_after_seconds` is the maximum duration of an 
 |---|---|
 | `mute_mode` | `only_repeats` mutes only the later notifications of a conversation; absent or unknown mutes every match |
 | `mute_window_minutes` | With `only_repeats`: how long after an audible notification the next ones are muted, `1` to `1440` (default `10`; out-of-range values are clamped) |
+| `mute_alert_after_read` | With `only_repeats`: unless `"false"`, the window also ends once the conversation's notification is gone because the user saw it. Absent or unknown means on. The app only sees that the notification is gone, not that it was read |
 
 `tap_notification_action` is **BETA** and targets one button on the live source notification. Its config is written by `domain/model/TapNotificationActionConfig.kt`. All config values are strings.
 

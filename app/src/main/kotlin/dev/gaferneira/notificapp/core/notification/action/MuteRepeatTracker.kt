@@ -36,40 +36,92 @@ private fun conversationTitle(title: String): String = Normalizer.normalize(titl
 /** The "only repeats" mute a window belongs to. Action ids alone are not unique across rules. */
 data class MuteScope(val ruleId: String, val actionId: String)
 
+/** A mute's window: its [length] in milliseconds, and whether the user seeing the conversation ends it. */
+data class MuteWindowSpec(val length: Long, val endsOnRead: Boolean)
+
+/** How long after an app removes a notification a new post still counts as a refresh of it. */
+private const val REFRESH_GRACE_MILLIS = 1_000L
+
 /**
  * The open windows of "only repeats" mutes: a window is opened by the notification that alerted and has a
- * fixed length, so muted repeats do not extend it. In memory only: after a process restart the next message
- * may alert once more.
+ * fixed length, so muted repeats do not extend it. A window that ends on read also closes once the
+ * conversation's notification is gone, see [onRemoved]. In memory only: after a process restart the next
+ * message may alert once more.
  */
 @Singleton
 class MuteRepeatTracker @Inject constructor(private val timeProvider: CurrentTimeProvider) {
     private data class Key(val scope: MuteScope, val conversation: ConversationKey)
 
-    private data class Window(val openedAt: Long, val length: Long) {
+    private data class Window(
+        val openedAt: Long,
+        val length: Long,
+        val endsOnRead: Boolean,
+        /** Every `sbnKey` the conversation posted with while the window is open. */
+        val sbnKeys: Set<String>,
+        /** When the app removed the notification, until a post shows it was only a refresh. */
+        val appRemovedAt: Long? = null,
+    ) {
         /** A clock set back counts as expired, so it can't keep a conversation silent. */
-        fun isOpen(now: Long): Boolean = now - openedAt in 0 until length
+        fun isOpen(now: Long): Boolean = now - openedAt in 0 until length &&
+            (appRemovedAt == null || now - appRemovedAt in 0..REFRESH_GRACE_MILLIS)
     }
 
     private val windows = mutableMapOf<Key, Window>()
     private val mutex = Mutex()
 
     /**
-     * Atomically opens a window for every scope in [lengths] (milliseconds) that has none of that length open
-     * for [conversation]. Returns the scopes it opened; the others are repeats.
+     * Atomically opens a window for every scope in [specs] that has none of that length open for
+     * [conversation]. Returns the scopes it opened; the others are repeats.
      */
-    suspend fun claim(conversation: ConversationKey, lengths: Map<MuteScope, Long>): Set<MuteScope> = mutex.withLock {
+    suspend fun claim(
+        conversation: ConversationKey,
+        specs: Map<MuteScope, MuteWindowSpec>,
+        sbnKey: String?,
+    ): Set<MuteScope> = mutex.withLock {
         val now = timeProvider.nowEpochMillis()
-        windows.values.removeAll { !it.isOpen(now) }
-        lengths.filter { (scope, length) ->
+        recordPost(now, conversation, sbnKey)
+        specs.filter { (scope, spec) ->
             val key = Key(scope, conversation)
-            val isFirst = windows[key]?.length != length
-            if (isFirst) windows[key] = Window(now, length)
-            isFirst
+            val open = windows[key]?.takeIf { it.length == spec.length }
+            windows[key] = open?.copy(endsOnRead = spec.endsOnRead)
+                ?: Window(now, spec.length, spec.endsOnRead, setOfNotNull(sbnKey))
+            open == null
         }.keys
+    }
+
+    /** Records that [conversation] posted, whether or not the post is then claimed (a duplicate is not). */
+    suspend fun onPosted(conversation: ConversationKey, sbnKey: String?) {
+        mutex.withLock { recordPost(timeProvider.nowEpochMillis(), conversation, sbnKey) }
+    }
+
+    /** The notification [sbnKey] is gone: closes, or marks for closing, the windows that end on read. */
+    suspend fun onRemoved(sbnKey: String, signal: MuteRemovalSignal) {
+        mutex.withLock {
+            val now = timeProvider.nowEpochMillis()
+            prune(now)
+            val affected = windows.filterValues { it.endsOnRead && sbnKey in it.sbnKeys }
+            when (signal) {
+                MuteRemovalSignal.READ_BY_USER -> affected.keys.forEach(windows::remove)
+                MuteRemovalSignal.REMOVED_BY_APP -> affected.forEach { (key, window) ->
+                    windows[key] = window.copy(appRemovedAt = window.appRemovedAt ?: now)
+                }
+            }
+        }
     }
 
     /** Closes the windows [claim] just opened, for a notification that was muted and so never heard. */
     suspend fun release(conversation: ConversationKey, scopes: Set<MuteScope>) {
         mutex.withLock { scopes.forEach { windows.remove(Key(it, conversation)) } }
+    }
+
+    private fun prune(now: Long) {
+        windows.values.removeAll { !it.isOpen(now) }
+    }
+
+    private fun recordPost(now: Long, conversation: ConversationKey, sbnKey: String?) {
+        prune(now)
+        windows.filterKeys { it.conversation == conversation }.forEach { (key, window) ->
+            windows[key] = window.copy(appRemovedAt = null, sbnKeys = window.sbnKeys + listOfNotNull(sbnKey))
+        }
     }
 }

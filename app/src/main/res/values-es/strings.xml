@@ -2358,6 +2358,8 @@
     <string name="mute_mode_repeats">Solo las repetidas</string>
     <string name="mute_mode_repeats_subtitle">La primera te avisa. Las siguientes de la misma conversación llegan en silencio.</string>
     <string name="mute_window_title">Silenciar repetidas durante</string>
+    <string name="mute_alert_after_read">Avisar de nuevo después de leer el chat</string>
+    <string name="mute_alert_after_read_supporting">Desactivado: sigue en silencio todo el tiempo.</string>
     <string name="mute_repeats_card">Repetidas, %1$s</string>
     <string name="mute_repeats_summary">Silenciar repetidas (%1$s)</string>
     <string name="mute_rule_caveat">Android reproduce la alerta antes de que Notificapp pueda reaccionar, así que puede que oigas un sonido breve. Otra alerta que llegue en ese momento también puede silenciarse.</string>
