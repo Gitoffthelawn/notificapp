@@ -22,6 +22,7 @@ import dev.gaferneira.notificapp.core.notification.NotificationCaptureFilter
 import dev.gaferneira.notificapp.core.notification.NotificationNormalizer
 import dev.gaferneira.notificapp.core.notification.ProcessNotificationUseCase
 import dev.gaferneira.notificapp.core.notification.action.CurrentTimeProvider
+import dev.gaferneira.notificapp.core.notification.action.LiveNotification
 import dev.gaferneira.notificapp.core.notification.action.MUTE_SNOOZE_MILLIS
 import dev.gaferneira.notificapp.core.notification.action.MuteRemovalPolicy
 import dev.gaferneira.notificapp.core.notification.action.MuteRepeatTracker
@@ -193,6 +194,10 @@ class NotificappListenerService :
     }
 
     override fun snooze(sbnKey: String, durationMs: Long) = snoozeNotification(sbnKey, durationMs)
+
+    override fun liveNotifications(packageName: String): List<LiveNotification>? = activeNotifications
+        ?.filter { it.packageName == packageName }
+        ?.map { it.toLiveNotification() }
 
     override fun isDismissable(sbnKey: String): Boolean {
         val sbn = findActiveNotification(sbnKey)

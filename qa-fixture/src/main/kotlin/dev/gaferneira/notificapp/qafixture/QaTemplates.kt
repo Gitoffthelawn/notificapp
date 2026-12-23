@@ -36,6 +36,7 @@ object QaTemplates {
         Sample("hold-until-5pm", "Weekend deals", "New offers for you", Kind.QUIET),
         Sample("large-purchase-alert", "Card alert", "Purchase of \$250.00 at Electro Store", Kind.ALERT),
         Sample("mute-promotions", "Weekend offer", "Get 40% off everything today only", Kind.QUIET),
+        Sample("only-latest-update", "Your order", "Your courier is 3 stops away", Kind.QUIET),
         Sample("package-delivery-tracker", "Order 1Z999AA10123456784", "Your package was delivered to the front door", Kind.TRACK),
         Sample("partner-priority-reminder", "Name", "Can you call me when you're free?", Kind.ALERT),
         Sample("push-to-my-other-devices-with-ntfy", "Delivery update", "Your package has shipped", Kind.ACT),

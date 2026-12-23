@@ -78,6 +78,27 @@ internal interface RuleExecutionDao {
     suspend fun getRecentExecutionsForPackageSince(packageName: String, since: Long): List<RuleExecutionEntity>
 
     /**
+     * Which of [sbnKeys] hold a notification matched by [ruleId] in a live run, judged by the latest
+     * notification stored under each key. One query for all the keys; the `(package_name, timestamp)` index
+     * narrows both sides, as `sbn_key` has none.
+     */
+    @Query(
+        """
+        SELECT n.sbn_key FROM notifications n
+        WHERE n.package_name = :packageName AND n.sbn_key IN (:sbnKeys)
+          AND EXISTS (
+              SELECT 1 FROM rule_executions re
+              WHERE re.notification_id = n.id AND re.rule_id = :ruleId AND re.was_dry_run = 0
+          )
+          AND NOT EXISTS (
+              SELECT 1 FROM notifications newer
+              WHERE newer.package_name = n.package_name AND newer.sbn_key = n.sbn_key AND newer.timestamp > n.timestamp
+          )
+        """,
+    )
+    suspend fun getSbnKeysMatchedByRule(ruleId: String, packageName: String, sbnKeys: List<String>): List<String>
+
+    /**
      * Insert a rule execution, or update it in place when the id already exists.
      *
      * Must be an in-place upsert, never `OnConflictStrategy.REPLACE`: REPLACE deletes the parent row

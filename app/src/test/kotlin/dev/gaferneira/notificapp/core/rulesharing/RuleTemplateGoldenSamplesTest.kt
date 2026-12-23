@@ -79,6 +79,7 @@ class RuleTemplateGoldenSamplesTest {
         /** Templates with no conditions: they apply to every notification of the chosen apps, so no near-miss exists. */
         private val MATCH_ALL_TEMPLATES = setOf(
             "batch-news-every-2h.json",
+            "only-latest-update.json",
             "forward-to-another-device.json",
             "send-to-tasker-or-macrodroid.json",
             "push-to-my-other-devices-with-ntfy.json",
@@ -194,6 +195,8 @@ class RuleTemplateGoldenSamplesTest {
             Sample("device-alert-sound-vibration.json", "still charging", "Battery", "Your device is charging, 80% full", null),
             Sample("device-alert-sound-vibration.json", "battery full", "Battery", "Battery full, unplug the charger", none),
             Sample("device-alert-sound-vibration.json", "spanish carga completa", "Batería", "Carga completa", none),
+            // only-latest-update (no conditions: the older ones are picked at execution)
+            Sample("only-latest-update.json", "delivery progress", "Your order", "Your courier is 3 stops away", none),
             // alert-once-per-chat (no conditions: the repeat window is applied at execution)
             Sample("alert-once-per-chat.json", "any chat message", "Anna", "Are you there?", none),
             // silence-chats-at-night (the range is inclusive and wraps midnight)

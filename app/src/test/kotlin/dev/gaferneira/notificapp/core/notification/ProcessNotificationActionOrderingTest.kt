@@ -2,6 +2,8 @@ package dev.gaferneira.notificapp.core.notification
 
 import dev.gaferneira.notificapp.core.extraction.RuleEngine
 import dev.gaferneira.notificapp.core.notification.action.ActionDispatcher
+import dev.gaferneira.notificapp.core.notification.action.ExplainedOutcome
+import dev.gaferneira.notificapp.core.notification.action.ExplainingActionExecutor
 import dev.gaferneira.notificapp.core.notification.action.MuteRemovalSignal
 import dev.gaferneira.notificapp.core.notification.action.SystemNotificationController
 import dev.gaferneira.notificapp.core.notification.action.SystemNotificationControllerHolder
@@ -498,5 +500,42 @@ class ProcessNotificationActionOrderingTest {
         post("family", rule("a", repeats("m")))
 
         executed shouldBe emptyList()
+    }
+
+    @Test
+    fun `keep latest runs with the other actions, before the dismiss that removes the new one`() = runTest(testDispatcher) {
+        val r = rule("a", act("dismiss", ActionType.DISMISS_NOTIFICATION), act("keep", ActionType.KEEP_LATEST))
+
+        run(r)
+
+        executed shouldBe listOf("keep", "dismiss")
+    }
+
+    @Test
+    fun `keep latest still runs when the new notification is snoozed or muted`() = runTest(testDispatcher) {
+        val r = rule("a", act("mute", ActionType.MUTE_NOTIFICATION), act("keep", ActionType.KEEP_LATEST), act("snooze", ActionType.SNOOZE_NOTIFICATION))
+
+        run(r)
+
+        executed shouldBe listOf("keep", "snooze", "mute")
+    }
+
+    @Test
+    fun `a keep latest records the reason its executor gives`() = runTest(testDispatcher) {
+        overrides[ActionType.KEEP_LATEST] = object : ExplainingActionExecutor {
+            override suspend fun explain(notification: Notification, action: RuleAction, rule: Rule?) = ExplainedOutcome(ActionOutcome.SUCCESS, ActionResultReason.OLDER_DISMISSED)
+        }
+
+        val executions = run(rule("a", act("keep", ActionType.KEEP_LATEST)))
+
+        executions.single().actionResults shouldBe
+            listOf(ActionResult("keep", ActionType.KEEP_LATEST, ActionOutcome.SUCCESS, ActionResultReason.OLDER_DISMISSED))
+    }
+
+    @Test
+    fun `a dry-run keep latest never runs`() = runTest(testDispatcher) {
+        run(rule("a", act("keep", ActionType.KEEP_LATEST), dryRun = true))
+
+        executed shouldBe emptyList<String>()
     }
 }

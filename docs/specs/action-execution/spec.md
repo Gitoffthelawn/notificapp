@@ -46,6 +46,38 @@ The system SHALL dismiss the Android notification when a matched rule has an ena
 - **THEN** the system does NOT call `cancelNotification()`
 - **AND** the notification remains in the notification shade
 
+### Requirement: Keep only the latest action execution
+When a matched rule has an enabled `KEEP_LATEST` action, the system SHALL dismiss (`cancelNotification(sbnKey)`) the older notifications that are all of: active in the shade; of the same package as the new notification and in the action's scope; under another `sbnKey`; posted before it; clearable; not a group summary; and already matched by this same rule in a live run. It SHALL NOT touch the new notification.
+
+- `keep_latest_scope` is `conversation` (default; absent or unknown means this) or `app`. A conversation is the one of "Mute only repeats": the package plus the `shortcutId`, else plus the normalized title; with neither, no conversation is known and nothing is dismissed. Both sides are read from the notifications themselves: the live ones through `activeNotifications`, as at capture.
+- "Matched by this rule" is read from the stored executions, so it survives a restart. Only the latest notification stored under a key counts, so a key an app reused for something the rule did not match is left alone. Dry-run matches never count, and neither does a match whose history is gone.
+- The new notification's execution is saved after its actions run, so only earlier matches are seen. An older post never dismisses a newer one; at the same post time the one with the larger `sbnKey` dismisses the other, so two can never dismiss each other.
+- It runs with the other non-terminal actions, so it still runs when the new notification is then dismissed or snoozed.
+- `SUCCESS` with reason `older_dismissed` when it dismissed some, `nothing_older` when there was none. `SKIPPED` when the listener is not connected, the notification has no `sbnKey`, or Android does not list the active notifications. `FAILED` when reading them or the history throws.
+- Its cancels are listener cancels: they do not end an "only repeats" mute window. Dismissed notifications stay in the Inbox.
+
+Limits: a notification that is snoozed at that moment (including a mute's momentary snooze) is not in the shade and stays; two matches processed at the same moment may both stay until the next one.
+
+#### Scenario: Older one of the conversation
+- **WHEN** a second notification of a conversation matches the rule while the first is still in the shade
+- **THEN** the first is dismissed, the second stays and the outcome is `SUCCESS` with `older_dismissed`
+
+#### Scenario: Another conversation
+- **WHEN** the scope is `conversation` and the older notification belongs to another one
+- **THEN** it stays
+
+#### Scenario: Whole app
+- **WHEN** the scope is `app`
+- **THEN** every older notification of that app that the rule matched is dismissed
+
+#### Scenario: Not matched by the rule
+- **WHEN** an older notification of the conversation was never matched by this rule in a live run
+- **THEN** it stays
+
+#### Scenario: Dry run
+- **WHEN** a dry-run rule with this action matches
+- **THEN** nothing is dismissed
+
 ### Requirement: Mute notification action execution
 The system SHALL silence a matching notification when a matched rule has an enabled `MUTE_NOTIFICATION` (BETA, no config) action: the notification leaves the shade for a moment and returns without sound. A listener cannot edit another app's notification, so it SHALL request `HINT_HOST_DISABLE_NOTIFICATION_EFFECTS` and then snooze the notification for 500 ms. Both steps are needed: on Android 14 the hint alone did not stop a sound that was already playing (the full 7.2 s were heard), while the hint plus the snooze left about 0.02 s of sound and the original returned silently after about 0.8 s (verified on Android 14 and 17).
 
@@ -183,7 +215,7 @@ The system SHALL record a match suppressed by `THROTTLE` mode in `RuleExecution`
 - **THEN** the recorded action outcome is `SUCCESS`
 
 ### Requirement: Per-action results are a snapshot
-The system SHALL record, on each `RuleExecution`, one action result per enabled action of the matched rule, in rule order, as `{actionId, type, outcome?, reason?}` in the single `rule_executions.action_results` JSON column (a DTO with stable `@SerialName`s). `type` is copied from the action at execution time, so history never depends on the current rule. `outcome` is absent for dry-run matches (nothing ran). `reason` is an optional stable snake_case code, absent unless the pipeline knows one (currently `superseded_by_dismiss` / `superseded_by_snooze` for `SUPPRESSED` terminal actions and mutes, and `first_alerted` / `repeat_muted` for "only repeats" mutes). Decoding SHALL be tolerant (ADR 015): an entry with an unknown type or a malformed element is skipped, an unknown outcome name keeps the entry with no outcome, and malformed JSON yields no results; none of these ever fails the execution.
+The system SHALL record, on each `RuleExecution`, one action result per enabled action of the matched rule, in rule order, as `{actionId, type, outcome?, reason?}` in the single `rule_executions.action_results` JSON column (a DTO with stable `@SerialName`s). `type` is copied from the action at execution time, so history never depends on the current rule. `outcome` is absent for dry-run matches (nothing ran). `reason` is an optional stable snake_case code, absent unless the pipeline knows one (currently `superseded_by_dismiss` / `superseded_by_snooze` for `SUPPRESSED` terminal actions and mutes, `first_alerted` / `repeat_muted` for "only repeats" mutes, and `older_dismissed` / `nothing_older` for keep-latest). Decoding SHALL be tolerant (ADR 015): an entry with an unknown type or a malformed element is skipped, an unknown outcome name keeps the entry with no outcome, and malformed JSON yields no results; none of these ever fails the execution.
 
 #### Scenario: History keeps the action type after the action is removed
 - **GIVEN** an execution recorded a webhook action

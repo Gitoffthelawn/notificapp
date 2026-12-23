@@ -21,4 +21,10 @@ class MuteRemovalPolicyTest {
     fun `our own snooze, a listener cancel and other reasons do not count`() {
         signals(4, 5, 6, 7, 10, 11, 13, 14, 15, 16, 17, 18, 19, 20) shouldBe setOf(null)
     }
+
+    @Test
+    fun `a keep latest dismissing older notifications does not count as the user reading`() {
+        // NotificationListenerService.REASON_LISTENER_CANCEL, what its cancels carry
+        MuteRemovalPolicy.signalFor(10) shouldBe null
+    }
 }

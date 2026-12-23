@@ -29,19 +29,23 @@ class ActionDispatcher @Inject constructor(
      *
      * @param extractedFields The matched rule's extracted values (id, name, value), threaded to every executor.
      * @param rule The matched rule, for executors that need its identity.
+     * @param onReason Called with the action id and reason code of an [ExplainingActionExecutor] that gave one.
      */
     suspend fun executeAll(
         notification: Notification,
         actions: List<RuleAction>,
         extractedFields: ExtractedFields = ExtractedFields.EMPTY,
         rule: Rule? = null,
+        onReason: (String, String) -> Unit = { _, _ -> },
     ): Map<String, ActionOutcome> = actions.filter { it.isEnabled }.associate { action ->
         val outcome = executors[action.type]?.get()?.let { executor ->
             runCatching {
-                if (executor is RuleAwareActionExecutor) {
-                    executor.execute(notification, action, extractedFields, rule)
-                } else {
-                    executor.execute(notification, action, extractedFields)
+                when (executor) {
+                    is ExplainingActionExecutor -> executor.explain(notification, action, rule)
+                        .also { explained -> explained.reason?.let { onReason(action.id, it) } }
+                        .outcome
+                    is RuleAwareActionExecutor -> executor.execute(notification, action, extractedFields, rule)
+                    else -> executor.execute(notification, action, extractedFields)
                 }
             }
                 .getOrElse { e ->

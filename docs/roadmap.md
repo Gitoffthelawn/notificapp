@@ -78,7 +78,6 @@ Not committed; open an issue to discuss before building. Roughly ordered by valu
 
 - **Vibration pattern** per rule — subtle alternative to flash/sound
 - **Privacy & shade tools**:
-  - **Keep latest** — when a new match arrives, dismiss the older ones from the same app or conversation; needs only the access the app already has
   - **Always silence this type** — from a captured notification, open Android's settings for that exact notification channel so the user can pick Silent (the Mute action's sheet already opens the app's notification settings). Fully silent, but for the whole channel, not only what a rule matches. Needs the channel id stored with each captured notification (schema migration)
   - **Undo** — bring back a notification swiped away by accident, for a short time; a copy, so its tap works only while the original intent is alive
   - **Reject calls** — first check whether "Tap a notification button" can already press Decline on a call notification; a dedicated action would need a phone permission

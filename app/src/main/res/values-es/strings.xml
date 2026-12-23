@@ -487,6 +487,13 @@
     <string name="action_type_dismiss_description">Quita la notificación para que deje de molestarte</string>
     <string name="action_type_mute_label">Silenciar notificación</string>
     <string name="action_type_mute_description">Silencia las notificaciones que coinciden; vuelven a tu panel. Puede sonar brevemente antes</string>
+    <string name="action_type_keep_latest_label">Conservar solo la última</string>
+    <string name="action_type_keep_latest_description">Descarta las anteriores cuando llega una nueva</string>
+    <string name="keep_latest_rule_message">Las notificaciones anteriores que coincidieron con esta regla desaparecen cuando llega una nueva.</string>
+    <string name="keep_latest_scope_conversation">Cada conversación</string>
+    <string name="keep_latest_scope_conversation_supporting">Los demás chats se quedan.</string>
+    <string name="keep_latest_scope_app">Toda la app</string>
+    <string name="keep_latest_scope_app_supporting">Las anteriores desaparecen, aunque sean de otros chats.</string>
     <string name="action_type_snooze_label">Posponer notificación</string>
     <string name="action_type_snooze_description">Descártala temporalmente y recuérdala más tarde</string>
     <string name="action_type_flash_label">Alerta de flash</string>
@@ -1235,6 +1242,9 @@
     <string name="template_silence_likes_name">Silenciar me gusta y seguidores</string>
     <string name="template_silence_likes_description">Silencia los me gusta, las reacciones, los nuevos seguidores y las sugerencias para seguir; se quedan en tu panel.</string>
     <string name="template_silence_likes_keywords">instagram facebook tiktok likes reacciones seguidores redes sociales vibrar vibración vibracion zumbido sonido ruido silencio</string>
+    <string name="template_only_latest_name">Solo la última actualización</string>
+    <string name="template_only_latest_description">Cuando una app envía una notificación nueva, se descartan sus anteriores; solo queda la última. Elige tus apps.</string>
+    <string name="template_only_latest_keywords">entrega pedido viaje seguimiento progreso estado marcador actualizaciones acumuladas última conservar</string>
     <string name="template_category_deliveries">Entregas</string>
     <string name="template_category_security">Seguridad</string>
     <string name="template_large_purchase_name">Alerta de compras grandes</string>
@@ -2054,6 +2064,8 @@
     <string name="rule_trace_reason_superseded_by_snooze">No se ejecutó: la notificación se pospuso</string>
     <string name="rule_trace_reason_first_alerted">Primera de esta conversación: se dejó sonar</string>
     <string name="rule_trace_reason_repeat_muted">Repetida de esta conversación: silenciada</string>
+    <string name="rule_trace_reason_older_dismissed">Se descartaron las anteriores</string>
+    <string name="rule_trace_reason_nothing_older">No había anteriores que descartar</string>
     <string name="rule_trace_action_would_run">Se ejecutaría</string>
     <string name="rule_trace_actions_none">No hay acciones activas.</string>
     <string name="rule_trace_actions_not_matched_detail">No se ejecuta ninguna acción porque las condiciones no coincidieron.</string>

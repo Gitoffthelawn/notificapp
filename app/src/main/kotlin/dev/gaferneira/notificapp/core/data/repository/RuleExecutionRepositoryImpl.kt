@@ -84,6 +84,16 @@ internal class RuleExecutionRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun keysMatchedByRule(ruleId: String, packageName: String, sbnKeys: List<String>): Result<Set<String>> = withContext(ioDispatcher) {
+        try {
+            Result.success(ruleExecutionDao.getSbnKeysMatchedByRule(ruleId, packageName, sbnKeys).toSet())
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Timber.e(e, "Failed to look up the notifications matched by rule $ruleId")
+            e.toFailureResult()
+        }
+    }
+
     override fun observeExecutionsForNotification(notificationId: String): Flow<List<RuleExecution>> = ruleExecutionDao.observeExecutionsForNotification(notificationId)
         .map { rows -> RuleExecutionMapper.withValuesToDomainList(rows) }
         .flowOn(ioDispatcher)

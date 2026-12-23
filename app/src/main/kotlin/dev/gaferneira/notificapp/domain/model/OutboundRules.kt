@@ -20,6 +20,7 @@ val ActionType.isOutbound: Boolean
         ActionType.OPEN_NOTIFICATION,
         ActionType.OPEN_APP,
         ActionType.MUTE_NOTIFICATION,
+        ActionType.KEEP_LATEST,
         -> false
     }
 

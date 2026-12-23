@@ -36,4 +36,10 @@ object ActionResultReason {
 
     /** An "only repeats" mute silenced the notification, because its conversation had just alerted. */
     const val REPEAT_MUTED = "repeat_muted"
+
+    /** A keep-latest dismissed the older notifications in its scope. */
+    const val OLDER_DISMISSED = "older_dismissed"
+
+    /** A keep-latest found nothing older to dismiss. */
+    const val NOTHING_OLDER = "nothing_older"
 }

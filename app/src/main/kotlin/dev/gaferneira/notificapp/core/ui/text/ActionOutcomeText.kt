@@ -25,5 +25,7 @@ internal fun reasonText(reason: String): String = when (reason) {
     ActionResultReason.SUPERSEDED_BY_SNOOZE -> stringResource(R.string.rule_trace_reason_superseded_by_snooze)
     ActionResultReason.FIRST_ALERTED -> stringResource(R.string.rule_trace_reason_first_alerted)
     ActionResultReason.REPEAT_MUTED -> stringResource(R.string.rule_trace_reason_repeat_muted)
+    ActionResultReason.OLDER_DISMISSED -> stringResource(R.string.rule_trace_reason_older_dismissed)
+    ActionResultReason.NOTHING_OLDER -> stringResource(R.string.rule_trace_reason_nothing_older)
     else -> reason
 }

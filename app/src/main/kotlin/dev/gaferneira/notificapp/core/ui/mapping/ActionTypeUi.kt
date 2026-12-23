@@ -11,6 +11,7 @@ import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.FilterNone
 import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.NotificationsPaused
 import androidx.compose.material.icons.filled.RecordVoiceOver
@@ -41,6 +42,7 @@ fun ActionType.ui(): ActionTypeUi = when (this) {
     ActionType.CREATE_ALARM -> actionTypeUi(R.string.action_type_create_alarm_label, R.string.action_type_create_alarm_description, Icons.Default.Alarm)
     ActionType.DISMISS_NOTIFICATION -> actionTypeUi(R.string.action_type_dismiss_label, R.string.action_type_dismiss_description, Icons.Default.Delete)
     ActionType.MUTE_NOTIFICATION -> actionTypeUi(R.string.action_type_mute_label, R.string.action_type_mute_description, Icons.AutoMirrored.Filled.VolumeOff)
+    ActionType.KEEP_LATEST -> actionTypeUi(R.string.action_type_keep_latest_label, R.string.action_type_keep_latest_description, Icons.Default.FilterNone)
     ActionType.SNOOZE_NOTIFICATION -> actionTypeUi(R.string.action_type_snooze_label, R.string.action_type_snooze_description, Icons.Default.NotificationsPaused)
     ActionType.FLASH_ALERT -> actionTypeUi(R.string.action_type_flash_label, R.string.action_type_flash_description, Icons.Default.FlashOn)
     ActionType.SEND_BROADCAST -> actionTypeUi(R.string.action_type_broadcast_label, R.string.action_type_broadcast_description, Icons.Default.Share)
@@ -70,6 +72,7 @@ enum class ActionTypeGroup(@StringRes val titleRes: Int) {
 fun ActionType.group(): ActionTypeGroup = when (this) {
     ActionType.DISMISS_NOTIFICATION,
     ActionType.MUTE_NOTIFICATION,
+    ActionType.KEEP_LATEST,
     ActionType.SNOOZE_NOTIFICATION,
     ActionType.TAP_NOTIFICATION_ACTION,
     ActionType.OPEN_NOTIFICATION,
@@ -93,6 +96,7 @@ fun ActionType.group(): ActionTypeGroup = when (this) {
 fun actionTypeSections(): List<Pair<ActionTypeGroup, List<ActionType>>> = listOf(
     ActionType.DISMISS_NOTIFICATION,
     ActionType.MUTE_NOTIFICATION,
+    ActionType.KEEP_LATEST,
     ActionType.SNOOZE_NOTIFICATION,
     ActionType.TAP_NOTIFICATION_ACTION,
     ActionType.OPEN_NOTIFICATION,

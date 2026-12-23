@@ -324,6 +324,7 @@ class FrozenStoragePayloadTest {
             "OPEN_NOTIFICATION",
             "OPEN_APP",
             "MUTE_NOTIFICATION",
+            "KEEP_LATEST",
         )
         ActionOutcome.entries.map { it.name } shouldContainExactly listOf("SUCCESS", "FAILED", "SKIPPED", "SUPPRESSED")
     }

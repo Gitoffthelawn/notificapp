@@ -18,6 +18,7 @@ import dev.gaferneira.notificapp.core.notification.action.ClipboardController
 import dev.gaferneira.notificapp.core.notification.action.CurrentTimeProvider
 import dev.gaferneira.notificapp.core.notification.action.DismissActionExecutor
 import dev.gaferneira.notificapp.core.notification.action.FlashAlertActionExecutor
+import dev.gaferneira.notificapp.core.notification.action.KeepLatestActionExecutor
 import dev.gaferneira.notificapp.core.notification.action.MuteActionExecutor
 import dev.gaferneira.notificapp.core.notification.action.NotificationReplyActionExecutor
 import dev.gaferneira.notificapp.core.notification.action.QuickActionsActionExecutor
@@ -88,6 +89,12 @@ internal abstract class ActionModule {
     @IntoMap
     @ActionTypeKey(ActionType.MUTE_NOTIFICATION)
     abstract fun bindMute(impl: MuteActionExecutor): ActionExecutor
+
+    /** Binds the executor for [ActionType.KEEP_LATEST]. */
+    @Binds
+    @IntoMap
+    @ActionTypeKey(ActionType.KEEP_LATEST)
+    abstract fun bindKeepLatest(impl: KeepLatestActionExecutor): ActionExecutor
 
     /**
      * Binds the executor for [ActionType.SNOOZE_NOTIFICATION].

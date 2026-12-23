@@ -1,0 +1,24 @@
+{
+  "format": "notificapp-rules",
+  "schemaVersion": 1,
+  "webhooks": [],
+  "rules": [
+  {
+    "id": "template-only-latest-update",
+    "name": "Only the latest update",
+    "description": "When an app sends a new notification, its older ones are dismissed; only the latest stays in your shade. Pick your apps.",
+    "category": "Deliveries",
+    "isActive": true,
+    "isDryRun": false,
+    "targetApps": null,
+    "isIncludeMode": true,
+    "conditionLogic": "ALL",
+    "conditions": [],
+    "actions": [
+      { "id": "action-1", "type": "keep_latest", "isEnabled": true, "config": { "keep_latest_scope": "app" }, "fields": [] }
+    ],
+    "createdAt": 0,
+    "updatedAt": 0
+  }
+  ]
+}

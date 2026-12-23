@@ -141,7 +141,7 @@ A `group` condition nests its own `children` array (any mix of `content_match`, 
 { "id": "...", "type": "save_data", "isEnabled": true, "config": {}, "fields": [] }
 ```
 
-`type` is one of: `save_data`, `dismiss_notification`, `snooze_notification`, `create_alarm`, `flash_alert`, `send_webhook`, `read_aloud`, `send_reply`, `copy_to_clipboard`, `tap_notification_action`, `quick_actions`, `send_broadcast`, `open_notification`, `open_app`, `mute_notification`. Unlike `conditions[].condition`/`.operator` and `fields[].method.type`, an unrecognized `type` here does not fail the import — that one action (and any `fields` it nests) is dropped and reported to the user, and the rest of the rule still imports. This lets a rule exported from a newer app version (with an action type this version doesn't have yet) still import in a degraded but usable form.
+`type` is one of: `save_data`, `dismiss_notification`, `snooze_notification`, `create_alarm`, `flash_alert`, `send_webhook`, `read_aloud`, `send_reply`, `copy_to_clipboard`, `tap_notification_action`, `quick_actions`, `send_broadcast`, `open_notification`, `open_app`, `mute_notification`, `keep_latest`. Unlike `conditions[].condition`/`.operator` and `fields[].method.type`, an unrecognized `type` here does not fail the import — that one action (and any `fields` it nests) is dropped and reported to the user, and the rest of the rule still imports. This lets a rule exported from a newer app version (with an action type this version doesn't have yet) still import in a degraded but usable form.
 
 `config` is a free-form `Map<String, String>` whose keys depend on `type` (e.g. `snooze_duration_minutes` for `snooze_notification`, `flash_count`/`flash_duration_ms` for `flash_alert`, `read_aloud_template` for `read_aloud`, `send_reply_template` for `send_reply`) — see the constants in `domain/model/RuleAction.kt`.
 
@@ -160,6 +160,12 @@ For `create_alarm`, `alarm_silence_after_seconds` is the maximum duration of an 
 | `mute_mode` | `only_repeats` mutes only the later notifications of a conversation; absent or unknown mutes every match |
 | `mute_window_minutes` | With `only_repeats`: how long after an audible notification the next ones are muted, `1` to `1440` (default `10`; out-of-range values are clamped) |
 | `mute_alert_after_read` | With `only_repeats`: unless `"false"`, the window also ends once the conversation's notification is gone because the user saw it. Absent or unknown means on. The app only sees that the notification is gone, not that it was read |
+
+`keep_latest` dismisses the older notifications the rule matched when a new one arrives. Its config is optional:
+
+| Key | Value |
+|---|---|
+| `keep_latest_scope` | `app` covers every older match of the rule from that app; absent or unknown covers the new notification's conversation only |
 
 `tap_notification_action` is **BETA** and targets one button on the live source notification. Its config is written by `domain/model/TapNotificationActionConfig.kt`. All config values are strings.
 

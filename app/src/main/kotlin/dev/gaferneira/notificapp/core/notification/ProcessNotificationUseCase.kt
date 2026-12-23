@@ -201,8 +201,9 @@ class ProcessNotificationUseCase @Inject constructor(
 
         suspend fun execute(index: Int, actions: List<RuleAction>): Map<String, ActionOutcome> {
             if (actions.isEmpty()) return emptyMap()
-            val outcomes = actionDispatcher.executeAll(notification, actions, fields[index], matches[index].rule)
-            outcomes.forEach { (id, outcome) -> runs[index][id] = ActionRun(outcome) }
+            val reasons = mutableMapOf<String, String>()
+            val outcomes = actionDispatcher.executeAll(notification, actions, fields[index], matches[index].rule, reasons::set)
+            outcomes.forEach { (id, outcome) -> runs[index][id] = ActionRun(outcome, reasons[id]) }
             return outcomes
         }
 

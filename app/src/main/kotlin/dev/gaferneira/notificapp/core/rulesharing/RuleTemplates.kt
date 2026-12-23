@@ -123,6 +123,18 @@ object RuleTemplates {
             keywordsRes = R.string.template_delivery_updates_keywords,
         ),
         RuleTemplateInfo(
+            assetFileName = "only-latest-update.json",
+            name = "Only the latest update",
+            description = "When an app sends a new notification, its older ones are dismissed; only the latest stays in your shade. Pick your apps.",
+            category = "Deliveries",
+            goal = TemplateGoal.QUIET,
+            nameRes = R.string.template_only_latest_name,
+            descriptionRes = R.string.template_only_latest_description,
+            categoryRes = R.string.template_category_deliveries,
+            keywordsRes = R.string.template_only_latest_keywords,
+            requiresApps = true,
+        ),
+        RuleTemplateInfo(
             assetFileName = "data-usage-tracker.json",
             name = "Mobile data usage",
             description = "Records how much mobile data you have used and your plan size from your carrier's usage alerts.",

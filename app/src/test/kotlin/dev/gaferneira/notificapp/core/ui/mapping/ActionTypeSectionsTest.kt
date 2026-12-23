@@ -23,6 +23,7 @@ class ActionTypeSectionsTest {
             ActionTypeGroup.HANDLE_NOTIFICATION to listOf(
                 ActionType.DISMISS_NOTIFICATION,
                 ActionType.MUTE_NOTIFICATION,
+                ActionType.KEEP_LATEST,
                 ActionType.SNOOZE_NOTIFICATION,
                 ActionType.TAP_NOTIFICATION_ACTION,
                 ActionType.OPEN_NOTIFICATION,

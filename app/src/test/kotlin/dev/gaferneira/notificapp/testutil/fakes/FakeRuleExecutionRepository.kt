@@ -53,6 +53,11 @@ class FakeRuleExecutionRepository(
         return Result.success(Unit)
     }
 
+    /** What [keysMatchedByRule] knows, per rule id. */
+    var matchedKeys: Map<String, Set<String>> = emptyMap()
+
+    override suspend fun keysMatchedByRule(ruleId: String, packageName: String, sbnKeys: List<String>): Result<Set<String>> = Result.success(matchedKeys[ruleId].orEmpty().intersect(sbnKeys.toSet()))
+
     override fun observeExecutionsForNotification(notificationId: String): Flow<List<RuleExecution>> = executionsByNotification.map { map -> map[notificationId].orEmpty() }
 
     /**

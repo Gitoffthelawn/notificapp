@@ -54,6 +54,13 @@ Tapping a card SHALL open the rule editor pre-populated and unsaved; "Create rul
 - **WHEN** the user opens Quiet work chat after hours and saves without choosing an app
 - **THEN** nothing is saved and the editor asks to choose the apps
 
+### Requirement: Only the latest update template
+"Only the latest update" (Deliveries, Quiet goal) SHALL have no conditions, one `KEEP_LATEST` action with the `app` scope, start live, and require the user to choose apps.
+
+#### Scenario: Saving without apps
+- **WHEN** the user opens the template and tries to save without choosing apps
+- **THEN** nothing is saved and the editor asks to choose them
+
 ### Requirement: Mute starter templates
 The Mute templates SHALL use the Mute notification action, start live (not dry run) and belong to the Quiet goal. Alert once per chat (Messages) mutes only repeats within 10 minutes. Silence chats at night (Messages, 22:00 to 07:00) applies to every monitored app and matches only notifications whose app declares them as messages, so it needs no app choice. It and Quiet work chat after hours (Work, 18:00 to 09:00 and all weekend) mute every match, with both ends of the range included. Silence likes and follows (Social) mutes every notification whose title or content reports a like or reaction on the user's post, photo, video, reel, story or comment, a new follower or follow suggestions, in English or Spanish; private messages and ordinary wording such as "I like it" SHALL NOT match.
 

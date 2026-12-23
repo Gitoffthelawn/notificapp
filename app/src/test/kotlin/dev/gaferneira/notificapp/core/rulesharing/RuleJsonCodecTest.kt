@@ -9,6 +9,7 @@ import dev.gaferneira.notificapp.domain.model.BroadcastPreset
 import dev.gaferneira.notificapp.domain.model.ButtonSemanticType
 import dev.gaferneira.notificapp.domain.model.ConditionCombinator
 import dev.gaferneira.notificapp.domain.model.ExtractionSource
+import dev.gaferneira.notificapp.domain.model.KeepLatestScope
 import dev.gaferneira.notificapp.domain.model.LockedBehavior
 import dev.gaferneira.notificapp.domain.model.MUTE_ALERT_AFTER_READ_KEY
 import dev.gaferneira.notificapp.domain.model.MatchingCondition
@@ -31,6 +32,7 @@ import dev.gaferneira.notificapp.domain.model.WEBHOOK_SELECTED_FIELDS_KEY
 import dev.gaferneira.notificapp.domain.model.WEBHOOK_TEMPLATE_KEY
 import dev.gaferneira.notificapp.domain.model.defaults
 import dev.gaferneira.notificapp.domain.model.getBroadcastConfig
+import dev.gaferneira.notificapp.domain.model.getKeepLatestScope
 import dev.gaferneira.notificapp.domain.model.getLockedBehavior
 import dev.gaferneira.notificapp.domain.model.getMuteAlertAfterRead
 import dev.gaferneira.notificapp.domain.model.getQuickActionButtons
@@ -447,6 +449,18 @@ class RuleJsonCodecTest {
         // Then
         decoded.getOrThrow().single().rule.actions shouldBe muteRule.actions
         encoded shouldContain "\"mute_notification\""
+    }
+
+    @Test
+    fun `export re-import round-trips both keep latest scopes`() {
+        KeepLatestScope.entries.forEach { scope ->
+            val keepRule = rule.copy(actions = persistentListOf(RuleAction.createKeepLatest("a1", scope)))
+
+            val encoded = RuleJsonCodec.encode(keepRule)
+
+            encoded shouldContain "\"keep_latest\""
+            RuleJsonCodec.decode(encoded).getOrThrow().single().rule.actions.single().getKeepLatestScope() shouldBe scope
+        }
     }
 
     @Test

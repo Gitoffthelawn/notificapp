@@ -1229,6 +1229,18 @@ class RuleEditorViewModelTest {
         }
 
         @Test
+        fun `a saved Keep only the latest reopens its sheet and is not added twice`() {
+            val keep = createTestAction(id = "keep", type = ActionType.KEEP_LATEST)
+            viewModel.onEvent(UiEvent.OnActionTypeSelected(ActionType.KEEP_LATEST))
+            viewModel.onEvent(UiEvent.OnActionSaved(keep))
+
+            viewModel.onEvent(UiEvent.OnActionTypeSelected(ActionType.KEEP_LATEST))
+
+            viewModel.uiState.value.editingActionId shouldBe keep.id
+            viewModel.uiState.value.isActionSheetVisible shouldBe true
+        }
+
+        @Test
         fun `a saved Mute reopens its sheet and is not added twice`() {
             // Given: a saved mute
             val mute = createTestAction(id = "mute", type = ActionType.MUTE_NOTIFICATION)

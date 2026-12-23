@@ -8,6 +8,7 @@ import dev.gaferneira.notificapp.domain.model.BETA_ACTION_TYPES
 import dev.gaferneira.notificapp.domain.model.BroadcastPreset
 import dev.gaferneira.notificapp.domain.model.COPY_TO_CLIPBOARD_TEMPLATE_KEY
 import dev.gaferneira.notificapp.domain.model.HttpMethod
+import dev.gaferneira.notificapp.domain.model.KeepLatestScope
 import dev.gaferneira.notificapp.domain.model.MatchingOperator
 import dev.gaferneira.notificapp.domain.model.QuickActionKind
 import dev.gaferneira.notificapp.domain.model.RuleCondition
@@ -17,6 +18,7 @@ import dev.gaferneira.notificapp.domain.model.WebhookAuth
 import dev.gaferneira.notificapp.domain.model.WebhookPayloadMode
 import dev.gaferneira.notificapp.domain.model.defaults
 import dev.gaferneira.notificapp.domain.model.getBroadcastConfig
+import dev.gaferneira.notificapp.domain.model.getKeepLatestScope
 import dev.gaferneira.notificapp.domain.model.getQuickActionButtons
 import dev.gaferneira.notificapp.domain.model.getWebhookPayloadMode
 import dev.gaferneira.notificapp.domain.model.getWebhookTemplate
@@ -149,6 +151,7 @@ class RuleTemplatesTest {
                 "silence-chats-at-night",
                 "quiet-work-chat-after-hours",
                 "silence-likes-and-follows",
+                "only-latest-update",
             ),
             TemplateGoal.ATTENTION to setOf(
                 "wake-for-urgent-alerts",
@@ -188,6 +191,14 @@ class RuleTemplatesTest {
     }
 
     @Test
+    fun `the latest update template keeps the newest of the whole app`() {
+        val action = RuleJsonCodec.decode(readTemplateAsset("only-latest-update.json")).getOrThrow().single().rule.actions.single()
+
+        action.type shouldBe ActionType.KEEP_LATEST
+        action.getKeepLatestScope() shouldBe KeepLatestScope.APP
+    }
+
+    @Test
     fun `mute templates use the intended mode`() {
         val windows = mapOf(
             "alert-once-per-chat.json" to 10,
@@ -205,10 +216,10 @@ class RuleTemplatesTest {
     }
 
     @Test
-    fun `only the chat mute templates require the user to choose apps`() {
+    fun `only the templates that act on specific apps require the user to choose them`() {
         val requiring = RuleTemplates.all.filter { it.requiresApps }.map { it.assetFileName }
 
-        requiring shouldBe listOf("alert-once-per-chat.json", "quiet-work-chat-after-hours.json")
+        requiring shouldBe listOf("alert-once-per-chat.json", "only-latest-update.json", "quiet-work-chat-after-hours.json")
         requiring.forEach { RuleJsonCodec.decode(readTemplateAsset(it)).getOrThrow().single().rule.targetApps.orEmpty() shouldBe emptyList() }
     }
 

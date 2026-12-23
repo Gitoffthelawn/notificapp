@@ -55,6 +55,13 @@ interface RuleExecutionRepository {
     suspend fun lastThrottleDeliveryAt(actionId: String, packageName: String, sinceMs: Long): Result<Long?>
 
     /**
+     * Which of [sbnKeys] hold a notification that rule [ruleId] matched in a live run. Only the latest
+     * notification stored under a key counts, so a key an app reused for something the rule did not match is
+     * left out.
+     */
+    suspend fun keysMatchedByRule(ruleId: String, packageName: String, sbnKeys: List<String>): Result<Set<String>>
+
+    /**
      * Count executions recorded at or after [since] (epoch millis), excluding dry-run rules.
      */
     fun observeExecutionCountSince(since: Long): Flow<Int>

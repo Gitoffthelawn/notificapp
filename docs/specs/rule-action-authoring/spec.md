@@ -110,6 +110,17 @@ Add or Update SHALL add or keep the action. "Every match" stores no configuratio
 - **WHEN** a rule has an "only repeats" mute with a 10-minute window
 - **THEN** its action card says "Repeats, 10 min", and rule details, the rule summary and the rule check say "Mute repeats (10 min)"
 
+### Requirement: Keep only the latest sheet
+The sheet SHALL say in one line that older notifications the rule matched leave the shade when a new one arrives, and offer two single choices: "Each conversation" ("Other chats stay."), the default and also for an action with no scope, and "The whole app" ("Only its newest notification stays, even from other chats."). The conversation choice stores no configuration; the app one stores `keep_latest_scope`. It has no Beta badge. The action is in "Handle the notification", and picking it again opens the existing one. Its action card names the scope only for "The whole app".
+
+#### Scenario: Default scope
+- **WHEN** the user picks "Keep only the latest" and adds it
+- **THEN** the action is saved with no configuration
+
+#### Scenario: Dismissing adds nothing
+- **WHEN** the user picks it and dismisses the sheet
+- **THEN** the rule has no such action
+
 ### Requirement: The throttle snooze is legacy
 The Snooze sheet SHALL offer "Let the first through, remove the rest" only when the action being edited already uses it. For such an action it SHALL show a short suggestion with a button that replaces the action, in the editor draft only, with a Mute "only repeats" of the same window; a rule that already has a Mute gets that one updated instead of a second. Nothing is stored until the user saves the rule, and no rule is converted automatically.
 

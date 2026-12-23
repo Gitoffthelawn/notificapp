@@ -746,6 +746,13 @@
     <string name="action_type_dismiss_description">Remove the notification so it stops bothering you</string>
     <string name="action_type_mute_label">Mute notification</string>
     <string name="action_type_mute_description">Silences matching notifications; they return to your shade. A brief sound may play first</string>
+    <string name="action_type_keep_latest_label">Keep only the latest</string>
+    <string name="action_type_keep_latest_description">Dismiss the older ones when a new one arrives</string>
+    <string name="keep_latest_rule_message">Older notifications this rule matched leave your shade when a new one arrives.</string>
+    <string name="keep_latest_scope_conversation">Each conversation</string>
+    <string name="keep_latest_scope_conversation_supporting">Other chats stay.</string>
+    <string name="keep_latest_scope_app">The whole app</string>
+    <string name="keep_latest_scope_app_supporting">Older ones go, even from other chats.</string>
     <string name="action_type_snooze_label">Snooze notification</string>
     <string name="action_type_snooze_description">Temporarily dismiss and remind later</string>
     <string name="action_type_flash_label">Flash alert</string>
@@ -1411,6 +1418,9 @@
     <string name="template_silence_likes_name">Silence likes and follows</string>
     <string name="template_silence_likes_description">Silences likes, reactions, new followers and follow suggestions; they stay in your shade.</string>
     <string name="template_silence_likes_keywords">instagram facebook tiktok likes reactions followers vibrate buzz sound noisy mute quiet</string>
+    <string name="template_only_latest_name">Only the latest update</string>
+    <string name="template_only_latest_description">When an app sends a new notification, its older ones are dismissed; only the latest stays in your shade. Pick your apps.</string>
+    <string name="template_only_latest_keywords">delivery ride order tracking progress status score updates stack pile clutter newest keep</string>
     <string name="template_category_deliveries">Deliveries</string>
     <string name="template_category_security">Security</string>
     <string name="template_large_purchase_name">Large purchase alert</string>
@@ -2023,6 +2033,8 @@
     <string name="rule_trace_reason_superseded_by_snooze">Not run: the notification was snoozed</string>
     <string name="rule_trace_reason_first_alerted">First from this conversation: left to alert</string>
     <string name="rule_trace_reason_repeat_muted">Repeat from this conversation: silenced</string>
+    <string name="rule_trace_reason_older_dismissed">Dismissed older ones</string>
+    <string name="rule_trace_reason_nothing_older">Nothing older to dismiss</string>
     <string name="rule_trace_action_would_run">Would run</string>
     <string name="rule_trace_actions_none">No enabled actions.</string>
     <string name="rule_trace_actions_not_matched_detail">No action runs because the conditions didn\'t match.</string>

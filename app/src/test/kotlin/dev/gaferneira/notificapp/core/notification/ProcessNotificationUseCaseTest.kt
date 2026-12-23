@@ -89,7 +89,7 @@ class ProcessNotificationUseCaseTest {
         coVerify(exactly = 0) { notificationRepository.saveNotification(any()) }
         coVerify(exactly = 0) { ruleRepository.getRulesForApp(any()) }
         coVerify(exactly = 0) { ruleExecutionRepository.saveExecution(any(), any(), any()) }
-        coVerify(exactly = 0) { actionDispatcher.executeAll(any(), any(), any(), any()) }
+        coVerify(exactly = 0) { actionDispatcher.executeAll(any(), any(), any(), any(), any()) }
     }
 
     @Test
@@ -114,7 +114,7 @@ class ProcessNotificationUseCaseTest {
         coVerify(exactly = 0) { deduplicator.isDuplicate(any()) }
         coVerify(exactly = 0) { notificationRepository.saveNotification(any()) }
         coVerify(exactly = 0) { ruleRepository.getRulesForApp(any()) }
-        coVerify(exactly = 0) { actionDispatcher.executeAll(any(), any(), any(), any()) }
+        coVerify(exactly = 0) { actionDispatcher.executeAll(any(), any(), any(), any(), any()) }
     }
 
     @Test
@@ -224,7 +224,7 @@ class ProcessNotificationUseCaseTest {
 
         // Then: nothing matches, no action is dispatched and no execution is saved
         result shouldBe Result.success(emptyList())
-        coVerify(exactly = 0) { actionDispatcher.executeAll(any(), any(), any(), any()) }
+        coVerify(exactly = 0) { actionDispatcher.executeAll(any(), any(), any(), any(), any()) }
         coVerify(exactly = 0) { ruleExecutionRepository.saveExecution(any(), any(), any()) }
     }
 
@@ -244,7 +244,7 @@ class ProcessNotificationUseCaseTest {
         coEvery { deduplicator.isDuplicate(notification) } returns false
         coEvery { notificationRepository.saveNotification(notification) } returns Result.success(Unit)
         coEvery { ruleRepository.getRulesForApp(notification.packageName) } returns Result.success(listOf(rule))
-        coEvery { actionDispatcher.executeAll(notification, rule.actions, any(), rule) } returns mapOf("action-1" to ActionOutcome.SUCCESS)
+        coEvery { actionDispatcher.executeAll(notification, rule.actions, any(), rule, any()) } returns mapOf("action-1" to ActionOutcome.SUCCESS)
         coEvery { ruleExecutionRepository.saveExecution(any(), any(), any()) } returns Result.success(Unit)
 
         // When: invoking the use case
@@ -275,7 +275,7 @@ class ProcessNotificationUseCaseTest {
         coEvery { deduplicator.isDuplicate(notification) } returns false
         coEvery { notificationRepository.saveNotification(notification) } returns Result.success(Unit)
         coEvery { ruleRepository.getRulesForApp(notification.packageName) } returns Result.success(listOf(rule))
-        coEvery { actionDispatcher.executeAll(notification, rule.actions, any(), rule) } returns mapOf("action-1" to ActionOutcome.SUCCESS)
+        coEvery { actionDispatcher.executeAll(notification, rule.actions, any(), rule, any()) } returns mapOf("action-1" to ActionOutcome.SUCCESS)
         coEvery { ruleExecutionRepository.saveExecution(any(), any(), any()) } returns Result.success(Unit)
 
         // When
@@ -314,7 +314,7 @@ class ProcessNotificationUseCaseTest {
         val execution = result.getOrThrow().single()
         execution.wasDryRun shouldBe true
         execution.actionResults shouldBe listOf(ActionResult("action-1", action.type, outcome = null))
-        coVerify(exactly = 0) { actionDispatcher.executeAll(any(), any(), any(), any()) }
+        coVerify(exactly = 0) { actionDispatcher.executeAll(any(), any(), any(), any(), any()) }
     }
 
     @Test
@@ -348,7 +348,7 @@ class ProcessNotificationUseCaseTest {
         coEvery { deduplicator.isDuplicate(notification) } returns false
         coEvery { notificationRepository.saveNotification(notification) } returns Result.success(Unit)
         coEvery { ruleRepository.getRulesForApp(notification.packageName) } returns Result.success(listOf(rule))
-        coEvery { actionDispatcher.executeAll(notification, rule.actions, any(), rule) } returns mapOf("action-1" to ActionOutcome.SUCCESS)
+        coEvery { actionDispatcher.executeAll(notification, rule.actions, any(), rule, any()) } returns mapOf("action-1" to ActionOutcome.SUCCESS)
         coEvery { ruleExecutionRepository.saveExecution(any(), any(), any()) } returns Result.success(Unit)
 
         // When: invoking the use case
@@ -373,7 +373,7 @@ class ProcessNotificationUseCaseTest {
         coEvery { deduplicator.isDuplicate(notification) } returns false
         coEvery { notificationRepository.saveNotification(notification) } returns Result.success(Unit)
         coEvery { ruleRepository.getRulesForApp(notification.packageName) } returns Result.success(listOf(rule))
-        coEvery { actionDispatcher.executeAll(notification, rule.actions, any(), rule) } returns mapOf("dismiss-1" to ActionOutcome.SUCCESS)
+        coEvery { actionDispatcher.executeAll(notification, rule.actions, any(), rule, any()) } returns mapOf("dismiss-1" to ActionOutcome.SUCCESS)
         coEvery { ruleExecutionRepository.saveExecution(any(), any(), any()) } returns Result.success(Unit)
 
         // When: invoking the use case
@@ -399,7 +399,7 @@ class ProcessNotificationUseCaseTest {
         coEvery { deduplicator.isDuplicate(notification) } returns false
         coEvery { notificationRepository.saveNotification(notification) } returns Result.success(Unit)
         coEvery { ruleRepository.getRulesForApp(notification.packageName) } returns Result.success(listOf(rule))
-        coEvery { actionDispatcher.executeAll(notification, rule.actions, any(), rule) } returns emptyMap()
+        coEvery { actionDispatcher.executeAll(notification, rule.actions, any(), rule, any()) } returns emptyMap()
         coEvery { ruleExecutionRepository.saveExecution(any(), any(), any()) } returns Result.success(Unit)
 
         // When: invoking the use case
@@ -429,7 +429,7 @@ class ProcessNotificationUseCaseTest {
             ioDispatcher = testDispatcher,
         )
         coEvery { ruleRepository.getRulesForApp(notification.packageName) } returns Result.success(listOf(rule))
-        coEvery { actionDispatcher.executeAll(any(), any(), any(), any()) } returns emptyMap()
+        coEvery { actionDispatcher.executeAll(any(), any(), any(), any(), any()) } returns emptyMap()
         coEvery { ruleExecutionRepository.saveExecution(any(), any(), any()) } returns Result.success(Unit)
 
         // When: evaluating
@@ -449,7 +449,7 @@ class ProcessNotificationUseCaseTest {
             .copy(utcOffsetMinutes = 120)
         val rule = createTestRule(id = "rule-1", conditions = listOf(createTestDayOfWeekCondition(days = setOf(DayOfWeek.MONDAY))))
         coEvery { ruleRepository.getRulesForApp(notification.packageName) } returns Result.success(listOf(rule))
-        coEvery { actionDispatcher.executeAll(any(), any(), any(), any()) } returns emptyMap()
+        coEvery { actionDispatcher.executeAll(any(), any(), any(), any(), any()) } returns emptyMap()
         coEvery { ruleExecutionRepository.saveExecution(any(), any(), any()) } returns Result.success(Unit)
 
         // When: evaluating
@@ -472,7 +472,7 @@ class ProcessNotificationUseCaseTest {
         coEvery { deduplicator.isDuplicate(notification) } returns false
         coEvery { notificationRepository.saveNotification(notification) } returns Result.success(Unit)
         coEvery { ruleRepository.getRulesForApp(notification.packageName) } returns Result.success(listOf(rule))
-        coEvery { actionDispatcher.executeAll(notification, rule.actions, any(), rule) } returns mapOf("action-1" to ActionOutcome.SUCCESS)
+        coEvery { actionDispatcher.executeAll(notification, rule.actions, any(), rule, any()) } returns mapOf("action-1" to ActionOutcome.SUCCESS)
         coEvery { ruleExecutionRepository.saveExecution(any(), any(), any()) } returns Result.success(Unit)
         coEvery { notificationRepository.redactContent(notification.id) } returns Result.success(Unit)
 
@@ -495,7 +495,7 @@ class ProcessNotificationUseCaseTest {
         coEvery { deduplicator.isDuplicate(notification) } returns false
         coEvery { notificationRepository.saveNotification(notification) } returns Result.success(Unit)
         coEvery { ruleRepository.getRulesForApp(notification.packageName) } returns Result.success(listOf(rule))
-        coEvery { actionDispatcher.executeAll(notification, rule.actions, any(), rule) } returns mapOf("dismiss-1" to ActionOutcome.SUCCESS)
+        coEvery { actionDispatcher.executeAll(notification, rule.actions, any(), rule, any()) } returns mapOf("dismiss-1" to ActionOutcome.SUCCESS)
         coEvery { ruleExecutionRepository.saveExecution(any(), any(), any()) } returns Result.success(Unit)
 
         // When: invoking the use case
@@ -538,7 +538,7 @@ class ProcessNotificationUseCaseTest {
         coEvery { deduplicator.isDuplicate(notification) } returns false
         coEvery { notificationRepository.saveNotification(notification) } returns Result.success(Unit)
         coEvery { ruleRepository.getRulesForApp(notification.packageName) } returns Result.success(listOf(rule))
-        coEvery { actionDispatcher.executeAll(notification, rule.actions, any(), rule) } returns mapOf("action-1" to ActionOutcome.SUCCESS)
+        coEvery { actionDispatcher.executeAll(notification, rule.actions, any(), rule, any()) } returns mapOf("action-1" to ActionOutcome.SUCCESS)
         coEvery { ruleExecutionRepository.saveExecution(any(), any(), any()) } returns Result.success(Unit)
 
         // When: invoking the use case
@@ -563,8 +563,8 @@ class ProcessNotificationUseCaseTest {
         coEvery { deduplicator.isDuplicate(notification) } returns false
         coEvery { notificationRepository.saveNotification(notification) } returns Result.success(Unit)
         coEvery { ruleRepository.getRulesForApp(notification.packageName) } returns Result.success(listOf(flaggedRule, plainRule))
-        coEvery { actionDispatcher.executeAll(notification, flaggedRule.actions, any(), flaggedRule) } returns mapOf("action-1" to ActionOutcome.SUCCESS)
-        coEvery { actionDispatcher.executeAll(notification, plainRule.actions, any(), plainRule) } returns mapOf("dismiss-1" to ActionOutcome.SUCCESS)
+        coEvery { actionDispatcher.executeAll(notification, flaggedRule.actions, any(), flaggedRule, any()) } returns mapOf("action-1" to ActionOutcome.SUCCESS)
+        coEvery { actionDispatcher.executeAll(notification, plainRule.actions, any(), plainRule, any()) } returns mapOf("dismiss-1" to ActionOutcome.SUCCESS)
         coEvery { ruleExecutionRepository.saveExecution(any(), any(), any()) } returns Result.success(Unit)
         coEvery { notificationRepository.redactContent(notification.id) } returns Result.success(Unit)
 

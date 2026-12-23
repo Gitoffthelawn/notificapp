@@ -6,6 +6,8 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.service.notification.StatusBarNotification
 import dev.gaferneira.notificapp.core.notification.RawNotificationData
+import dev.gaferneira.notificapp.core.notification.action.LiveNotification
+import dev.gaferneira.notificapp.core.notification.action.conversationKey
 import dev.gaferneira.notificapp.domain.model.ButtonSemanticType
 import dev.gaferneira.notificapp.domain.model.ConversationId
 import dev.gaferneira.notificapp.domain.model.NotificationButton
@@ -41,6 +43,17 @@ fun StatusBarNotification.toRawData(): RawNotificationData {
         actionButtons = notification.tappableButtons().map { it.second },
         conversationId = notification.shortcutId?.takeIf { it.isNotBlank() }?.let(::ConversationId),
         category = notification.category,
+    )
+}
+
+/** What a keep-latest action needs to know about a notification in the shade, read as capture reads it. */
+fun StatusBarNotification.toLiveNotification(): LiveNotification = toRawData().let { raw ->
+    LiveNotification(
+        sbnKey = key,
+        conversation = conversationKey(packageName, raw.conversationId, raw.title),
+        postTime = postTime,
+        isClearable = isClearable,
+        isGroupSummary = raw.isGroupSummary,
     )
 }
 

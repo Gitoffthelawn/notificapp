@@ -1,5 +1,6 @@
 package dev.gaferneira.notificapp.core.notification.action
 
+import dev.gaferneira.notificapp.domain.model.ConversationId
 import dev.gaferneira.notificapp.domain.model.Notification
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -12,9 +13,15 @@ import javax.inject.Singleton
  * What counts as one conversation: the app's own conversation id, else the title, else the whole app. The
  * `sbnKey` is not used because some apps reuse one notification id for every conversation.
  */
-data class ConversationKey(val packageName: String, val id: String? = null, val title: String? = null)
+data class ConversationKey(val packageName: String, val id: String? = null, val title: String? = null) {
+    /** False when only the app is known, so two equal keys may still be different conversations. */
+    val isKnown: Boolean get() = id != null || title != null
+}
 
-fun Notification.conversationKey(): ConversationKey {
+fun Notification.conversationKey(): ConversationKey = conversationKey(packageName, conversationId, title)
+
+/** [Notification.conversationKey] for what is not a captured notification, such as one still in the shade. */
+fun conversationKey(packageName: String, conversationId: ConversationId?, title: String?): ConversationKey {
     conversationId?.let { return ConversationKey(packageName, id = it.value) }
     return ConversationKey(packageName, title = title?.let(::conversationTitle)?.takeIf { it.isNotEmpty() })
 }

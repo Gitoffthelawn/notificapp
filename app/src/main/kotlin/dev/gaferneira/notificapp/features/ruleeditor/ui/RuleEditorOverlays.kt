@@ -158,6 +158,8 @@ private fun ActionSheetForType(
         ActionType.OPEN_APP ->
             OpenAppBottomSheet(initial = editing, onSave = onSave, onDismiss = onSheetDismiss)
         ActionType.MUTE_NOTIFICATION -> MuteSheet(uiState = uiState, onSave = onSave, onDismiss = onSheetDismiss)
+        ActionType.KEEP_LATEST ->
+            KeepLatestBottomSheet(initial = editing, onSave = onSave, onDismiss = onSheetDismiss)
         ActionType.DISMISS_NOTIFICATION, null -> Unit
     }
 }

@@ -24,6 +24,12 @@ interface SystemNotificationController {
     fun mute(sbnKey: String)
 
     /**
+     * The notifications [packageName] has in the shade right now, or null when Android does not say. May throw,
+     * like any read of `activeNotifications`.
+     */
+    fun liveNotifications(packageName: String): List<LiveNotification>?
+
+    /**
      * Whether the notification identified by [sbnKey] is still live and may be cleared by the
      * listener (`StatusBarNotification.isClearable`, which is false for ongoing / no-clear
      * notifications such as media players or foreground-service notices). `cancelNotification` is a
@@ -55,6 +61,20 @@ interface SystemNotificationController {
     /** Dispatches the first live button matching [target]. Dispatch exceptions propagate to the executor. */
     fun tapAction(sbnKey: String, target: TapActionTarget): TapResult
 }
+
+/**
+ * One notification in the shade, reduced to what decides whether a keep-latest action takes it down.
+ *
+ * @property conversation Built as for captured notifications, see [conversationKey]
+ * @property isClearable False for ongoing and no-clear notifications, which a listener cannot cancel
+ */
+data class LiveNotification(
+    val sbnKey: String,
+    val conversation: ConversationKey,
+    val postTime: Long,
+    val isClearable: Boolean,
+    val isGroupSummary: Boolean,
+)
 
 enum class TapResult {
     Tapped,

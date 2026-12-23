@@ -40,7 +40,7 @@ All String extras on the launcher activity (handled in `onCreate` and `onNewInte
 | `title`, `text` | With `post_custom` and `post_vibrate`: the notification title and text (at least one non-blank). With `post_grouped`: optional overrides for both children and summary to isolate a test rule. With `post_open`: the title and body of the notification with a body-tap target. |
 | `shortcut_id`, `same_id` | With `post_message` (`title` is the sender): the conversation id, and `true` to update one notification per sender. |
 | `delay_ms` | With `post_open`: non-negative delay in milliseconds, default `0`. |
-| `template` | With `post_template`: a bundled template asset name without `.json` (`bank-payment-tracker`, `package-delivery-tracker`, ...; all 24 listed in `QaTemplates.kt`) |
+| `template` | With `post_template`: a bundled template asset name without `.json` (`bank-payment-tracker`, `package-delivery-tracker`, ...; all 25 listed in `QaTemplates.kt`) |
 | `amount`, `currency`, `merchant` | Bank alert fields (defaults `42.50`, `USD`, `Corner Cafe`) |
 | `variant` | With `post_bank`: `control` posts a non-bank notification instead |
 

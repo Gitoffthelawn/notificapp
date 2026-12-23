@@ -657,8 +657,8 @@ class RuleEditorViewModel @Inject constructor(
         when (type) {
             // Dismiss has no configuration, so there is no sheet - it is added directly.
             ActionType.DISMISS_NOTIFICATION -> ensureDismissAction()
-            // A rule needs one Mute: open the existing one.
-            ActionType.MUTE_NOTIFICATION ->
+            // A rule needs one Mute, and one Keep only the latest: open the existing one.
+            ActionType.MUTE_NOTIFICATION, ActionType.KEEP_LATEST ->
                 uiState.value.rule.actions.find { it.type == type }
                     ?.let { openActionForEditing(it.id) }
                     ?: openNewActionSheet(type)

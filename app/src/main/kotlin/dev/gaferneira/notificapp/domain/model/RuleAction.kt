@@ -176,6 +176,18 @@ data class RuleAction(
             },
         )
 
+        /** Create a keep-latest action. [KeepLatestScope.CONVERSATION] is the default and stores no config. */
+        fun createKeepLatest(
+            id: String,
+            scope: KeepLatestScope = KeepLatestScope.CONVERSATION,
+            isEnabled: Boolean = true,
+        ): RuleAction = RuleAction(
+            id = id,
+            type = ActionType.KEEP_LATEST,
+            isEnabled = isEnabled,
+            config = if (scope == KeepLatestScope.CONVERSATION) emptyMap() else mapOf(KEEP_LATEST_SCOPE_KEY to scope.name.lowercase()),
+        )
+
         /**
          * Create an alarm action with an optional custom sound and vibration setting, plus the
          * extended alarm options ([AlarmOptionsConfig]: sound-enabled, vibration pattern,
@@ -431,6 +443,10 @@ enum class ActionType {
     /** Silence the source notification: it leaves the shade for a moment and returns (BETA, best effort). No config. */
     @SerialName("mute_notification")
     MUTE_NOTIFICATION,
+
+    /** Dismiss the older live notifications of the same conversation (or app) that the rule already matched. */
+    @SerialName("keep_latest")
+    KEEP_LATEST,
 }
 
 /**
