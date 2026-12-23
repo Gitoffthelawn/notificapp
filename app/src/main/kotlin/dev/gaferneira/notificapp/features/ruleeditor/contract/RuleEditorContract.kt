@@ -339,6 +339,9 @@ object RuleEditorContract {
         /** Condition saved from MatchingLogicBottomSheet (add or update) */
         data class OnConditionSaved(val condition: RuleCondition) : UiEvent()
 
+        /** Replace the legacy throttle snooze being edited with an "only repeats" mute, in the draft only */
+        data class OnSwitchToMuteRepeats(val windowMinutes: Int) : UiEvent()
+
         /** Action saved from a type-scoped action sheet (add or update) */
         data class OnActionSaved(val action: RuleAction) : UiEvent()
 

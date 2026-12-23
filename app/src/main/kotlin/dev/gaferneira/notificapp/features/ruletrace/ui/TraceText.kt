@@ -7,6 +7,7 @@ import androidx.compose.ui.res.stringResource
 import dev.gaferneira.notificapp.R
 import dev.gaferneira.notificapp.core.ui.mapping.ui
 import dev.gaferneira.notificapp.core.ui.text.displayText
+import dev.gaferneira.notificapp.core.ui.text.muteRepeatsActionText
 import dev.gaferneira.notificapp.core.ui.text.openAppActionText
 import dev.gaferneira.notificapp.core.ui.text.openNotificationActionText
 import dev.gaferneira.notificapp.core.ui.text.quickActionsSummaryText
@@ -59,12 +60,12 @@ internal fun UiState.actionTexts(): Map<ActionLineUi, String> = steps
     .filterIsInstance<TraceStepUi.Actions>()
     .flatMap { it.actions }
     .filter {
-        it.type == ActionType.TAP_NOTIFICATION_ACTION || it.type == ActionType.QUICK_ACTIONS || it.type.opensScreen
+        it.type == ActionType.TAP_NOTIFICATION_ACTION || it.type == ActionType.QUICK_ACTIONS || it.type.opensScreen || it.muteRepeatsWindowMinutes != null
     }
     .associateWith { it.actionText() }
 
 @Composable
-internal fun ActionLineUi.actionText(): String = tapTarget?.summaryText() ?: quickActionButtons.quickActionsSummaryText() ?: openAppActionText(openAppName, lockedBehavior) ?: lockedBehavior?.openNotificationActionText() ?: stringResource(type.ui().labelRes)
+internal fun ActionLineUi.actionText(): String = tapTarget?.summaryText() ?: quickActionButtons.quickActionsSummaryText() ?: openAppActionText(openAppName, lockedBehavior) ?: lockedBehavior?.openNotificationActionText() ?: muteRepeatsActionText(muteRepeatsWindowMinutes) ?: stringResource(type.ui().labelRes)
 
 @StringRes
 internal fun TraceStepKind.titleRes(): Int = when (this) {

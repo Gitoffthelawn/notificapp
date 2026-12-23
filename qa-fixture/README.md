@@ -36,8 +36,9 @@ All String extras on the launcher activity (handled in `onCreate` and `onNewInte
 | Extra | Meaning |
 | --- | --- |
 | `marker` | Overrides the run marker |
-| `action` | `post_bank`, `post_chat`, `post_grouped`, `post_reply`, `post_buttons`, `post_template`, `post_custom`, `post_vibrate`, `post_open`, or `clear` |
+| `action` | `post_bank`, `post_chat`, `post_grouped`, `post_reply`, `post_buttons`, `post_template`, `post_custom`, `post_vibrate`, `post_message`, `post_open`, or `clear` |
 | `title`, `text` | With `post_custom` and `post_vibrate`: the notification title and text (at least one non-blank). With `post_grouped`: optional overrides for both children and summary to isolate a test rule. With `post_open`: the title and body of the notification with a body-tap target. |
+| `shortcut_id`, `same_id` | With `post_message` (`title` is the sender): the conversation id, and `true` to update one notification per sender. |
 | `delay_ms` | With `post_open`: non-negative delay in milliseconds, default `0`. |
 | `template` | With `post_template`: a bundled template asset name without `.json` (`bank-payment-tracker`, `package-delivery-tracker`, ...; all 15 listed in `QaTemplates.kt`) |
 | `amount`, `currency`, `merchant` | Bank alert fields (defaults `42.50`, `USD`, `Corner Cafe`) |
@@ -49,6 +50,8 @@ Run from the repository root with the serial shown by `adb devices`. The script 
 scripts/qa-fixture.sh emulator-5554 post_bank marker QA-TEST1 amount 42.50 currency USD merchant "Corner Cafe"
 scripts/qa-fixture.sh emulator-5554 post_custom marker QA-TEST2 title "QA bank" text "Today's two words"
 scripts/qa-fixture.sh emulator-5554 post_vibrate title "QA Vibrate" text "Long alert"
+scripts/qa-fixture.sh emulator-5554 post_message title "QA Talk Ana" text "First" same_id true
+scripts/qa-fixture.sh emulator-5554 post_message title "QA Talk Ana" text "Second" same_id true shortcut_id qa-ana
 scripts/qa-fixture.sh emulator-5554 post_open marker QA-TEST3 title "QA Open" text "Synthetic message" delay_ms 5000
 ```
 
@@ -81,6 +84,9 @@ Two taps within the same second still produce identical text.
 - Custom (`post_custom`): title and text as given, text followed by `<stamp>`, run marker in the sub text.
 - Vibrate (`post_vibrate`): as Custom, on the `qa_fixture_vibrate` channel, which vibrates for 3 s. Use it to check that
   Mute cuts an alert short. No button on the screen; the fixture logs `Vibrate <marker> id=<id>`.
+- Message (`post_message`): as Vibrate (same channel), one message of a conversation: the title is the sender, with an
+  optional `shortcut_id`. With `same_id=true` every message of that sender updates the same notification, as WhatsApp
+  does. The fixture logs `Message <marker> id=<id>`.
 - Open (`post_open`): reports command success as soon as the post is scheduled. After the delay, the fixture posts
   from its application context even if the launcher activity is in the background. The body adds the marker and
   `<stamp>`. Its immutable content intent targets the non-exported `OpenedActivity`, which has an empty task

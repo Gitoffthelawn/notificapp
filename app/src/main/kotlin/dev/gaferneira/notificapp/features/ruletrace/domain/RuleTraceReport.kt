@@ -140,6 +140,7 @@ data class ActionLine(
     val quickActionButtons: List<QuickActionButton> = emptyList(),
     val lockedBehavior: LockedBehavior? = null,
     val openAppName: String? = null,
+    val muteRepeatsWindowMinutes: Int? = null,
 )
 
 /** Why a trace could not be built (ADR 006). */

@@ -1,7 +1,9 @@
 package dev.gaferneira.notificapp.core.notification.action
 
 import dev.gaferneira.notificapp.domain.model.ActionType
+import dev.gaferneira.notificapp.domain.model.MuteMode
 import dev.gaferneira.notificapp.domain.model.RuleAction
+import dev.gaferneira.notificapp.domain.model.getMuteMode
 import dev.gaferneira.notificapp.domain.model.isTerminal
 import dev.gaferneira.notificapp.domain.model.needsLiveNotification
 
@@ -10,8 +12,10 @@ import dev.gaferneira.notificapp.domain.model.needsLiveNotification
  *
  * - **Before the mute** ([beforeMute]): each rule's enabled actions that need the notification live
  *   ([needsLiveNotification]), in list order.
- * - **Mute** ([mute]): the first enabled [ActionType.MUTE_NOTIFICATION] in match order. It executes once
- *   for the notification and every action in [mutes] records its outcome.
+ * - **Mute**: at most one mute executes for the notification and every action in [mutes] records its
+ *   outcome. It is [mute], the first enabled "every match" [ActionType.MUTE_NOTIFICATION] in match order;
+ *   without one, the first of [repeatMutes] (the "only repeats" ones) for which the notification is a repeat,
+ *   which only run time knows.
  * - **Phase one** ([phaseOne]): each rule's remaining enabled non-terminal actions, in list order.
  * - **Phase two** ([terminal]): at most one terminal action ([ActionType.isTerminal]). The first
  *   enabled dismiss in match order wins; without any dismiss, the first enabled snooze wins.
@@ -25,7 +29,6 @@ import dev.gaferneira.notificapp.domain.model.needsLiveNotification
  */
 class ActionPlan private constructor(
     val beforeMute: List<List<RuleAction>>,
-    val mute: Pick?,
     val mutes: List<List<RuleAction>>,
     val phaseOne: List<List<RuleAction>>,
     val terminal: Pick?,
@@ -33,6 +36,14 @@ class ActionPlan private constructor(
 ) {
     /** An [action] that actually executes, owned by the rule at [ruleIndex]. */
     data class Pick(val ruleIndex: Int, val action: RuleAction)
+
+    private val mutePicks = mutes.flatMapIndexed { index, actions -> actions.map { Pick(index, it) } }
+
+    /** The mute that runs whatever the notification's conversation is. */
+    val mute: Pick? = mutePicks.firstOrNull { it.action.getMuteMode() == MuteMode.EVERY_MATCH }
+
+    /** The mutes that only run for a repeat of their conversation, in match order. */
+    val repeatMutes: List<Pick> = mutePicks.filter { it.action.getMuteMode() == MuteMode.ONLY_REPEATS }
 
     companion object {
         fun of(actionsPerRule: List<List<RuleAction>>): ActionPlan {
@@ -50,8 +61,7 @@ class ActionPlan private constructor(
             val suppressed = enabled.indices.map { index ->
                 terminals.filter { it.ruleIndex == index && it != winner }.map { it.action }
             }
-            val mute = mutes.indices.firstNotNullOfOrNull { index -> mutes[index].firstOrNull()?.let { Pick(index, it) } }
-            return ActionPlan(beforeMute, mute, mutes, phaseOne, winner, suppressed)
+            return ActionPlan(beforeMute, mutes, phaseOne, winner, suppressed)
         }
     }
 }

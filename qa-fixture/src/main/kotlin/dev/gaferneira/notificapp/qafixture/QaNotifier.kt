@@ -47,6 +47,10 @@ import java.util.concurrent.atomic.AtomicInteger
  *   status `Posted custom notification: <title> | <text><stamp>` ([CUSTOM_EMPTY] when both are blank).
  * - Vibrate:       as Custom, on the channel with a [VIBRATION_MILLIS] ms vibration; status
  *   `Posted vibrating notification: <title> | <text><stamp>`. Logs `Vibrate <marker> id=<id>`.
+ * - Message:       a message of one conversation, on the vibrating channel: title is the sender, text followed by
+ *   `<stamp>`, sub text `<marker>`, optional shortcut id (the conversation id); status
+ *   `Posted message: <title> | <text><stamp>`. With `sameId`, every message of that sender updates one notification,
+ *   as WhatsApp does. Logs `Message <marker> id=<id>`.
  * - Clear:         cancels every notification this app has posted; status `Cleared all test alerts (<marker>)`.
  * - If POST_NOTIFICATIONS is not granted nothing is posted and the status is [NOT_POSTED] (it never contains the marker).
  */
@@ -194,6 +198,28 @@ class QaNotifier(
         return "Posted vibrating notification: ${title.trim()} | $content"
     }
 
+    /** One message of the conversation [title] belongs to; see the class KDoc. */
+    fun postMessage(
+        title: String,
+        text: String,
+        marker: String,
+        shortcutId: String? = null,
+        sameId: Boolean = false,
+    ): String {
+        if (title.isBlank()) return CUSTOM_EMPTY
+        val content = text.trim() + stamp()
+        val id = if (sameId) senderId(title.trim()) else nextId.incrementAndGet()
+        val posted = post(title.trim(), content, subText = marker, notificationId = id, channelId = VIBRATE_CHANNEL_ID) {
+            shortcutId?.let { setShortcutId(it) }
+        }
+        if (!posted) return NOT_POSTED
+        Log.i("QaFixture", "Message $marker id=$id")
+        return "Posted message: ${title.trim()} | $content"
+    }
+
+    /** Stable across process restarts, and above the range [nextId] counts in. */
+    private fun senderId(title: String): Int = SENDER_ID_BASE + (title.hashCode() and Int.MAX_VALUE) % SENDER_ID_BASE
+
     fun scheduleOpen(title: String, text: String, marker: String, delay: String): String {
         val delayMs = delay.toLongOrNull()?.takeIf { it >= 0 } ?: return "Invalid delay_ms: $delay"
         if (!hasPermission()) return NOT_POSTED
@@ -318,6 +344,7 @@ class QaNotifier(
         const val CHANNEL_ID = "qa_fixture_alerts"
         const val VIBRATE_CHANNEL_ID = "qa_fixture_vibrate"
         private const val VIBRATION_MILLIS = 3_000L
+        private const val SENDER_ID_BASE = 2_000_000
         const val CHAT_COUNT = 5
         const val GROUPED_TITLE = "QA Group"
         const val REPLY_TITLE = "QA Messenger"

@@ -168,6 +168,7 @@ object RuleTraceContract {
         val quickActionButtons: List<QuickActionButton> = emptyList(),
         val lockedBehavior: LockedBehavior? = null,
         val openAppName: String? = null,
+        val muteRepeatsWindowMinutes: Int? = null,
     )
 
     /** A row of the flattened condition tree. [outcome] is PASSED, FAILED, NOT_EVALUATED or INFO (content removed). */

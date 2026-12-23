@@ -12,6 +12,7 @@ import dev.gaferneira.notificapp.domain.model.ExtractionSource
 import dev.gaferneira.notificapp.domain.model.LockedBehavior
 import dev.gaferneira.notificapp.domain.model.MatchingCondition
 import dev.gaferneira.notificapp.domain.model.MatchingOperator
+import dev.gaferneira.notificapp.domain.model.MuteMode
 import dev.gaferneira.notificapp.domain.model.QUICK_ACTION_TEXT_KEY
 import dev.gaferneira.notificapp.domain.model.QUICK_ACTION_URL_KEY
 import dev.gaferneira.notificapp.domain.model.QuickActionButton
@@ -22,6 +23,7 @@ import dev.gaferneira.notificapp.domain.model.RuleAction
 import dev.gaferneira.notificapp.domain.model.RuleCondition
 import dev.gaferneira.notificapp.domain.model.RuleField
 import dev.gaferneira.notificapp.domain.model.RuleField.ExtractionMethod
+import dev.gaferneira.notificapp.domain.model.SnoozeMode
 import dev.gaferneira.notificapp.domain.model.TapActionTarget
 import dev.gaferneira.notificapp.domain.model.WEBHOOK_SELECTED_FIELDS_KEY
 import dev.gaferneira.notificapp.domain.model.WEBHOOK_TEMPLATE_KEY
@@ -29,7 +31,10 @@ import dev.gaferneira.notificapp.domain.model.defaults
 import dev.gaferneira.notificapp.domain.model.getBroadcastConfig
 import dev.gaferneira.notificapp.domain.model.getLockedBehavior
 import dev.gaferneira.notificapp.domain.model.getQuickActionButtons
+import dev.gaferneira.notificapp.domain.model.getSnoozeMode
 import dev.gaferneira.notificapp.domain.model.getTapActionTarget
+import dev.gaferneira.notificapp.domain.model.getThrottleWindowMinutes
+import dev.gaferneira.notificapp.domain.model.muteRepeatsWindowMinutesOrNull
 import dev.gaferneira.notificapp.domain.model.saveDataFields
 import dev.gaferneira.notificapp.testutil.createTestAction
 import dev.gaferneira.notificapp.testutil.createTestCondition
@@ -439,6 +444,25 @@ class RuleJsonCodecTest {
         // Then
         decoded.getOrThrow().single().rule.actions shouldBe muteRule.actions
         encoded shouldContain "\"mute_notification\""
+    }
+
+    @Test
+    fun `export re-import round-trips an only-repeats mute`() {
+        val muteRule = rule.copy(actions = persistentListOf(RuleAction.createMute("a1", MuteMode.ONLY_REPEATS, windowMinutes = 25)))
+
+        val decoded = RuleJsonCodec.decode(RuleJsonCodec.encode(muteRule)).getOrThrow().single().rule.actions.single()
+
+        decoded.muteRepeatsWindowMinutesOrNull() shouldBe 25
+    }
+
+    @Test
+    fun `a legacy throttle snooze still imports as a throttle`() {
+        val legacy = rule.copy(actions = persistentListOf(RuleAction.createThrottleSnooze("a1", windowMinutes = 2)))
+
+        val decoded = RuleJsonCodec.decode(RuleJsonCodec.encode(legacy)).getOrThrow().single().rule.actions.single()
+
+        decoded.getSnoozeMode() shouldBe SnoozeMode.THROTTLE
+        decoded.getThrottleWindowMinutes() shouldBe 2
     }
 
     @Test

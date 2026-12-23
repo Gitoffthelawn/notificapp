@@ -69,6 +69,13 @@ internal class QaFixture(private val instrumentation: Instrumentation, private v
         return checkNotNull(Regex("Vibrate ${Regex.escape(marker)} id=(\\d+)").find(log)) { "No fixture id for $marker" }.groupValues[1]
     }
 
+    /** Posts a message from [sender]; every one of a sender updates its notification. Returns that notification's id. */
+    fun postMessage(marker: String, sender: String, text: String): String {
+        drive("post_message", marker, "title" to sender, "text" to "$text $marker", "same_id" to "true")
+        val log = shell("logcat -d -s -v raw QaFixture:I")
+        return checkNotNull(Regex("Message ${Regex.escape(marker)} id=(\\d+)").find(log)) { "No fixture id for $marker" }.groupValues[1]
+    }
+
     /** Posts from the background, leaving the current screen and lock state alone. Its target displays `Opened <marker>`. */
     fun postOpen(marker: String, title: String, text: String) {
         instrumentation.targetContext.sendBroadcast(

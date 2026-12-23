@@ -18,6 +18,8 @@ package dev.gaferneira.notificapp.domain.model
  *   local-time logic (time-of-day/day-of-week conditions, insights) use the wall clock the user
  *   actually experienced, even after the device zone changes. Rows captured before it was stored restore as `0`.
  * @property actionButtons Captured button labels and semantic types in notification action order
+ * @property conversationId The app's own id for the conversation, when it declares one. In memory only:
+ *   null on anything read back from storage
  */
 data class Notification(
     val id: String,
@@ -33,6 +35,7 @@ data class Notification(
     val utcOffsetMinutes: Int,
     val outcome: NotificationOutcome = NotificationOutcome.None,
     val actionButtons: List<NotificationButton> = emptyList(),
+    val conversationId: ConversationId? = null,
 ) {
     val app = AppInfo(packageName, appName)
 

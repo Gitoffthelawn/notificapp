@@ -6,7 +6,7 @@
   {
     "id": "template-throttle-chatty-group",
     "name": "Cooldown for a noisy group chat",
-    "description": "Lets one notification through, then drops the rest for 2 minutes, so a busy group chat does not buzz you constantly. Pick the app and replace the sample text with the group or sender name in the condition.",
+    "description": "Lets one notification alert you, then keeps the rest from that conversation silent in your shade for 2 minutes. Pick the app and replace the sample text with the group or sender name in the condition.",
     "category": "Messages",
     "isActive": true,
     "isDryRun": false,
@@ -17,7 +17,7 @@
       { "type": "content_match", "id": "cond-1", "condition": "title_or_content", "operator": "contains", "values": ["Group name"] }
     ],
     "actions": [
-      { "id": "action-1", "type": "snooze_notification", "isEnabled": true, "config": { "snooze_mode": "THROTTLE", "snooze_throttle_window_minutes": "2" }, "fields": [] }
+      { "id": "action-1", "type": "mute_notification", "isEnabled": true, "config": { "mute_mode": "only_repeats", "mute_window_minutes": "2" }, "fields": [] }
     ],
     "createdAt": 0,
     "updatedAt": 0

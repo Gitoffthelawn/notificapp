@@ -20,6 +20,7 @@ import dev.gaferneira.notificapp.domain.model.getBroadcastConfig
 import dev.gaferneira.notificapp.domain.model.getQuickActionButtons
 import dev.gaferneira.notificapp.domain.model.getWebhookPayloadMode
 import dev.gaferneira.notificapp.domain.model.getWebhookTemplate
+import dev.gaferneira.notificapp.domain.model.muteRepeatsWindowMinutesOrNull
 import dev.gaferneira.notificapp.domain.model.saveDataFields
 import dev.gaferneira.notificapp.testutil.createTestNotification
 import io.kotest.matchers.collections.shouldContain
@@ -167,6 +168,14 @@ class RuleTemplatesTest {
     }
 
     private val templateNow = LocalDateTime.of(2026, 11, 19, 10, 0)
+
+    @Test
+    fun `the group chat template mutes only repeats for two minutes`() {
+        val action = RuleJsonCodec.decode(readTemplateAsset("throttle-chatty-group.json")).getOrThrow().single().rule.actions.single()
+
+        action.muteRepeatsWindowMinutesOrNull() shouldBe 2
+        action.isEnabled shouldBe true
+    }
 
     @Test
     fun `large purchase template fires only above its amount limit`() {

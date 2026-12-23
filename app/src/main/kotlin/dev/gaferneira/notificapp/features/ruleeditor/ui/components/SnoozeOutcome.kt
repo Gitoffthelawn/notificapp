@@ -82,19 +82,21 @@ private fun SnoozeOutcome.info(): SnoozeOutcomeInfo = when (this) {
  * @param onOutcomeSelected Callback when the user picks a different card
  * @param config Inline configuration content for the selected outcome
  * @param modifier Modifier for the component
+ * @param outcomes The cards to offer
  */
 @Composable
 fun SnoozeOutcomeSelector(
     selected: SnoozeOutcome,
     onOutcomeSelected: (SnoozeOutcome) -> Unit,
     modifier: Modifier = Modifier,
+    outcomes: List<SnoozeOutcome> = SnoozeOutcome.entries,
     config: @Composable (SnoozeOutcome) -> Unit,
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(NotificappTheme.tokens.spacing.sm),
     ) {
-        SnoozeOutcome.entries.forEach { outcome ->
+        outcomes.forEach { outcome ->
             val isSelected = outcome == selected
             val info = outcome.info()
             SnoozeOutcomeCard(

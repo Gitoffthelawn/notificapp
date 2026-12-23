@@ -3,7 +3,9 @@ package dev.gaferneira.notificapp.features.ruleeditor.viewmodel
 import app.cash.turbine.test
 import dev.gaferneira.notificapp.domain.model.ActionType
 import dev.gaferneira.notificapp.domain.model.AppInfo
+import dev.gaferneira.notificapp.domain.model.MuteMode
 import dev.gaferneira.notificapp.domain.model.RuleAction
+import dev.gaferneira.notificapp.domain.model.muteRepeatsWindowMinutesOrNull
 import dev.gaferneira.notificapp.features.ruleeditor.contract.MuteNotificationContract.UiEffect
 import dev.gaferneira.notificapp.features.ruleeditor.contract.MuteNotificationContract.UiEvent
 import dev.gaferneira.notificapp.testutil.createTestAction
@@ -149,5 +151,34 @@ class MuteNotificationViewModelTest {
             awaitItem() shouldBe UiEffect.OpenAppSettings("com.example.app0")
             awaitItem() shouldBe UiEffect.OpenSystemSettings
         }
+    }
+
+    @Test
+    fun `a new mute starts on every match`() {
+        initialize()
+
+        state.mode shouldBe MuteMode.EVERY_MATCH
+        state.windowMinutes shouldBe 10
+    }
+
+    @Test
+    fun `choosing only repeats saves its window`() = runTest(dispatcher) {
+        viewModel.effect.test {
+            initialize()
+
+            viewModel.onEvent(UiEvent.SelectMode(MuteMode.ONLY_REPEATS))
+            viewModel.onEvent(UiEvent.ChangeWindow(30))
+            viewModel.onEvent(UiEvent.Confirm)
+
+            awaitItem().shouldBeInstanceOf<UiEffect.Save>().action.muteRepeatsWindowMinutesOrNull() shouldBe 30
+        }
+    }
+
+    @Test
+    fun `editing an only-repeats mute starts on its mode and window`() {
+        initialize(initial = RuleAction.createMute("mute", MuteMode.ONLY_REPEATS, windowMinutes = 5))
+
+        state.mode shouldBe MuteMode.ONLY_REPEATS
+        state.windowMinutes shouldBe 5
     }
 }

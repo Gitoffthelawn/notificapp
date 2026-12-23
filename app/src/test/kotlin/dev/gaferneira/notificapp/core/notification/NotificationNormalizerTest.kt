@@ -1,6 +1,7 @@
 package dev.gaferneira.notificapp.core.notification
 
 import dev.gaferneira.notificapp.domain.model.ButtonSemanticType
+import dev.gaferneira.notificapp.domain.model.ConversationId
 import dev.gaferneira.notificapp.domain.model.NotificationButton
 import io.kotest.matchers.shouldBe
 import org.junit.jupiter.api.Test
@@ -230,5 +231,12 @@ class NotificationNormalizerTest {
         normalizer.normalize(rawData(postTime = winter), "App", ZoneId.of("Europe/Stockholm")).utcOffsetMinutes shouldBe 60
         normalizer.normalize(rawData(postTime = winter), "App", ZoneId.of("Asia/Kolkata")).utcOffsetMinutes shouldBe 330
         normalizer.normalize(rawData(postTime = winter), "App", ZoneId.of("America/St_Johns")).utcOffsetMinutes shouldBe -210
+    }
+
+    @Test
+    fun `the conversation id is carried on the notification`() {
+        val raw = rawData().copy(conversationId = ConversationId("chat"))
+
+        normalizer.normalize(raw, "App", utc).conversationId shouldBe ConversationId("chat")
     }
 }

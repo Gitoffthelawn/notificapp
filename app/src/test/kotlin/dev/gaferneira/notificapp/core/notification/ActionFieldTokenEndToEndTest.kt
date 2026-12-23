@@ -27,6 +27,7 @@ import dev.gaferneira.notificapp.domain.repository.RuleRepository
 import dev.gaferneira.notificapp.testutil.createTestAction
 import dev.gaferneira.notificapp.testutil.createTestCondition
 import dev.gaferneira.notificapp.testutil.createTestField
+import dev.gaferneira.notificapp.testutil.createTestMuteRepeatTracker
 import dev.gaferneira.notificapp.testutil.createTestNotification
 import dev.gaferneira.notificapp.testutil.createTestReleaseTracker
 import dev.gaferneira.notificapp.testutil.createTestRule
@@ -117,6 +118,7 @@ class ActionFieldTokenEndToEndTest {
             ruleExecutionRepository = executionRepository,
             actionDispatcher = dispatcher,
             releaseTracker = createTestReleaseTracker(),
+            muteRepeatTracker = createTestMuteRepeatTracker(),
             userPreferencesRepository = FakeUserPreferencesRepository(),
             ioDispatcher = dispatcherScope,
         )

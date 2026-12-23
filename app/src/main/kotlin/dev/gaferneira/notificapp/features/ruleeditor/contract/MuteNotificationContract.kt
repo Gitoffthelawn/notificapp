@@ -1,6 +1,8 @@
 package dev.gaferneira.notificapp.features.ruleeditor.contract
 
 import dev.gaferneira.notificapp.domain.model.AppInfo
+import dev.gaferneira.notificapp.domain.model.DEFAULT_MUTE_WINDOW_MINUTES
+import dev.gaferneira.notificapp.domain.model.MuteMode
 import dev.gaferneira.notificapp.domain.model.RuleAction
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -15,6 +17,9 @@ object MuteNotificationContract {
         /** The apps whose notification settings can be offered; empty when the rule has no single target. */
         val apps: ImmutableList<AppInfo> = persistentListOf(),
         val appsExpanded: Boolean = false,
+        val mode: MuteMode = MuteMode.EVERY_MATCH,
+        /** Only saved with [MuteMode.ONLY_REPEATS]. */
+        val windowMinutes: Int = DEFAULT_MUTE_WINDOW_MINUTES,
     ) {
         val visibleApps: ImmutableList<AppInfo>
             get() = if (appsExpanded) apps else apps.take(COLLAPSED_APP_COUNT).toImmutableList()
@@ -29,6 +34,8 @@ object MuteNotificationContract {
             val targetApps: ImmutableList<AppInfo>,
             val isIncludeMode: Boolean,
         ) : UiEvent
+        data class SelectMode(val mode: MuteMode) : UiEvent
+        data class ChangeWindow(val minutes: Int) : UiEvent
         data object ToggleApps : UiEvent
         data class OpenAppSettings(val packageName: String) : UiEvent
         data object OpenSystemSettings : UiEvent

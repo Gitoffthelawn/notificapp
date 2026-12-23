@@ -14,6 +14,8 @@ import dev.gaferneira.notificapp.domain.model.getLockedBehavior
 import dev.gaferneira.notificapp.domain.model.getOpenAppName
 import dev.gaferneira.notificapp.domain.model.getQuickActionButtons
 import dev.gaferneira.notificapp.domain.model.getTapActionTarget
+import dev.gaferneira.notificapp.domain.model.muteRepeatsWindowMinutesOrNull
+import dev.gaferneira.notificapp.util.formatDurationMinutes
 
 @Composable
 internal fun List<QuickActionButton>.quickActionsSummaryText(): String? {
@@ -22,8 +24,15 @@ internal fun List<QuickActionButton>.quickActionsSummaryText(): String? {
     return stringResource(R.string.quick_actions_summary, labels.joinToString())
 }
 
+/** "Mute repeats (10 min)", for places that show no separate action name; null for any other mute. */
+@Composable
+internal fun muteRepeatsActionText(windowMinutes: Int?): String? = windowMinutes?.let {
+    stringResource(R.string.mute_repeats_summary, formatDurationMinutes(it).asString())
+}
+
 @Composable
 internal fun RuleAction.configuredActionText(): String? = when (type) {
+    ActionType.MUTE_NOTIFICATION -> muteRepeatsWindowMinutesOrNull()?.let { stringResource(R.string.mute_repeats_card, formatDurationMinutes(it).asString()) }
     ActionType.TAP_NOTIFICATION_ACTION -> getTapActionTarget()?.summaryText()
     ActionType.QUICK_ACTIONS -> getQuickActionButtons().quickActionsSummaryText()
     ActionType.OPEN_NOTIFICATION -> getLockedBehavior().summaryText()
@@ -37,5 +46,6 @@ internal fun RuleAction.configuredActionText(): String? = when (type) {
 internal fun RuleAction.standaloneActionText(): String = when (type) {
     ActionType.OPEN_NOTIFICATION -> null
     ActionType.OPEN_APP -> openAppActionText(getOpenAppName(), behavior = null)
+    ActionType.MUTE_NOTIFICATION -> muteRepeatsActionText(muteRepeatsWindowMinutesOrNull())
     else -> configuredActionText()
 } ?: stringResource(type.ui().labelRes)

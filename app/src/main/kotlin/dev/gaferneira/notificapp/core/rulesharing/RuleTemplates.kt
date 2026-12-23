@@ -199,7 +199,7 @@ object RuleTemplates {
         RuleTemplateInfo(
             assetFileName = "throttle-chatty-group.json",
             name = "Cooldown for a noisy group chat",
-            description = "Lets one notification through, then drops the rest for 2 minutes. Set the group name in the condition.",
+            description = "Lets one notification alert you, then keeps the rest silent for 2 minutes. Set the group name in the condition.",
             category = "Messages",
             goal = TemplateGoal.QUIET,
             nameRes = R.string.template_throttle_chat_name,

@@ -1,6 +1,8 @@
 package dev.gaferneira.notificapp.core.notification.action
 
 import dev.gaferneira.notificapp.domain.model.ActionType
+import dev.gaferneira.notificapp.domain.model.MuteMode
+import dev.gaferneira.notificapp.domain.model.RuleAction
 import dev.gaferneira.notificapp.domain.model.isTerminal
 import dev.gaferneira.notificapp.testutil.createTestAction
 import io.kotest.matchers.shouldBe
@@ -139,5 +141,17 @@ class ActionPlanTest {
         plan.beforeMute shouldBe listOf(emptyList(), emptyList(), emptyList())
         plan.phaseOne shouldBe listOf(emptyList(), listOf(webhook), emptyList())
         plan.terminal shouldBe ActionPlan.Pick(1, dismiss)
+    }
+
+    @Test
+    fun `only-repeats mutes are planned apart from the every-match one`() {
+        val repeats = RuleAction.createMute("r", MuteMode.ONLY_REPEATS)
+        val every = action("e", ActionType.MUTE_NOTIFICATION)
+
+        val plan = ActionPlan.of(listOf(listOf(repeats), listOf(every)))
+
+        plan.mute shouldBe ActionPlan.Pick(1, every)
+        plan.repeatMutes shouldBe listOf(ActionPlan.Pick(0, repeats))
+        plan.mutes shouldBe listOf(listOf(repeats), listOf(every))
     }
 }

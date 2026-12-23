@@ -22,6 +22,7 @@ import dev.gaferneira.notificapp.domain.model.appScope
 import dev.gaferneira.notificapp.domain.model.getOpenAppName
 import dev.gaferneira.notificapp.domain.model.getQuickActionButtons
 import dev.gaferneira.notificapp.domain.model.getTapActionTarget
+import dev.gaferneira.notificapp.domain.model.muteRepeatsWindowMinutesOrNull
 import dev.gaferneira.notificapp.domain.model.summaryLockedBehavior
 import dev.gaferneira.notificapp.domain.repository.NotificationRepository
 import dev.gaferneira.notificapp.domain.repository.RuleExecutionRepository
@@ -236,6 +237,7 @@ class TraceRuleUseCase @Inject constructor(
                     quickActionButtons = if (it.type == ActionType.QUICK_ACTIONS) it.getQuickActionButtons() else emptyList(),
                     lockedBehavior = it.summaryLockedBehavior(),
                     openAppName = it.openAppNameOrNull(),
+                    muteRepeatsWindowMinutes = it.muteRepeatsWindowMinutesOrNull(),
                 )
             }
             val outcome = when {
@@ -249,10 +251,11 @@ class TraceRuleUseCase @Inject constructor(
 
     /** What really happened: never blocked, whatever the rule's state is now. */
     private fun recordedActions(recorded: RuleExecution, rule: Rule): TraceStep.Actions {
-        // History keeps no app name: it comes from the action as the rule has it now.
+        // History keeps no app name or mute window: they come from the action as the rule has it now.
         val appNames = rule.actions.associate { it.id to it.openAppNameOrNull() }
+        val muteWindows = rule.actions.associate { it.id to it.muteRepeatsWindowMinutesOrNull() }
         val lines = recorded.actionResults.map {
-            ActionLine(it.actionId, it.type, it.outcome, it.reason, openAppName = appNames[it.actionId])
+            ActionLine(it.actionId, it.type, it.outcome, it.reason, openAppName = appNames[it.actionId], muteRepeatsWindowMinutes = muteWindows[it.actionId])
         }
         val failed = lines.any { it.outcome == ActionOutcome.FAILED }
         return TraceStep.Actions(

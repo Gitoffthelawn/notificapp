@@ -1094,9 +1094,11 @@
     <string name="snooze_outcome_digest_title">Agrupar en un resumen</string>
     <string name="snooze_outcome_digest_subtitle">Puntos de entrega recurrentes dentro de un intervalo.</string>
     <string name="snooze_outcome_digest_example">\"Entregar cada hora de 9:00 a 18:00\"</string>
-    <string name="snooze_outcome_throttle_title">Dejar pasar la primera, silenciar el resto</string>
-    <string name="snooze_outcome_throttle_subtitle">Entrega la primera coincidencia y descarta el resto hasta que termine el intervalo.</string>
+    <string name="snooze_outcome_throttle_title">Dejar pasar la primera, quitar el resto</string>
+    <string name="snooze_outcome_throttle_subtitle">Entrega la primera coincidencia y quita el resto hasta que termine el intervalo.</string>
     <string name="snooze_outcome_throttle_example">\"WhatsApp → 1 alerta cada 10 min\"</string>
+    <string name="snooze_throttle_switch_hint">Silenciar puede dejar el resto en tu panel, sin sonido, en lugar de quitarlo.</string>
+    <string name="snooze_throttle_switch_button">Cambiar a Silenciar solo repetidas</string>
     <string name="snooze_duration_title">Duración al posponer</string>
     <string name="snooze_drag_custom_time">Arrastra para fijar un tiempo personalizado</string>
     <string name="snooze_throttle_window_title">Intervalo de limitación</string>
@@ -1194,7 +1196,7 @@
     <string name="template_urgent_alerts_keywords">emergencia guardia servidor incidente monitoreo alarma despiertame</string>
     <string name="template_batch_news_keywords">titulares agrupar retrasar después despues resumen</string>
     <string name="template_hold_until_5pm_keywords">concentración concentracion posponer después despues oficina tarde</string>
-    <string name="template_throttle_chat_keywords">whatsapp telegram slack spam silenciar límite limite chat</string>
+    <string name="template_throttle_chat_keywords">whatsapp telegram slack spam silenciar silencio repetidas límite limite chat</string>
     <string name="template_device_alert_keywords">batería bateria cargador carga alarma vibracion</string>
     <string name="template_priority_person_keywords">pareja familia jefe contacto vip alarma importante</string>
     <string name="template_forward_to_another_device_keywords">webhook ntfy enviar sincronizar teléfono telefono ordenador computadora</string>
@@ -1219,7 +1221,7 @@
     <string name="template_hold_until_5pm_name">Retener hasta las 17:00</string>
     <string name="template_hold_until_5pm_description">Retiene las notificaciones que pueden esperar y las entrega juntas a las 17:00. Después de esa hora llegan con normalidad. Elige tus apps no urgentes en el siguiente paso.</string>
     <string name="template_throttle_chat_name">Pausa para un grupo muy activo</string>
-    <string name="template_throttle_chat_description">Deja pasar una notificación y descarta el resto durante 2 minutos, para que un grupo muy activo no te interrumpa sin parar. Cambia el texto de ejemplo por el nombre del grupo o del remitente en la condición.</string>
+    <string name="template_throttle_chat_description">Deja que una notificación te avise y mantiene el resto de esa conversación en silencio en tu panel durante 2 minutos. Cambia el texto de ejemplo por el nombre del grupo o del remitente en la condición.</string>
     <string name="template_device_alert_name">Alerta del dispositivo con sonido y vibración</string>
     <string name="template_device_alert_description">Reproduce el sonido de alarma y vibra cuando una notificación dice que tu dispositivo está completamente cargado. Elige la app que la envía o edita el texto para otra alerta.</string>
     <string name="template_priority_person_name">Mensajes prioritarios de alguien</string>
@@ -2334,7 +2336,14 @@
     <string name="template_send_to_home_assistant_description">Añade la acción al sensor Activador de última actualización de la app complementaria para usar las notificaciones que coincidan en Home Assistant.</string>
 
     <!-- Rule editor: Mute notification sheet -->
-    <string name="mute_rule_message">Silencia las notificaciones que coinciden con esta regla. Desaparecen un momento y vuelven a tu panel sin sonido.</string>
+    <string name="mute_rule_message">Las notificaciones silenciadas desaparecen un momento y vuelven a tu panel sin sonido.</string>
+    <string name="mute_which_title">¿Cuáles?</string>
+    <string name="mute_mode_every">Todas las coincidencias</string>
+    <string name="mute_mode_repeats">Solo las repetidas</string>
+    <string name="mute_mode_repeats_subtitle">La primera te avisa. Las siguientes de la misma conversación llegan en silencio.</string>
+    <string name="mute_window_title">Silenciar repetidas durante</string>
+    <string name="mute_repeats_card">Repetidas, %1$s</string>
+    <string name="mute_repeats_summary">Silenciar repetidas (%1$s)</string>
     <string name="mute_rule_caveat">Android reproduce la alerta antes de que Notificapp pueda reaccionar, así que puede que oigas un sonido breve. Otra alerta que llegue en ese momento también puede silenciarse.</string>
     <string name="mute_silence_question">¿Necesitas silencio total?</string>
     <string name="mute_silence_expand_cd">Mostrar cómo silenciar por completo</string>

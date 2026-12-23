@@ -36,6 +36,7 @@ class NotificationNormalizer {
             isProcessed = false,
             sbnKey = raw.key,
             actionButtons = raw.actionButtons,
+            conversationId = raw.conversationId,
             utcOffsetMinutes = zone.rules.getOffset(Instant.ofEpochMilli(raw.postTime)).totalSeconds / SECONDS_PER_MINUTE,
         )
     }

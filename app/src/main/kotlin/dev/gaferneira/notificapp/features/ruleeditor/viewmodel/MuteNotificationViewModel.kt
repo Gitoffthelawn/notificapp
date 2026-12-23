@@ -2,8 +2,11 @@ package dev.gaferneira.notificapp.features.ruleeditor.viewmodel
 
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.gaferneira.notificapp.core.ui.mvi.MviViewModel
-import dev.gaferneira.notificapp.domain.model.ActionType
+import dev.gaferneira.notificapp.domain.model.DEFAULT_MUTE_WINDOW_MINUTES
+import dev.gaferneira.notificapp.domain.model.MuteMode
 import dev.gaferneira.notificapp.domain.model.RuleAction
+import dev.gaferneira.notificapp.domain.model.getMuteMode
+import dev.gaferneira.notificapp.domain.model.getMuteWindowMinutes
 import dev.gaferneira.notificapp.features.ruleeditor.contract.MuteNotificationContract.UiEffect
 import dev.gaferneira.notificapp.features.ruleeditor.contract.MuteNotificationContract.UiEvent
 import dev.gaferneira.notificapp.features.ruleeditor.contract.MuteNotificationContract.UiState
@@ -23,6 +26,8 @@ class MuteNotificationViewModel @Inject constructor() : MviViewModel<UiState, Ui
     override fun onEvent(event: UiEvent) {
         when (event) {
             is UiEvent.Initialize -> initialize(event)
+            is UiEvent.SelectMode -> setState { copy(mode = event.mode) }
+            is UiEvent.ChangeWindow -> setState { copy(windowMinutes = event.minutes) }
             UiEvent.ToggleApps -> setState { copy(appsExpanded = !appsExpanded) }
             is UiEvent.OpenAppSettings -> sendEffect(UiEffect.OpenAppSettings(event.packageName))
             UiEvent.OpenSystemSettings -> sendEffect(UiEffect.OpenSystemSettings)
@@ -35,7 +40,13 @@ class MuteNotificationViewModel @Inject constructor() : MviViewModel<UiState, Ui
         if (lastInitialization == event) return
         lastInitialization = event
         // Only an include list names the apps the rule is about; an exclude list names the opposite.
-        setState { UiState(apps = if (event.isIncludeMode) event.targetApps else persistentListOf()) }
+        setState {
+            UiState(
+                apps = if (event.isIncludeMode) event.targetApps else persistentListOf(),
+                mode = event.initial?.getMuteMode() ?: MuteMode.EVERY_MATCH,
+                windowMinutes = event.initial?.getMuteWindowMinutes() ?: DEFAULT_MUTE_WINDOW_MINUTES,
+            )
+        }
     }
 
     private fun confirm() {
@@ -43,9 +54,10 @@ class MuteNotificationViewModel @Inject constructor() : MviViewModel<UiState, Ui
         val initial = initialization.initial
         sendEffect(
             UiEffect.Save(
-                RuleAction(
+                RuleAction.createMute(
                     id = initial?.id ?: UUID.randomUUID().toString(),
-                    type = ActionType.MUTE_NOTIFICATION,
+                    mode = uiState.value.mode,
+                    windowMinutes = uiState.value.windowMinutes,
                     isEnabled = initial?.isEnabled ?: true,
                 ),
             ),

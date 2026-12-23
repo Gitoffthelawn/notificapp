@@ -85,6 +85,30 @@ Limitations: a very short sound may be heard; the hint is device-wide, so anothe
 - **WHEN** a dry-run rule with a mute action matches
 - **THEN** no hint is requested
 
+### Requirement: Mute only repeats
+A `MUTE_NOTIFICATION` action SHALL read `mute_mode` (`only_repeats`; absent or unknown means every match) and, for "only repeats", `mute_window_minutes` (default 10, clamped to 1..1440). With "only repeats", the first notification of a conversation alerts and later ones within the window are muted.
+
+- A conversation is the package plus the notification's `shortcutId` when present, else the package plus the normalized title, else the package. The `sbnKey` is not used, because some apps reuse one id for every conversation. The `shortcutId` is held in memory only: it is never stored, exported, shared or logged.
+- The window is fixed and opened by the notification that alerted, per rule, action and conversation. A muted repeat does not extend it. A different window length starts fresh.
+- "Every match" mutes are considered first. A notification that gets muted opens no window. One that stays audible (including when the mute is `SKIPPED` or `FAILED`) opens a window for every "only repeats" mute that has none. A first notification for one rule does not stop another rule's mute.
+- A dismiss or snooze that removes the notification opens no window. Dry-run rules open none.
+- A first match records `SUCCESS` without requesting a mute.
+
+Limits: the windows live in memory, so after a process restart the next message may alert once more. A message identical to one seen recently is skipped as a duplicate and is therefore not muted.
+
+#### Scenario: Second message of a conversation
+- **WHEN** two notifications of one conversation match an "only repeats" mute within its window
+- **THEN** only the second is muted
+- **AND** a notification from another conversation is not
+
+#### Scenario: Window elapses
+- **WHEN** a match arrives after the window opened by the last audible one has elapsed
+- **THEN** it is not muted and opens a new window
+
+#### Scenario: Removed notification
+- **WHEN** a dismiss removes a notification that matched an "only repeats" mute
+- **THEN** the next one of that conversation is not muted
+
 ### Requirement: Snooze action triggers scheduling
 The system SHALL snooze or drop the Android notification when a matched rule has an enabled `SNOOZE_NOTIFICATION` action, using `NotificationListenerService.snoozeNotification(sbnKey, durationMs)` for delivery-delaying modes and `SystemNotificationController.cancel(sbnKey)` for the drop path (not `AlarmManager` — no separate scheduling infrastructure is involved). The action's `config` map SHALL determine behavior, based on `snooze_mode`:
 
@@ -162,7 +186,7 @@ The system SHALL record, on each `RuleExecution`, one action result per enabled 
 When several rules match one notification, the system SHALL collect the enabled actions of every matched, non-dry-run rule and execute them in this order, each group rule by rule in match order and each rule's actions in list order, with its own rule's extracted fields:
 
 1. The actions that need the notification live: `SEND_REPLY`, `TAP_NOTIFICATION_ACTION`, `OPEN_NOTIFICATION` and `QUICK_ACTIONS`.
-2. One `MUTE_NOTIFICATION`: the first enabled one in match order. Every other enabled mute SHALL record the same outcome.
+2. At most one `MUTE_NOTIFICATION` (see "Mute only repeats"): the first enabled "every match" one in match order, else the first "only repeats" one for which the notification is a repeat. Every other enabled mute SHALL record the same outcome.
 3. Every other non-terminal action.
 4. At most one terminal action (**phase two**): if any matched rule has an enabled `DISMISS_NOTIFICATION`, only the first one in match order executes; otherwise only the first enabled `SNOOZE_NOTIFICATION` executes. Every other enabled terminal action SHALL NOT execute and SHALL be recorded as `ActionOutcome.SUPPRESSED` on the `RuleExecution` of the rule that owns it.
 

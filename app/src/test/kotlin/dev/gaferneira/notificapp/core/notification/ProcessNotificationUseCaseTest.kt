@@ -21,6 +21,7 @@ import dev.gaferneira.notificapp.testutil.createTestAction
 import dev.gaferneira.notificapp.testutil.createTestCondition
 import dev.gaferneira.notificapp.testutil.createTestDayOfWeekCondition
 import dev.gaferneira.notificapp.testutil.createTestField
+import dev.gaferneira.notificapp.testutil.createTestMuteRepeatTracker
 import dev.gaferneira.notificapp.testutil.createTestNotification
 import dev.gaferneira.notificapp.testutil.createTestReleaseTracker
 import dev.gaferneira.notificapp.testutil.createTestRule
@@ -67,6 +68,7 @@ class ProcessNotificationUseCaseTest {
             ruleExecutionRepository = ruleExecutionRepository,
             actionDispatcher = actionDispatcher,
             releaseTracker = releaseTracker,
+            muteRepeatTracker = createTestMuteRepeatTracker(),
             userPreferencesRepository = userPreferencesRepository,
             ioDispatcher = testDispatcher,
         )
@@ -422,6 +424,7 @@ class ProcessNotificationUseCaseTest {
             ruleExecutionRepository = ruleExecutionRepository,
             actionDispatcher = actionDispatcher,
             releaseTracker = releaseTracker,
+            muteRepeatTracker = createTestMuteRepeatTracker(),
             userPreferencesRepository = userPreferencesRepository,
             ioDispatcher = testDispatcher,
         )

@@ -17,6 +17,7 @@ import dev.gaferneira.notificapp.domain.model.ActionType
 import dev.gaferneira.notificapp.domain.model.AppInfo
 import dev.gaferneira.notificapp.domain.model.MatchingCondition
 import dev.gaferneira.notificapp.domain.model.MatchingOperator
+import dev.gaferneira.notificapp.domain.model.MuteMode
 import dev.gaferneira.notificapp.domain.model.RuleAction
 import dev.gaferneira.notificapp.domain.model.RuleCondition
 import dev.gaferneira.notificapp.domain.model.RuleField.ExtractionMethod
@@ -28,6 +29,7 @@ import dev.gaferneira.notificapp.domain.model.Webhook
 import dev.gaferneira.notificapp.domain.model.WebhookAuth
 import dev.gaferneira.notificapp.domain.model.getThrottleResetAt
 import dev.gaferneira.notificapp.domain.model.getWebhookTemplate
+import dev.gaferneira.notificapp.domain.model.muteRepeatsWindowMinutesOrNull
 import dev.gaferneira.notificapp.domain.repository.InstalledAppsRepository
 import dev.gaferneira.notificapp.domain.repository.NotificationRepository
 import dev.gaferneira.notificapp.domain.repository.RuleRepository
@@ -1386,6 +1388,31 @@ class RuleEditorViewModelTest {
             val toggled = viewModel.uiState.value.rule.actions.single()
             toggled.isEnabled shouldBe true
             toggled.getThrottleResetAt() shouldNotBe 1_000L
+        }
+
+        @Test
+        fun `switching a throttle snooze replaces it in place with Mute only repeats`() {
+            viewModel.onEvent(UiEvent.OnActionSaved(RuleAction.createThrottleSnooze(id = "snooze-1", windowMinutes = 2)))
+            viewModel.onEvent(UiEvent.OnActionSaved(createTestAction(id = "alarm-1", type = ActionType.CREATE_ALARM)))
+            viewModel.onEvent(UiEvent.OnEditActionClicked("snooze-1"))
+
+            viewModel.onEvent(UiEvent.OnSwitchToMuteRepeats(2))
+
+            val actions = viewModel.uiState.value.rule.actions
+            actions.map { it.type } shouldBe listOf(ActionType.MUTE_NOTIFICATION, ActionType.CREATE_ALARM)
+            actions.first().muteRepeatsWindowMinutesOrNull() shouldBe 2
+            viewModel.uiState.value.isActionSheetVisible shouldBe false
+        }
+
+        @Test
+        fun `switching a throttle snooze updates the Mute the rule already has`() {
+            viewModel.onEvent(UiEvent.OnActionSaved(RuleAction.createMute("mute-1", isEnabled = false)))
+            viewModel.onEvent(UiEvent.OnActionSaved(RuleAction.createThrottleSnooze(id = "snooze-1", windowMinutes = 10)))
+            viewModel.onEvent(UiEvent.OnEditActionClicked("snooze-1"))
+
+            viewModel.onEvent(UiEvent.OnSwitchToMuteRepeats(30))
+
+            viewModel.uiState.value.rule.actions shouldBe listOf(RuleAction.createMute("mute-1", MuteMode.ONLY_REPEATS, windowMinutes = 30))
         }
 
         @Test

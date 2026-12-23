@@ -1,6 +1,7 @@
 package dev.gaferneira.notificapp.features.ruleeditor.ui.components
 
 import android.content.res.Configuration
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,12 +36,14 @@ private val THROTTLE_WINDOW_PRESETS = listOf(5, 10, 30, 60)
  * @param selectedMinutes Currently selected window in minutes
  * @param onWindowChange Callback when the window changes
  * @param modifier Modifier for the component
+ * @param titleRes Heading; the "only repeats" mute uses the same presets and range under its own
  */
 @Composable
 fun ThrottleWindowSelector(
     selectedMinutes: Int,
     onWindowChange: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    @StringRes titleRes: Int = R.string.snooze_throttle_window_title,
 ) {
     var isCustomSelected by remember { mutableStateOf(selectedMinutes !in THROTTLE_WINDOW_PRESETS) }
     val options = THROTTLE_WINDOW_PRESETS.map { ChipOption(it, formatDurationMinutes(it).asString()) }
@@ -48,7 +51,7 @@ fun ThrottleWindowSelector(
     NotificappCard(modifier = modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(NotificappTheme.tokens.spacing.sm)) {
             ChipSelector(
-                label = stringResource(R.string.snooze_throttle_window_title),
+                label = stringResource(titleRes),
                 options = options,
                 selected = selectedMinutes,
                 onSelect = {

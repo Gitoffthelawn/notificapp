@@ -48,6 +48,7 @@ import dev.gaferneira.notificapp.features.ruleeditor.domain.ResolveTemplateWebho
 import dev.gaferneira.notificapp.features.ruleeditor.domain.RuleDraftCodec
 import dev.gaferneira.notificapp.features.ruleeditor.domain.RuleUiModel
 import dev.gaferneira.notificapp.features.ruleeditor.domain.notificationPrefillFrom
+import dev.gaferneira.notificapp.features.ruleeditor.domain.replacingWithMuteRepeats
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
@@ -240,6 +241,7 @@ class RuleEditorViewModel @Inject constructor(
             is UiEvent.OnDismissExtractDataRemoval,
             is UiEvent.OnExtractDataCommitted,
             is UiEvent.OnActionSaved,
+            is UiEvent.OnSwitchToMuteRepeats,
             -> onActionEvent(event)
             UiEvent.OnTestAgainstHistoryClicked -> testAgainstHistory()
             UiEvent.OnDismissBacktestResults -> dismissBacktestResults()
@@ -309,6 +311,7 @@ class RuleEditorViewModel @Inject constructor(
             is UiEvent.OnDismissExtractDataRemoval -> setState { copy(pendingExtractDataRemovalId = null) }
             is UiEvent.OnExtractDataCommitted -> onExtractDataCommitted(event.fields)
             is UiEvent.OnActionSaved -> onActionSaved(event.action)
+            is UiEvent.OnSwitchToMuteRepeats -> switchToMuteRepeats(event.windowMinutes)
             else -> Unit
         }
     }
@@ -650,7 +653,7 @@ class RuleEditorViewModel @Inject constructor(
         when (type) {
             // Dismiss has no configuration, so there is no sheet - it is added directly.
             ActionType.DISMISS_NOTIFICATION -> ensureDismissAction()
-            // Mute stores nothing, so a second one would be an exact duplicate: open the existing one.
+            // A rule needs one Mute: open the existing one.
             ActionType.MUTE_NOTIFICATION ->
                 uiState.value.rule.actions.find { it.type == type }
                     ?.let { openActionForEditing(it.id) }
@@ -770,6 +773,19 @@ class RuleEditorViewModel @Inject constructor(
                     pendingActionType = null,
                 )
             }
+        }
+    }
+
+    private fun switchToMuteRepeats(windowMinutes: Int) {
+        val snoozeId = uiState.value.editingActionId ?: return
+        val actions = uiState.value.rule.actions.replacingWithMuteRepeats(snoozeId, windowMinutes, UUID.randomUUID().toString())
+        setState {
+            copy(
+                rule = rule.copy(actions = actions.toPersistentList()),
+                isActionSheetVisible = false,
+                editingActionId = null,
+                pendingActionType = null,
+            )
         }
     }
 

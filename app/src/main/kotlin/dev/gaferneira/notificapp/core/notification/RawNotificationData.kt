@@ -1,5 +1,6 @@
 package dev.gaferneira.notificapp.core.notification
 
+import dev.gaferneira.notificapp.domain.model.ConversationId
 import dev.gaferneira.notificapp.domain.model.NotificationButton
 
 /**
@@ -21,6 +22,7 @@ import dev.gaferneira.notificapp.domain.model.NotificationButton
  * @property subText EXTRA_SUB_TEXT
  * @property tickerText Notification ticker text
  * @property isGroupSummary Whether the notification carries `FLAG_GROUP_SUMMARY` (see [NotificationCaptureFilter])
+ * @property conversationId The notification's `shortcutId`, when it has one
  */
 data class RawNotificationData(
     val packageName: String,
@@ -35,4 +37,5 @@ data class RawNotificationData(
     val tickerText: String?,
     val isGroupSummary: Boolean = false,
     val actionButtons: List<NotificationButton> = emptyList(),
+    val conversationId: ConversationId? = null,
 )

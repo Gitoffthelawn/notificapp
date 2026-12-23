@@ -25,6 +25,7 @@ data class RuleSummary(
         val quickActionButtons: List<QuickActionButton> = emptyList(),
         val lockedBehavior: LockedBehavior? = null,
         val openAppName: String? = null,
+        val muteRepeatsWindowMinutes: Int? = null,
     )
 
     sealed interface AppScope {
@@ -98,6 +99,7 @@ fun Rule.toSummary(includeDisabledActions: Boolean = false): RuleSummary {
                 quickActionButtons = if (it.type == ActionType.QUICK_ACTIONS) it.getQuickActionButtons() else emptyList(),
                 lockedBehavior = it.summaryLockedBehavior(),
                 openAppName = if (it.type == ActionType.OPEN_APP) it.getOpenAppName() else null,
+                muteRepeatsWindowMinutes = it.muteRepeatsWindowMinutesOrNull(),
             )
         },
         actionRun = actionRun,

@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Info
@@ -16,6 +18,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -42,11 +45,13 @@ import dev.gaferneira.notificapp.core.designsystem.theme.NotificappTheme
 import dev.gaferneira.notificapp.core.ui.app.AppIcon
 import dev.gaferneira.notificapp.core.ui.mvi.CollectOneOffEffects
 import dev.gaferneira.notificapp.domain.model.AppInfo
+import dev.gaferneira.notificapp.domain.model.MuteMode
 import dev.gaferneira.notificapp.domain.model.RuleAction
 import dev.gaferneira.notificapp.features.ruleeditor.contract.MuteNotificationContract.UiEffect
 import dev.gaferneira.notificapp.features.ruleeditor.contract.MuteNotificationContract.UiEvent
 import dev.gaferneira.notificapp.features.ruleeditor.contract.MuteNotificationContract.UiState
 import dev.gaferneira.notificapp.features.ruleeditor.ui.components.ActionConfigSheet
+import dev.gaferneira.notificapp.features.ruleeditor.ui.components.ThrottleWindowSelector
 import dev.gaferneira.notificapp.features.ruleeditor.ui.components.confirmLabelFor
 import dev.gaferneira.notificapp.features.ruleeditor.viewmodel.MuteNotificationViewModel
 import kotlinx.collections.immutable.ImmutableList
@@ -108,6 +113,7 @@ internal fun MuteNotificationContent(
             style = MaterialTheme.typography.bodyMedium,
             color = tokens.colors.textPrimary,
         )
+        WhichOnes(state = state, onEvent = onEvent)
         Row(horizontalArrangement = Arrangement.spacedBy(tokens.spacing.sm)) {
             Icon(
                 imageVector = Icons.Default.Info,
@@ -119,6 +125,67 @@ internal fun MuteNotificationContent(
         }
         HorizontalDivider()
         CompleteSilence(state = state, initiallyExpanded = initiallyExpanded, onEvent = onEvent)
+    }
+}
+
+/** Every match, or only the repeats of a conversation, with the window shown for the latter. */
+@Composable
+private fun WhichOnes(
+    state: UiState,
+    onEvent: (UiEvent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.selectableGroup()) {
+        Text(
+            text = stringResource(R.string.mute_which_title),
+            style = MaterialTheme.typography.titleSmall,
+            color = NotificappTheme.tokens.colors.textPrimary,
+        )
+        MuteModeOption(
+            title = stringResource(R.string.mute_mode_every),
+            selected = state.mode == MuteMode.EVERY_MATCH,
+            onClick = { onEvent(UiEvent.SelectMode(MuteMode.EVERY_MATCH)) },
+            modifier = Modifier.testTag(RuleEditorTestTags.MUTE_EVERY_MATCH),
+        )
+        MuteModeOption(
+            title = stringResource(R.string.mute_mode_repeats),
+            subtitle = stringResource(R.string.mute_mode_repeats_subtitle),
+            selected = state.mode == MuteMode.ONLY_REPEATS,
+            onClick = { onEvent(UiEvent.SelectMode(MuteMode.ONLY_REPEATS)) },
+            modifier = Modifier.testTag(RuleEditorTestTags.MUTE_ONLY_REPEATS),
+        )
+        AnimatedVisibility(visible = state.mode == MuteMode.ONLY_REPEATS) {
+            ThrottleWindowSelector(
+                selectedMinutes = state.windowMinutes,
+                onWindowChange = { onEvent(UiEvent.ChangeWindow(it)) },
+                titleRes = R.string.mute_window_title,
+            )
+        }
+    }
+}
+
+@Composable
+private fun MuteModeOption(
+    title: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+) {
+    val tokens = NotificappTheme.tokens
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = tokens.sizes.minTouchTarget)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(tokens.spacing.md),
+    ) {
+        RadioButton(selected = selected, onClick = null)
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = title, style = MaterialTheme.typography.bodyMedium, color = tokens.colors.textPrimary)
+            subtitle?.let { MuteBodyText(it) }
+        }
     }
 }
 
@@ -262,6 +329,11 @@ private fun previewApps(count: Int) = UiState(apps = List(count) { AppInfo("com.
 @Preview(widthDp = 320, heightDp = 600, showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES, locale = "es")
 @Composable
 private fun MuteNotificationCollapsedPreview() = MuteNotificationPreviewContent(previewApps(1), expanded = false)
+
+@Preview(widthDp = 320, heightDp = 900, showBackground = true)
+@Preview(widthDp = 320, heightDp = 900, showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES, locale = "es")
+@Composable
+private fun MuteNotificationRepeatsPreview() = MuteNotificationPreviewContent(previewApps(1).copy(mode = MuteMode.ONLY_REPEATS), expanded = false)
 
 @Preview(widthDp = 320, heightDp = 900, showBackground = true)
 @Preview(widthDp = 320, heightDp = 900, showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES, locale = "es")

@@ -6,7 +6,10 @@ import dev.gaferneira.notificapp.core.di.DispatcherType
 import dev.gaferneira.notificapp.core.extraction.RuleEngine
 import dev.gaferneira.notificapp.core.notification.action.ActionDispatcher
 import dev.gaferneira.notificapp.core.notification.action.ActionPlan
+import dev.gaferneira.notificapp.core.notification.action.MuteRepeatTracker
+import dev.gaferneira.notificapp.core.notification.action.MuteScope
 import dev.gaferneira.notificapp.core.notification.action.SnoozeReleaseTracker
+import dev.gaferneira.notificapp.core.notification.action.conversationKey
 import dev.gaferneira.notificapp.domain.model.ActionOutcome
 import dev.gaferneira.notificapp.domain.model.ActionResult
 import dev.gaferneira.notificapp.domain.model.ActionResultReason
@@ -17,6 +20,7 @@ import dev.gaferneira.notificapp.domain.model.Notification
 import dev.gaferneira.notificapp.domain.model.RuleAction
 import dev.gaferneira.notificapp.domain.model.RuleExecution
 import dev.gaferneira.notificapp.domain.model.RuleMatch
+import dev.gaferneira.notificapp.domain.model.getMuteWindowMinutes
 import dev.gaferneira.notificapp.domain.model.saveDataFields
 import dev.gaferneira.notificapp.domain.repository.NotificationRepository
 import dev.gaferneira.notificapp.domain.repository.RuleExecutionRepository
@@ -49,6 +53,7 @@ import javax.inject.Inject
  * @property actionDispatcher Dispatches enabled rule actions to their registered executors
  * @property releaseTracker Recognises a notification the OS re-posted when a snooze ended, so it is
  * not captured or processed a second time
+ * @property muteRepeatTracker Remembers which conversations already alerted, for "only repeats" mutes
  * @property userPreferencesRepository Source of the global monitoring-paused kill switch, checked
  * at the top of [invoke] so a paused user's notifications are never captured or processed
  * @property ioDispatcher Coroutine dispatcher for IO operations
@@ -62,6 +67,7 @@ class ProcessNotificationUseCase @Inject constructor(
     private val ruleExecutionRepository: RuleExecutionRepository,
     private val actionDispatcher: ActionDispatcher,
     private val releaseTracker: SnoozeReleaseTracker,
+    private val muteRepeatTracker: MuteRepeatTracker,
     private val userPreferencesRepository: UserPreferencesRepository,
     @Dispatcher(DispatcherType.IO) private val ioDispatcher: CoroutineDispatcher,
 ) {
@@ -177,7 +183,7 @@ class ProcessNotificationUseCase @Inject constructor(
 
     /**
      * Runs the actions of every matched rule (ADR 010), in the order [ActionPlan] describes: the actions
-     * that need the live notification, one mute, the other non-terminal actions, then at most one terminal
+     * that need the live notification, at most one mute, the other non-terminal actions, then at most one terminal
      * action (dismiss over snooze) for the whole notification; the other terminal actions are recorded as
      * [ActionOutcome.SUPPRESSED] without executing, with the [ActionResultReason] naming the terminal action
      * that won. A terminal action holds the mute back: see [removedByTerminal]. Dry-run rules never reach the
@@ -200,8 +206,8 @@ class ProcessNotificationUseCase @Inject constructor(
         }
 
         suspend fun mute() {
-            val pick = plan.mute ?: return
-            execute(pick.ruleIndex, listOf(pick.action))[pick.action.id]?.let { recordMutes(ActionRun(it)) }
+            runMute(notification, matches, plan) { execute(it.ruleIndex, listOf(it.action))[it.action.id] }
+                ?.let { recordMutes(ActionRun(it)) }
         }
 
         plan.beforeMute.forEachIndexed { index, actions -> execute(index, actions) }
@@ -220,6 +226,37 @@ class ProcessNotificationUseCase @Inject constructor(
             mute()
         }
         return runs
+    }
+
+    /**
+     * Decides and runs the one mute of a notification, and keeps the "only repeats" windows: a notification
+     * that was heard opens one for every such mute that has none, a muted one opens none. Returns the outcome
+     * every mute records, or null when the plan has none. A notification that is nobody's repeat is left
+     * alone and records [ActionOutcome.SUCCESS].
+     */
+    private suspend fun runMute(
+        notification: Notification,
+        matches: List<RuleMatch>,
+        plan: ActionPlan,
+        execute: suspend (ActionPlan.Pick) -> ActionOutcome?,
+    ): ActionOutcome? {
+        val repeats = plan.repeatMutes.associateBy { MuteScope(matches[it.ruleIndex].rule.id, it.action.id) }
+        if (plan.mute == null && repeats.isEmpty()) return null
+        val conversation = notification.conversationKey()
+        val lengths = repeats.mapValues { it.value.action.getMuteWindowMinutes() * MILLIS_PER_MINUTE }
+        // An "every match" mute runs whatever the windows say, so they are only claimed if it fails.
+        val opened = if (plan.mute == null) muteRepeatTracker.claim(conversation, lengths) else emptySet()
+        val pick = plan.mute ?: repeats.entries.firstOrNull { it.key !in opened }?.value
+        return if (pick == null) {
+            ActionOutcome.SUCCESS
+        } else {
+            execute(pick).also { outcome ->
+                when {
+                    outcome == ActionOutcome.SUCCESS -> muteRepeatTracker.release(conversation, opened)
+                    plan.mute != null -> muteRepeatTracker.claim(conversation, lengths)
+                }
+            }
+        }
     }
 
     private fun supersededReasonFor(terminal: ActionType): String = if (terminal == ActionType.DISMISS_NOTIFICATION) {
@@ -302,3 +339,4 @@ class ProcessNotificationUseCase @Inject constructor(
 }
 
 private const val SECONDS_PER_MINUTE = 60
+private const val MILLIS_PER_MINUTE = 60_000L

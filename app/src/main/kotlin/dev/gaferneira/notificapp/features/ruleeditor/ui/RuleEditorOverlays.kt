@@ -110,7 +110,7 @@ private fun ActionSheetForType(
     val onSheetDismiss: () -> Unit = { onEvent(UiEvent.OnDismissSheet) }
     when (type) {
         ActionType.SNOOZE_NOTIFICATION ->
-            SnoozeBottomSheet(initial = editing, onSave = onSave, onDismiss = onSheetDismiss)
+            SnoozeSheet(uiState = uiState, onEvent = onEvent)
         ActionType.CREATE_ALARM ->
             AlarmBottomSheet(initial = editing, onSave = onSave, onDismiss = onSheetDismiss)
         ActionType.FLASH_ALERT ->
@@ -160,6 +160,16 @@ private fun ActionSheetForType(
         ActionType.MUTE_NOTIFICATION -> MuteSheet(uiState = uiState, onSave = onSave, onDismiss = onSheetDismiss)
         ActionType.DISMISS_NOTIFICATION, null -> Unit
     }
+}
+
+@Composable
+private fun SnoozeSheet(uiState: UiState, onEvent: (UiEvent) -> Unit) {
+    SnoozeBottomSheet(
+        initial = uiState.editingAction,
+        onSave = { onEvent(UiEvent.OnActionSaved(it)) },
+        onDismiss = { onEvent(UiEvent.OnDismissSheet) },
+        onSwitchToMute = { onEvent(UiEvent.OnSwitchToMuteRepeats(it)) },
+    )
 }
 
 @Composable

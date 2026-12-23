@@ -27,8 +27,9 @@ import java.util.Random
 
 /**
  * QA fixture screen. Intent extras (all optional Strings) let tests drive it without typing:
- * `marker` (overrides the field), `action` (`post_bank` | `post_chat` | `post_grouped` | `post_reply` | `post_buttons` | `post_template` | `post_custom` | `post_vibrate` | `post_open` | `clear`),
+ * `marker` (overrides the field), `action` (`post_bank` | `post_chat` | `post_grouped` | `post_reply` | `post_buttons` | `post_template` | `post_custom` | `post_vibrate` | `post_message` | `post_open` | `clear`),
  * for `post_custom` and `post_vibrate`: `title` and `text` (posted as given, plus the post-time stamp),
+ * for `post_message`: `title` (the sender), `text`, optional `shortcut_id` and `same_id` (`true` updates one notification per sender),
  * for `post_open`: `title`, `text`, and `delay_ms` (non-negative milliseconds; defaults to zero),
  * for `post_template`: `template` (an asset file name without `.json`, e.g. `bank-payment-tracker`; see [QaTemplates],
  * the list screen has one button per template),
@@ -153,6 +154,14 @@ class MainActivity : Activity() {
                     title = intent.getStringExtra(EXTRA_TITLE).orEmpty(),
                     text = intent.getStringExtra(EXTRA_TEXT).orEmpty(),
                     marker = runMarker,
+                )
+            ACTION_POST_MESSAGE ->
+                notifier.postMessage(
+                    title = intent.getStringExtra(EXTRA_TITLE).orEmpty(),
+                    text = intent.getStringExtra(EXTRA_TEXT).orEmpty(),
+                    marker = runMarker,
+                    shortcutId = intent.getStringExtra(EXTRA_SHORTCUT_ID)?.takeIf { it.isNotBlank() },
+                    sameId = intent.getStringExtra(EXTRA_SAME_ID) == "true",
                 )
             ACTION_POST_OPEN ->
                 notifier.scheduleOpen(
@@ -303,6 +312,9 @@ class MainActivity : Activity() {
         const val EXTRA_DELAY_MS = "delay_ms"
         const val ACTION_POST_OPEN = "post_open"
         const val ACTION_CLEAR = "clear"
+        const val ACTION_POST_MESSAGE = "post_message"
+        const val EXTRA_SHORTCUT_ID = "shortcut_id"
+        const val EXTRA_SAME_ID = "same_id"
         const val VARIANT_CONTROL = "control"
         private const val REQUEST_POST_NOTIFICATIONS = 1
         private const val MARKER_LENGTH = 4

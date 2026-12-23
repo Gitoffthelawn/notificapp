@@ -7,6 +7,7 @@ import android.os.Build
 import android.service.notification.StatusBarNotification
 import dev.gaferneira.notificapp.core.notification.RawNotificationData
 import dev.gaferneira.notificapp.domain.model.ButtonSemanticType
+import dev.gaferneira.notificapp.domain.model.ConversationId
 import dev.gaferneira.notificapp.domain.model.NotificationButton
 import timber.log.Timber
 
@@ -38,6 +39,7 @@ fun StatusBarNotification.toRawData(): RawNotificationData {
         tickerText = notification.tickerText?.toString(),
         isGroupSummary = notification.flags and Notification.FLAG_GROUP_SUMMARY != 0,
         actionButtons = notification.tappableButtons().map { it.second },
+        conversationId = notification.shortcutId?.takeIf { it.isNotBlank() }?.let(::ConversationId),
     )
 }
 

@@ -152,6 +152,29 @@ data class RuleAction(
         )
 
         /**
+         * Create a mute action. [MuteMode.EVERY_MATCH] stores no config, which is also how a mute without a
+         * mode is read.
+         */
+        fun createMute(
+            id: String,
+            mode: MuteMode = MuteMode.EVERY_MATCH,
+            windowMinutes: Int = DEFAULT_MUTE_WINDOW_MINUTES,
+            isEnabled: Boolean = true,
+        ): RuleAction = RuleAction(
+            id = id,
+            type = ActionType.MUTE_NOTIFICATION,
+            isEnabled = isEnabled,
+            config = if (mode == MuteMode.EVERY_MATCH) {
+                emptyMap()
+            } else {
+                mapOf(
+                    MUTE_MODE_KEY to mode.name.lowercase(),
+                    MUTE_WINDOW_MINUTES_KEY to windowMinutes.coerceIn(MIN_MUTE_WINDOW_MINUTES, MAX_MUTE_WINDOW_MINUTES).toString(),
+                )
+            },
+        )
+
+        /**
          * Create an alarm action with an optional custom sound and vibration setting, plus the
          * extended alarm options ([AlarmOptionsConfig]: sound-enabled, vibration pattern,
          * full-screen, snooze, and background). The extended options - including the

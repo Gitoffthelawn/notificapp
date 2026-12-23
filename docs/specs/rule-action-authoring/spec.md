@@ -78,7 +78,7 @@ Tapping an existing configurable action card SHALL open the bottom sheet for tha
 - **AND** no option to change the action type is presented
 
 ### Requirement: Mute notification sheet
-The BETA sheet SHALL say, in one short text, that saving the action silences notifications matching the rule and that they disappear for a moment and then return to the shade without sound, with a visible note that a brief sound may be heard first, because Android plays the alert before Notificapp can react, and that another alert arriving at the same moment may be muted too.
+The BETA sheet SHALL say, in one short text that holds for both modes, that muted notifications disappear for a moment and then return to the shade without sound. Below it, "Which ones?" SHALL offer "Every match" (the default, also for an action with no mode) and "Only repeats" ("The first one alerts you. More from the same conversation stay silent."), with a window picker (the duration presets and a custom slider, default 10 minutes) shown only for the latter. There SHALL be a visible note that a brief sound may be heard first, because Android plays the alert before Notificapp can react, and that another alert arriving at the same moment may be muted too.
 
 The alternative SHALL be folded behind the question "Need complete silence?", collapsed when the sheet opens. Expanded, it SHALL say that the user sets the app's notifications to Silent in Android settings, that this affects every notification in the chosen category and not only the rule's matches, and that it does not need this action.
 
@@ -105,6 +105,21 @@ Add or Update SHALL add or keep the action, which stores no configuration. Dismi
 #### Scenario: Editing reopens the sheet
 - **WHEN** the user taps an existing mute action, or picks Mute notification again
 - **THEN** the sheet opens with an Update button
+
+#### Scenario: Cards and summaries name the mode
+- **WHEN** a rule has an "only repeats" mute with a 10-minute window
+- **THEN** its action card says "Repeats, 10 min", and rule details, the rule summary and the rule check say "Mute repeats (10 min)"
+
+### Requirement: The throttle snooze is legacy
+The Snooze sheet SHALL offer "Let the first through, remove the rest" only when the action being edited already uses it. For such an action it SHALL show a short suggestion with a button that replaces the action, in the editor draft only, with a Mute "only repeats" of the same window; a rule that already has a Mute gets that one updated instead of a second. Nothing is stored until the user saves the rule, and no rule is converted automatically.
+
+#### Scenario: New Snooze action
+- **WHEN** the user adds a Snooze action
+- **THEN** the throttle option is not offered
+
+#### Scenario: Switching a legacy throttle
+- **WHEN** the user edits a throttle action and takes the switch
+- **THEN** the draft has a Mute "only repeats" with the same window in its place
 
 ### Requirement: Extract-data action hosts field extraction
 The `SAVE_DATA` action SHALL be presented as "Extract data". Its configuration sheet SHALL host the data-extraction module — the list of extraction fields with add, edit, and remove, plus auto-generate. The Rule Editor SHALL NOT show a standalone data-extraction section outside this action. While the sheet is open, the field list SHALL be edited on a **draft** that is independent of the rule; the rule's committed fields SHALL NOT change until the sheet is confirmed.

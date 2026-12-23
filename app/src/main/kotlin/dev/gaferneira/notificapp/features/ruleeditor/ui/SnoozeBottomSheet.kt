@@ -1,9 +1,14 @@
 package dev.gaferneira.notificapp.features.ruleeditor.ui
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -13,6 +18,7 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import dev.gaferneira.notificapp.R
 import dev.gaferneira.notificapp.core.designsystem.theme.NotificappTheme
@@ -58,7 +64,10 @@ fun SnoozeBottomSheet(
     initial: RuleAction?,
     onSave: (RuleAction) -> Unit,
     onDismiss: () -> Unit,
+    onSwitchToMute: (windowMinutes: Int) -> Unit,
 ) {
+    // The throttle is legacy: it is only offered to an action that already uses it.
+    val isLegacyThrottle = initial?.getSnoozeMode() == SnoozeMode.THROTTLE
     var outcome by rememberSaveable { mutableStateOf(initial.toInitialOutcome()) }
     var minutes by rememberSaveable {
         mutableIntStateOf(initial?.getSnoozeDurationMinutes() ?: DEFAULT_SNOOZE_DURATION_MINUTES)
@@ -89,9 +98,14 @@ fun SnoozeBottomSheet(
         description = stringResource(ActionType.SNOOZE_NOTIFICATION.ui().descriptionRes),
         onDismiss = onDismiss,
     ) {
+        if (isLegacyThrottle) {
+            SwitchToMuteSuggestion(onSwitch = { onSwitchToMute(throttleWindowMinutes) })
+            Spacer(modifier = Modifier.height(NotificappTheme.tokens.spacing.md))
+        }
         SnoozeOutcomeSelector(
             selected = outcome,
             onOutcomeSelected = { outcome = it },
+            outcomes = SnoozeOutcome.entries.filter { it != SnoozeOutcome.THROTTLE || isLegacyThrottle },
         ) { selectedOutcome ->
             SnoozeOutcomeConfig(
                 outcome = selectedOutcome,
@@ -106,6 +120,21 @@ fun SnoozeBottomSheet(
             )
         }
         Spacer(modifier = Modifier.height(NotificappTheme.tokens.spacing.lg))
+    }
+}
+
+/** Points a legacy throttle to Mute only repeats, which keeps the rest in the shade instead of removing them. */
+@Composable
+private fun SwitchToMuteSuggestion(onSwitch: () -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        Text(
+            text = stringResource(R.string.snooze_throttle_switch_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = NotificappTheme.tokens.colors.textSecondary,
+        )
+        TextButton(onClick = onSwitch, modifier = Modifier.testTag(RuleEditorTestTags.SNOOZE_SWITCH_TO_MUTE)) {
+            Text(stringResource(R.string.snooze_throttle_switch_button))
+        }
     }
 }
 

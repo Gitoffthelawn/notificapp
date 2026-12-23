@@ -14,9 +14,11 @@ import dev.gaferneira.notificapp.domain.model.ActionOutcome
 import dev.gaferneira.notificapp.domain.model.ActionResult
 import dev.gaferneira.notificapp.domain.model.ActionResultReason
 import dev.gaferneira.notificapp.domain.model.ActionType
+import dev.gaferneira.notificapp.domain.model.ConversationId
 import dev.gaferneira.notificapp.domain.model.ExtractedFields
 import dev.gaferneira.notificapp.domain.model.MatchingCondition
 import dev.gaferneira.notificapp.domain.model.MatchingOperator
+import dev.gaferneira.notificapp.domain.model.MuteMode
 import dev.gaferneira.notificapp.domain.model.Notification
 import dev.gaferneira.notificapp.domain.model.Rule
 import dev.gaferneira.notificapp.domain.model.RuleAction
@@ -26,6 +28,7 @@ import dev.gaferneira.notificapp.domain.repository.RuleExecutionRepository
 import dev.gaferneira.notificapp.domain.repository.RuleRepository
 import dev.gaferneira.notificapp.testutil.createTestAction
 import dev.gaferneira.notificapp.testutil.createTestCondition
+import dev.gaferneira.notificapp.testutil.createTestMuteRepeatTracker
 import dev.gaferneira.notificapp.testutil.createTestNotification
 import dev.gaferneira.notificapp.testutil.createTestReleaseTracker
 import dev.gaferneira.notificapp.testutil.createTestRule
@@ -49,6 +52,8 @@ class ProcessNotificationActionOrderingTest {
     private val notification = createTestNotification(title = "ICA Kvantum", sbnKey = "source-key")
     private val overrides = mutableMapOf<ActionType, ActionExecutor>()
     private val releaseTracker = createTestReleaseTracker()
+    private var now = 0L
+    private val muteRepeatTracker = createTestMuteRepeatTracker { now }
     private lateinit var ruleRepository: RuleRepository
     private lateinit var useCase: ProcessNotificationUseCase
 
@@ -77,6 +82,7 @@ class ProcessNotificationActionOrderingTest {
             ruleExecutionRepository = executionRepository,
             actionDispatcher = ActionDispatcher(executors),
             releaseTracker = releaseTracker,
+            muteRepeatTracker = muteRepeatTracker,
             userPreferencesRepository = FakeUserPreferencesRepository(),
             ioDispatcher = testDispatcher,
         )
@@ -354,5 +360,107 @@ class ProcessNotificationActionOrderingTest {
         // Then
         executed shouldBe emptyList()
         executions.single().actionResults.map { it.outcome } shouldBe listOf(null)
+    }
+
+    private fun repeats(id: String, windowMinutes: Int = 10) = RuleAction.createMute(id, MuteMode.ONLY_REPEATS, windowMinutes)
+
+    private suspend fun post(conversation: String, vararg rules: Rule): List<RuleExecution> {
+        coEvery { ruleRepository.getRulesForApp(notification.packageName) } returns Result.success(rules.toList())
+        return useCase.invoke(notification.copy(conversationId = ConversationId(conversation))).getOrThrow()
+    }
+
+    @Test
+    fun `only repeats leaves the first alone, mutes the second and leaves another conversation alone`() = runTest(testDispatcher) {
+        val r = rule("a", repeats("m"))
+
+        val first = post("family", r)
+        executed shouldBe emptyList()
+        post("family", r)
+        post("work", r)
+
+        executed shouldBe listOf("m")
+        first.single().outcomes() shouldBe mapOf("m" to ActionOutcome.SUCCESS)
+    }
+
+    @Test
+    fun `a muted repeat does not extend the window`() = runTest(testDispatcher) {
+        val r = rule("a", repeats("m", windowMinutes = 2))
+
+        post("family", r)
+        now = 119_999L
+        post("family", r)
+        now = 120_000L
+        post("family", r)
+
+        executed shouldBe listOf("m")
+    }
+
+    @Test
+    fun `a new window length starts fresh`() = runTest(testDispatcher) {
+        post("family", rule("a", repeats("m", windowMinutes = 10)))
+        post("family", rule("a", repeats("m", windowMinutes = 30)))
+
+        executed shouldBe emptyList()
+    }
+
+    @Test
+    fun `an every-match mute runs first and opens no only-repeats window`() = runTest(testDispatcher) {
+        val executions = post("family", rule("a", repeats("r")), rule("b", act("e", ActionType.MUTE_NOTIFICATION)))
+        executed shouldBe listOf("e")
+        executions.flatMap { it.actionResults }.map { it.outcome } shouldBe listOf(ActionOutcome.SUCCESS, ActionOutcome.SUCCESS)
+
+        // Nothing was heard, so the next one is still a first for the only-repeats rule
+        post("family", rule("a", repeats("r")))
+
+        executed shouldBe listOf("e")
+    }
+
+    @Test
+    fun `an every-match mute that was skipped leaves the notification heard`() = runTest(testDispatcher) {
+        outcomeByType[ActionType.MUTE_NOTIFICATION] = ActionOutcome.SKIPPED
+        post("family", rule("a", repeats("r")), rule("b", act("e", ActionType.MUTE_NOTIFICATION)))
+
+        post("family", rule("a", repeats("r")))
+
+        executed shouldBe listOf("e", "r")
+    }
+
+    @Test
+    fun `a first for one rule does not stop another rule's repeat mute, and nothing is opened by a muted one`() = runTest(testDispatcher) {
+        post("family", rule("b", repeats("old")))
+
+        val executions = post("family", rule("a", repeats("new")), rule("b", repeats("old")))
+        executed shouldBe listOf("old")
+        executions.flatMap { it.actionResults }.map { it.outcome } shouldBe listOf(ActionOutcome.SUCCESS, ActionOutcome.SUCCESS)
+
+        post("family", rule("a", repeats("new")))
+        executed shouldBe listOf("old")
+    }
+
+    @Test
+    fun `rules sharing an action id keep separate windows`() = runTest(testDispatcher) {
+        post("family", rule("a", repeats("action-1")))
+
+        post("family", rule("b", repeats("action-1")))
+
+        executed shouldBe emptyList()
+    }
+
+    @Test
+    fun `a dismissed notification opens no window`() = runTest(testDispatcher) {
+        post("family", rule("a", repeats("m"), act("dismiss", ActionType.DISMISS_NOTIFICATION)))
+
+        post("family", rule("a", repeats("m")))
+
+        executed shouldBe listOf("dismiss")
+    }
+
+    @Test
+    fun `dry-run only-repeats mute opens no window`() = runTest(testDispatcher) {
+        post("family", rule("a", repeats("m"), dryRun = true))
+
+        post("family", rule("a", repeats("m")))
+
+        executed shouldBe emptyList()
     }
 }
