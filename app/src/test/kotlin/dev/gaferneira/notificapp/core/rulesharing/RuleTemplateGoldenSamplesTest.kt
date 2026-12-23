@@ -30,6 +30,7 @@ class RuleTemplateGoldenSamplesTest {
         val content: String,
         val expected: Map<String, String>?,
         val now: LocalDateTime = THURSDAY_MORNING,
+        val category: String? = null,
     ) {
         override fun toString() = "$template: $label"
     }
@@ -38,7 +39,7 @@ class RuleTemplateGoldenSamplesTest {
     @MethodSource("samples")
     fun `template behaves as the golden sample expects`(sample: Sample) {
         val rule = RuleJsonCodec.decode(readTemplateAsset(sample.template)).getOrThrow().single().rule.withFreshIdentityForImport()
-        val notification = createTestNotification(title = sample.title, content = sample.content)
+        val notification = createTestNotification(title = sample.title, content = sample.content).copy(category = sample.category)
 
         val match = RuleEngine().evaluate(notification, listOf(rule), sample.now).singleOrNull()
         val extracted = match?.let { m -> rule.saveDataFields().mapNotNull { f -> m.extractedData[f.id]?.let { f.name to it } }.toMap() }
@@ -196,14 +197,16 @@ class RuleTemplateGoldenSamplesTest {
             // alert-once-per-chat (no conditions: the repeat window is applied at execution)
             Sample("alert-once-per-chat.json", "any chat message", "Anna", "Are you there?", none),
             // silence-chats-at-night (the range is inclusive and wraps midnight)
-            Sample("silence-chats-at-night.json", "just before the night", "Anna", "Are you there?", null, at(21, 59)),
-            Sample("silence-chats-at-night.json", "night starts", "Anna", "Are you there?", none, at(22, 0)),
-            Sample("silence-chats-at-night.json", "before midnight", "Anna", "Are you there?", none, at(23, 59)),
-            Sample("silence-chats-at-night.json", "midnight", "Anna", "Are you there?", none, at(0, 0)),
-            Sample("silence-chats-at-night.json", "early morning", "Anna", "Are you there?", none, at(3, 30)),
-            Sample("silence-chats-at-night.json", "night ends", "Anna", "Are you there?", none, at(7, 0)),
-            Sample("silence-chats-at-night.json", "after the night", "Anna", "Are you there?", null, at(7, 1)),
-            Sample("silence-chats-at-night.json", "daytime", "Anna", "Are you there?", null, at(13, 0)),
+            Sample("silence-chats-at-night.json", "just before the night", "Anna", "Are you there?", null, at(21, 59), "msg"),
+            Sample("silence-chats-at-night.json", "night starts", "Anna", "Are you there?", none, at(22, 0), "msg"),
+            Sample("silence-chats-at-night.json", "before midnight", "Anna", "Are you there?", none, at(23, 59), "msg"),
+            Sample("silence-chats-at-night.json", "midnight", "Anna", "Are you there?", none, at(0, 0), "msg"),
+            Sample("silence-chats-at-night.json", "early morning", "Anna", "Are you there?", none, at(3, 30), "msg"),
+            Sample("silence-chats-at-night.json", "night ends", "Anna", "Are you there?", none, at(7, 0), "msg"),
+            Sample("silence-chats-at-night.json", "after the night", "Anna", "Are you there?", null, at(7, 1), "msg"),
+            Sample("silence-chats-at-night.json", "daytime", "Anna", "Are you there?", null, at(13, 0), "msg"),
+            Sample("silence-chats-at-night.json", "not a message", "Anna", "Are you there?", null, at(23, 59), "email"),
+            Sample("silence-chats-at-night.json", "no kind declared", "Anna", "Are you there?", null, at(23, 59), ""),
             // quiet-work-chat-after-hours (the range is inclusive and wraps midnight)
             Sample("quiet-work-chat-after-hours.json", "still in the workday", "Anna", "Are you there?", null, at(17, 59)),
             Sample("quiet-work-chat-after-hours.json", "after hours start", "Anna", "Are you there?", none, at(18, 0)),

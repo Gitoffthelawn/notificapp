@@ -6,7 +6,7 @@
   {
     "id": "template-silence-chats-at-night",
     "name": "Silence chats at night",
-    "description": "Silences chat notifications from 22:00 to 07:00; they stay in your shade. Pick your chat apps.",
+    "description": "Silences messages from 22:00 to 07:00 in all the apps you monitor; they stay in your shade.",
     "category": "Messages",
     "isActive": true,
     "isDryRun": false,
@@ -14,7 +14,8 @@
     "isIncludeMode": true,
     "conditionLogic": "ALL",
     "conditions": [
-      { "type": "time_range", "id": "cond-1", "start": "22:00", "end": "07:00" }
+      { "type": "time_range", "id": "cond-1", "start": "22:00", "end": "07:00" },
+      { "type": "notification_kind", "id": "cond-2", "kinds": ["message"] }
     ],
     "actions": [
       { "id": "action-1", "type": "mute_notification", "isEnabled": true, "config": {}, "fields": [] }

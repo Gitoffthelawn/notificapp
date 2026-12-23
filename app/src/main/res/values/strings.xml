@@ -1048,7 +1048,7 @@
     <string name="rule_editor_attention_jump">Go to step</string>
     <string name="rule_editor_prefill_hint">We pre-filled a condition from this notification. Adjust it to match similar ones.</string>
     <string name="rule_editor_prefill_hint_dismiss">Dismiss</string>
-    <string name="rule_editor_template_hint">This template is a starting point. Choose the apps it should watch, review the details, then save.</string>
+    <string name="rule_editor_template_hint">This template is a starting point. Check the apps and the details, then save.</string>
 
     <!-- Rule editor: accessibility -->
     <string name="rule_editor_a11y_remove_condition">Remove condition: %1$s</string>
@@ -1403,7 +1403,7 @@
     <string name="template_alert_once_chat_description">The first message of a chat alerts you; more from it in the next 10 minutes stay silent in your shade. Pick your chat apps.</string>
     <string name="template_alert_once_chat_keywords">whatsapp telegram signal messenger messages vibrate buzz sound noisy spam repeats mute quiet</string>
     <string name="template_silence_chats_night_name">Silence chats at night</string>
-    <string name="template_silence_chats_night_description">Silences chat notifications from 22:00 to 07:00; they stay in your shade. Pick your chat apps.</string>
+    <string name="template_silence_chats_night_description">Silences messages from 22:00 to 07:00 in all the apps you monitor; they stay in your shade.</string>
     <string name="template_silence_chats_night_keywords">whatsapp telegram signal messenger messages night sleep vibrate buzz sound noisy mute quiet</string>
     <string name="template_quiet_work_chat_name">Quiet work chat after hours</string>
     <string name="template_quiet_work_chat_description">Silences work chat notifications from 18:00 to 09:00 and all weekend; they stay in your shade. Pick your work apps.</string>

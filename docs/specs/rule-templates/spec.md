@@ -48,17 +48,17 @@ Tapping a card SHALL open the rule editor pre-populated and unsaved; "Create rul
 - **AND** the ntfy template has a fresh topic each time it opens
 
 ### Requirement: Templates that need apps chosen
-"Alert once per chat", "Silence chats at night" and "Quiet work chat after hours" ship without source apps and SHALL NOT be saved until the user includes at least one app, even though the last two have a time condition. All apps and "all apps except" do not count. The editor shows the issue in the When section. The requirement applies to the draft opened from the template, not to later edits of the saved rule.
+"Alert once per chat" and "Quiet work chat after hours" ship without source apps and SHALL NOT be saved until the user includes at least one app, even though the last one has time conditions. All apps and "all apps except" do not count. The editor shows the issue in the When section. The requirement applies to the draft opened from the template, not to later edits of the saved rule.
 
 #### Scenario: Saving a chat template without apps
-- **WHEN** the user opens Silence chats at night and saves without choosing an app
+- **WHEN** the user opens Quiet work chat after hours and saves without choosing an app
 - **THEN** nothing is saved and the editor asks to choose the apps
 
 ### Requirement: Mute starter templates
-The Mute templates SHALL use the Mute notification action, start live (not dry run) and belong to the Quiet goal. Alert once per chat (Messages) mutes only repeats within 10 minutes. Silence chats at night (Messages, 22:00 to 07:00) and Quiet work chat after hours (Work, 18:00 to 09:00 and all weekend) mute every match, with both ends of the range included. Silence likes and follows (Social) mutes every notification whose title or content reports a like or reaction on the user's post, photo, video, reel, story or comment, a new follower or follow suggestions, in English or Spanish; private messages and ordinary wording such as "I like it" SHALL NOT match.
+The Mute templates SHALL use the Mute notification action, start live (not dry run) and belong to the Quiet goal. Alert once per chat (Messages) mutes only repeats within 10 minutes. Silence chats at night (Messages, 22:00 to 07:00) applies to every monitored app and matches only notifications whose app declares them as messages, so it needs no app choice. It and Quiet work chat after hours (Work, 18:00 to 09:00 and all weekend) mute every match, with both ends of the range included. Silence likes and follows (Social) mutes every notification whose title or content reports a like or reaction on the user's post, photo, video, reel, story or comment, a new follower or follow suggestions, in English or Spanish; private messages and ordinary wording such as "I like it" SHALL NOT match.
 
 #### Scenario: Night template across midnight
-- **WHEN** notifications of the chosen apps arrive at 23:59, 00:00 and 07:00
+- **WHEN** messages arrive at 23:59, 00:00 and 07:00
 - **THEN** all three are muted, and one at 07:01 is not
 
 #### Scenario: Private message is not a social reaction

@@ -224,14 +224,13 @@ object RuleTemplates {
         RuleTemplateInfo(
             assetFileName = "silence-chats-at-night.json",
             name = "Silence chats at night",
-            description = "Silences chat notifications from 22:00 to 07:00; they stay in your shade. Pick your chat apps.",
+            description = "Silences messages from 22:00 to 07:00 in all the apps you monitor; they stay in your shade.",
             category = "Messages",
             goal = TemplateGoal.QUIET,
             nameRes = R.string.template_silence_chats_night_name,
             descriptionRes = R.string.template_silence_chats_night_description,
             categoryRes = R.string.template_category_messages,
             keywordsRes = R.string.template_silence_chats_night_keywords,
-            requiresApps = true,
         ),
         RuleTemplateInfo(
             assetFileName = "quiet-work-chat-after-hours.json",

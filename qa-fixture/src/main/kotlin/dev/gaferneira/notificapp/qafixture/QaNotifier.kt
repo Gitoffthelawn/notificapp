@@ -165,7 +165,7 @@ class QaNotifier(
     ): String {
         val sample = QaTemplates.find(key) ?: return "Unknown template: $key"
         val stamp = stamp()
-        if (!post(sample.title, QaTemplates.render(sample) + stamp, subText = marker)) return NOT_POSTED
+        if (!post(sample.title, QaTemplates.render(sample) + stamp, subText = marker, actions = { sample.category?.let { setCategory(it) } })) return NOT_POSTED
         return "Posted template ${sample.key} ($marker)$stamp"
     }
 

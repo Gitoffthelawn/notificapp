@@ -1,5 +1,6 @@
 package dev.gaferneira.notificapp.qafixture
 
+import androidx.core.app.NotificationCompat
 import kotlin.random.Random
 
 /**
@@ -9,7 +10,7 @@ import kotlin.random.Random
  *
  * Some templates need context: `throttle-chatty-group` and `partner-priority-reminder` match their placeholder
  * condition values (`Group name`, `Name`) until the user edits them, and `partner-priority-reminder` only fires
- * on weekdays from 9:00 to 21:00. `silence-chats-at-night` only fires from 22:00 to 07:00 and
+ * on weekdays from 9:00 to 21:00. `silence-chats-at-night` only fires on a declared message from 22:00 to 07:00 and
  * `quiet-work-chat-after-hours` from 18:00 to 09:00 and on weekends.
  *
  * A `{code}` placeholder in a sample's text is replaced with a fresh random 6-digit code on every post (see
@@ -19,7 +20,7 @@ object QaTemplates {
     /** What the matching rule template mainly does; the fixture screen colours each button by it. */
     enum class Kind { TRACK, QUIET, ALERT, ACT }
 
-    data class Sample(val key: String, val title: String, val text: String, val kind: Kind)
+    data class Sample(val key: String, val title: String, val text: String, val kind: Kind, val category: String? = null)
 
     val all: List<Sample> = listOf(
         Sample("alert-once-per-chat", "Mia", "Are you there?", Kind.QUIET),
@@ -41,7 +42,7 @@ object QaTemplates {
         Sample("quiet-work-chat-after-hours", "Release team", "Build is green", Kind.QUIET),
         Sample("send-to-home-assistant", "Garage", "The garage door is open", Kind.ACT),
         Sample("send-to-tasker-or-macrodroid", "Order update", "Your order is ready", Kind.ACT),
-        Sample("silence-chats-at-night", "Family", "Good night everyone", Kind.QUIET),
+        Sample("silence-chats-at-night", "Family", "Good night everyone", Kind.QUIET, NotificationCompat.CATEGORY_MESSAGE),
         Sample("silence-likes-and-follows", "Social", "anna_92 started following you.", Kind.QUIET),
         Sample("snooze-digests", "Tech Weekly", "Your weekly newsletter is here", Kind.QUIET),
         Sample("throttle-chatty-group", "Group name", "Mia: who's bringing snacks?", Kind.QUIET),

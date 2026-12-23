@@ -168,7 +168,7 @@ object RuleEditorContract {
         val canTestAgainstHistory: Boolean
             get() = rule.triggers.isNotEmpty() || rule.targetApps.isNotEmpty()
 
-        /** Template drafts that still need the user to choose apps get a one-line hint. */
+        /** Template drafts that apply to all apps get a one-line hint to check that. */
         val showTemplateHint: Boolean
             get() = mode == EditorMode.SINGLE_PAGE && isFromTemplate && rule.id == null && rule.targetApps.isEmpty()
 

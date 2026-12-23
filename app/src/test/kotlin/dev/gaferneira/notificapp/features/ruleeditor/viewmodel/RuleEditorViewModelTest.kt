@@ -320,7 +320,7 @@ class RuleEditorViewModelTest {
         @Test
         fun `a chat mute template cannot be saved for every app`() = runTest(testDispatcher) {
             // Given: a template that requires the user to choose apps
-            val asset = "silence-chats-at-night.json"
+            val asset = "quiet-work-chat-after-hours.json"
             coEvery { ruleTemplateRepository.getTemplateText(asset) } returns Result.success(templateJson())
 
             // When: initializing with it

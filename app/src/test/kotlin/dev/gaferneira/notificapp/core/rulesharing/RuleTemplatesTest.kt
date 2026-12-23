@@ -208,7 +208,7 @@ class RuleTemplatesTest {
     fun `only the chat mute templates require the user to choose apps`() {
         val requiring = RuleTemplates.all.filter { it.requiresApps }.map { it.assetFileName }
 
-        requiring shouldBe listOf("alert-once-per-chat.json", "silence-chats-at-night.json", "quiet-work-chat-after-hours.json")
+        requiring shouldBe listOf("alert-once-per-chat.json", "quiet-work-chat-after-hours.json")
         requiring.forEach { RuleJsonCodec.decode(readTemplateAsset(it)).getOrThrow().single().rule.targetApps.orEmpty() shouldBe emptyList() }
     }
 

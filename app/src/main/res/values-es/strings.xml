@@ -786,7 +786,7 @@
     <string name="rule_editor_attention_jump">Ir al paso</string>
     <string name="rule_editor_prefill_hint">Completamos una condición a partir de esta notificación. Ajústala para que coincida con otras similares.</string>
     <string name="rule_editor_prefill_hint_dismiss">Descartar</string>
-    <string name="rule_editor_template_hint">Esta plantilla es un punto de partida. Elige las apps que debe monitorear, revisa los detalles y guarda.</string>
+    <string name="rule_editor_template_hint">Esta plantilla es un punto de partida. Revisa las apps y los detalles, y guarda.</string>
 
     <!-- Rule editor: accessibility -->
     <string name="rule_editor_a11y_remove_condition">Eliminar condición: %1$s</string>
@@ -1227,7 +1227,7 @@
     <string name="template_alert_once_chat_description">El primer mensaje de un chat te avisa; los siguientes de ese chat durante 10 minutos quedan en silencio en tu panel. Elige tus apps de chat.</string>
     <string name="template_alert_once_chat_keywords">whatsapp telegram signal messenger mensajes vibrar vibración vibracion zumbido sonido ruido ruidoso repetidos silenciar silencio</string>
     <string name="template_silence_chats_night_name">Silenciar chats por la noche</string>
-    <string name="template_silence_chats_night_description">Silencia las notificaciones de chat de 22:00 a 07:00; se quedan en tu panel. Elige tus apps de chat.</string>
+    <string name="template_silence_chats_night_description">Silencia los mensajes de 22:00 a 07:00 en todas las apps que monitoreas; se quedan en tu panel.</string>
     <string name="template_silence_chats_night_keywords">whatsapp telegram signal messenger mensajes noche dormir sueño sueno descanso vibrar vibración vibracion zumbido sonido ruido silenciar silencio</string>
     <string name="template_quiet_work_chat_name">Silenciar el chat del trabajo fuera de horario</string>
     <string name="template_quiet_work_chat_description">Silencia las notificaciones del chat de trabajo de 18:00 a 09:00 y todo el fin de semana; se quedan en tu panel. Elige tus apps de trabajo.</string>
