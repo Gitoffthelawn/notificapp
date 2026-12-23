@@ -48,6 +48,7 @@ class ProcessNotificationActionOrderingTest {
     private val testDispatcher = StandardTestDispatcher()
     private val notification = createTestNotification(title = "ICA Kvantum", sbnKey = "source-key")
     private val overrides = mutableMapOf<ActionType, ActionExecutor>()
+    private val releaseTracker = createTestReleaseTracker()
     private lateinit var ruleRepository: RuleRepository
     private lateinit var useCase: ProcessNotificationUseCase
 
@@ -75,7 +76,7 @@ class ProcessNotificationActionOrderingTest {
             ruleEngine = RuleEngine(),
             ruleExecutionRepository = executionRepository,
             actionDispatcher = ActionDispatcher(executors),
-            releaseTracker = createTestReleaseTracker(),
+            releaseTracker = releaseTracker,
             userPreferencesRepository = FakeUserPreferencesRepository(),
             ioDispatcher = testDispatcher,
         )
@@ -257,5 +258,101 @@ class ProcessNotificationActionOrderingTest {
 
         // Then
         executed shouldBe listOf("reply", "dismiss")
+    }
+
+    @Test
+    fun `live actions run first, then one mute, then the other actions, across rules`() = runTest(testDispatcher) {
+        // Given: mutes listed last, the second one in the second rule
+        val a = rule("a", act("webhook", ActionType.SEND_WEBHOOK), act("reply", ActionType.SEND_REPLY), act("mute-a", ActionType.MUTE_NOTIFICATION))
+        val b = rule("b", act("save", ActionType.SAVE_DATA), act("tap", ActionType.TAP_NOTIFICATION_ACTION), act("mute-b", ActionType.MUTE_NOTIFICATION))
+
+        // When
+        val executions = run(a, b)
+
+        // Then: one mute executes and both rules record its outcome
+        executed shouldBe listOf("reply", "tap", "mute-a", "webhook", "save")
+        executions.first { it.ruleId == "a" }.outcomes()["mute-a"] shouldBe ActionOutcome.SUCCESS
+        executions.first { it.ruleId == "b" }.outcomes()["mute-b"] shouldBe ActionOutcome.SUCCESS
+    }
+
+    @Test
+    fun `every mute records the outcome of the one that executed`() = runTest(testDispatcher) {
+        outcomeByType[ActionType.MUTE_NOTIFICATION] = ActionOutcome.SKIPPED
+
+        val executions = run(rule("a", act("m1", ActionType.MUTE_NOTIFICATION)), rule("b", act("m2", ActionType.MUTE_NOTIFICATION)))
+
+        executed shouldBe listOf("m1")
+        executions.flatMap { it.actionResults }.map { it.outcome } shouldBe listOf(ActionOutcome.SKIPPED, ActionOutcome.SKIPPED)
+    }
+
+    @Test
+    fun `a dismiss that removes the notification supersedes the mute`() = runTest(testDispatcher) {
+        val r = rule("a", act("mute", ActionType.MUTE_NOTIFICATION), act("dismiss", ActionType.DISMISS_NOTIFICATION))
+
+        val executions = run(r)
+
+        executed shouldBe listOf("dismiss")
+        executions.single().actionResults.first() shouldBe
+            ActionResult("mute", ActionType.MUTE_NOTIFICATION, ActionOutcome.SUPPRESSED, ActionResultReason.SUPERSEDED_BY_DISMISS)
+    }
+
+    @Test
+    fun `an issued snooze supersedes the mute`() = runTest(testDispatcher) {
+        overrides[ActionType.SNOOZE_NOTIFICATION] = object : ActionExecutor {
+            override suspend fun execute(notification: Notification, action: RuleAction, extractedFields: ExtractedFields): ActionOutcome {
+                executed += action.id
+                releaseTracker.markPending("source-key", snoozeDelayMs = 60_000L)
+                return ActionOutcome.SUCCESS
+            }
+        }
+
+        val executions = run(rule("a", act("mute", ActionType.MUTE_NOTIFICATION), act("snooze", ActionType.SNOOZE_NOTIFICATION)))
+
+        executed shouldBe listOf("snooze")
+        executions.single().actionResults.first() shouldBe
+            ActionResult("mute", ActionType.MUTE_NOTIFICATION, ActionOutcome.SUPPRESSED, ActionResultReason.SUPERSEDED_BY_SNOOZE)
+    }
+
+    @Test
+    fun `a throttle drop supersedes the mute`() = runTest(testDispatcher) {
+        outcomeByType[ActionType.SNOOZE_NOTIFICATION] = ActionOutcome.SUPPRESSED
+
+        val executions = run(rule("a", act("mute", ActionType.MUTE_NOTIFICATION), act("snooze", ActionType.SNOOZE_NOTIFICATION)))
+
+        executed shouldBe listOf("snooze")
+        executions.single().outcomes()["mute"] shouldBe ActionOutcome.SUPPRESSED
+    }
+
+    @Test
+    fun `a snooze that passed the notification through is followed by the mute`() = runTest(testDispatcher) {
+        // Given: SUCCESS without a pending release, as outside a recurrence window
+        val r = rule("a", act("mute", ActionType.MUTE_NOTIFICATION), act("snooze", ActionType.SNOOZE_NOTIFICATION), act("webhook", ActionType.SEND_WEBHOOK))
+
+        val executions = run(r)
+
+        executed shouldBe listOf("webhook", "snooze", "mute")
+        executions.single().outcomes()["mute"] shouldBe ActionOutcome.SUCCESS
+    }
+
+    @Test
+    fun `a dismiss that did not succeed is followed by the mute`() = runTest(testDispatcher) {
+        outcomeByType[ActionType.DISMISS_NOTIFICATION] = ActionOutcome.FAILED
+
+        run(rule("a", act("mute", ActionType.MUTE_NOTIFICATION), act("dismiss", ActionType.DISMISS_NOTIFICATION)))
+
+        executed shouldBe listOf("dismiss", "mute")
+    }
+
+    @Test
+    fun `dry-run rule never mutes`() = runTest(testDispatcher) {
+        // Given
+        val dry = rule("dry", act("mute", ActionType.MUTE_NOTIFICATION), dryRun = true)
+
+        // When
+        val executions = run(dry)
+
+        // Then
+        executed shouldBe emptyList()
+        executions.single().actionResults.map { it.outcome } shouldBe listOf(null)
     }
 }

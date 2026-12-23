@@ -21,7 +21,8 @@ import java.time.format.DateTimeFormatter
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * Posts synthetic QA notifications on channel [CHANNEL_ID] (IMPORTANCE_DEFAULT). Synthetic content only.
+ * Posts synthetic QA notifications on channel [CHANNEL_ID] (IMPORTANCE_DEFAULT), except the vibrating one, which uses
+ * [VIBRATE_CHANNEL_ID]. Synthetic content only.
  *
  * Every posted text ends with the post-time stamp [stamp] (` · posted HH:mm:ss`, device local time), so repeated
  * posts are never identical (Notificapp drops a title+content it saw in the last 5 minutes) and the shade shows
@@ -44,6 +45,8 @@ import java.util.concurrent.atomic.AtomicInteger
  *   `Grouped message <marker><stamp>`; status `Posted grouped message: <text>`.
  * - Custom:       title and text as typed, text followed by `<stamp>`, sub text `<marker>`;
  *   status `Posted custom notification: <title> | <text><stamp>` ([CUSTOM_EMPTY] when both are blank).
+ * - Vibrate:       as Custom, on the channel with a [VIBRATION_MILLIS] ms vibration; status
+ *   `Posted vibrating notification: <title> | <text><stamp>`. Logs `Vibrate <marker> id=<id>`.
  * - Clear:         cancels every notification this app has posted; status `Cleared all test alerts (<marker>)`.
  * - If POST_NOTIFICATIONS is not granted nothing is posted and the status is [NOT_POSTED] (it never contains the marker).
  */
@@ -56,6 +59,16 @@ class QaNotifier(
     fun ensureChannel() {
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL_ID, context.getString(R.string.channel_name), NotificationManager.IMPORTANCE_DEFAULT),
+        )
+        manager.createNotificationChannel(
+            NotificationChannel(
+                VIBRATE_CHANNEL_ID,
+                context.getString(R.string.vibrate_channel_name),
+                NotificationManager.IMPORTANCE_DEFAULT,
+            ).apply {
+                vibrationPattern = longArrayOf(0, VIBRATION_MILLIS)
+                enableVibration(true)
+            },
         )
     }
 
@@ -167,6 +180,20 @@ class QaNotifier(
         return "Posted custom notification: ${title.trim()} | $content"
     }
 
+    /** [postCustom] on the vibrating channel: a long alert, to check that something cuts it short. */
+    fun postVibrate(
+        title: String,
+        text: String,
+        marker: String,
+    ): String {
+        if (title.isBlank() && text.isBlank()) return CUSTOM_EMPTY
+        val content = text.trim() + stamp()
+        val id = nextId.incrementAndGet()
+        if (!post(title.trim(), content, subText = marker, notificationId = id, channelId = VIBRATE_CHANNEL_ID)) return NOT_POSTED
+        Log.i("QaFixture", "Vibrate $marker id=$id")
+        return "Posted vibrating notification: ${title.trim()} | $content"
+    }
+
     fun scheduleOpen(title: String, text: String, marker: String, delay: String): String {
         val delayMs = delay.toLongOrNull()?.takeIf { it >= 0 } ?: return "Invalid delay_ms: $delay"
         if (!hasPermission()) return NOT_POSTED
@@ -218,13 +245,14 @@ class QaNotifier(
         group: String? = null,
         groupSummary: Boolean = false,
         notificationId: Int? = null,
+        channelId: String = CHANNEL_ID,
         actions: NotificationCompat.Builder.(Int) -> Unit = {},
     ): Boolean {
         ensureChannel()
         if (!hasPermission()) return false
         val id = notificationId ?: nextId.incrementAndGet()
         val notification =
-            NotificationCompat.Builder(context, CHANNEL_ID)
+            NotificationCompat.Builder(context, channelId)
                 .setSmallIcon(android.R.drawable.ic_dialog_info)
                 .setContentTitle(title)
                 .setContentText(text)
@@ -288,6 +316,8 @@ class QaNotifier(
         const val NOT_POSTED = "Not posted: POST_NOTIFICATIONS not granted"
         const val CUSTOM_EMPTY = "Not posted: enter a title or text"
         const val CHANNEL_ID = "qa_fixture_alerts"
+        const val VIBRATE_CHANNEL_ID = "qa_fixture_vibrate"
+        private const val VIBRATION_MILLIS = 3_000L
         const val CHAT_COUNT = 5
         const val GROUPED_TITLE = "QA Group"
         const val REPLY_TITLE = "QA Messenger"

@@ -6,7 +6,9 @@ app/src/main/kotlin/*/core/notification/action/alarm/*  AlarmStartStopE2ETest
 app/src/main/kotlin/*/features/alarm/*  AlarmStartStopE2ETest
 app/src/main/kotlin/*/features/ruleeditor/ui/*Alarm*.kt  AlarmStartStopE2ETest
 app/src/main/kotlin/*/core/notification/action/DismissActionExecutor.kt  DismissWithEvidenceE2ETest,QuickActionsE2ETest
-app/src/main/kotlin/*/core/notification/action/Snooze*.kt  SnoozeE2ETest
+app/src/main/kotlin/*/core/notification/action/*Mute*.kt  MuteE2ETest
+app/src/main/kotlin/*/features/ruleeditor/*Mute*.kt  MuteE2ETest
+app/src/main/kotlin/*/core/notification/action/Snooze*.kt  SnoozeE2ETest,MuteE2ETest
 app/src/main/kotlin/*/features/ruleeditor/ui/*Snooze*.kt  SnoozeE2ETest
 app/src/main/kotlin/*/core/notification/action/NotificationReplyActionExecutor.kt  SendReplyE2ETest
 app/src/main/kotlin/*/core/notification/action/TapNotificationActionExecutor.kt  SendReplyE2ETest

@@ -27,8 +27,8 @@ import java.util.Random
 
 /**
  * QA fixture screen. Intent extras (all optional Strings) let tests drive it without typing:
- * `marker` (overrides the field), `action` (`post_bank` | `post_chat` | `post_grouped` | `post_reply` | `post_buttons` | `post_template` | `post_custom` | `post_open` | `clear`),
- * for `post_custom`: `title` and `text` (posted as given, plus the post-time stamp),
+ * `marker` (overrides the field), `action` (`post_bank` | `post_chat` | `post_grouped` | `post_reply` | `post_buttons` | `post_template` | `post_custom` | `post_vibrate` | `post_open` | `clear`),
+ * for `post_custom` and `post_vibrate`: `title` and `text` (posted as given, plus the post-time stamp),
  * for `post_open`: `title`, `text`, and `delay_ms` (non-negative milliseconds; defaults to zero),
  * for `post_template`: `template` (an asset file name without `.json`, e.g. `bank-payment-tracker`; see [QaTemplates],
  * the list screen has one button per template),
@@ -144,6 +144,12 @@ class MainActivity : Activity() {
             ACTION_POST_TEMPLATE -> postTemplate(intent.getStringExtra(EXTRA_TEMPLATE).orEmpty(), runMarker, source = "intent")
             ACTION_POST_CUSTOM ->
                 notifier.postCustom(
+                    title = intent.getStringExtra(EXTRA_TITLE).orEmpty(),
+                    text = intent.getStringExtra(EXTRA_TEXT).orEmpty(),
+                    marker = runMarker,
+                )
+            ACTION_POST_VIBRATE ->
+                notifier.postVibrate(
                     title = intent.getStringExtra(EXTRA_TITLE).orEmpty(),
                     text = intent.getStringExtra(EXTRA_TEXT).orEmpty(),
                     marker = runMarker,
@@ -293,6 +299,7 @@ class MainActivity : Activity() {
         const val ACTION_POST_BUTTONS = "post_buttons"
         const val ACTION_POST_TEMPLATE = "post_template"
         const val ACTION_POST_CUSTOM = "post_custom"
+        const val ACTION_POST_VIBRATE = "post_vibrate"
         const val EXTRA_DELAY_MS = "delay_ms"
         const val ACTION_POST_OPEN = "post_open"
         const val ACTION_CLEAR = "clear"

@@ -6,6 +6,7 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.provider.Settings
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
@@ -39,7 +40,8 @@ import dev.gaferneira.notificapp.features.ruleeditor.ui.components.AlarmToggleRo
 import timber.log.Timber
 
 /*
- * Parts shared by the sheets of the actions that open something (Open the notification, Open an app).
+ * Parts shared by the sheets of the actions that open something (Open the notification, Open an app),
+ * and the settings intents those and the Mute sheet use.
  */
 
 /** The wording that differs between those sheets. */
@@ -154,17 +156,33 @@ internal fun LockedBehaviorOptions(
 
 internal fun Context.openOverlaySettings() = openSettings(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, packageSettingsUri()))
 
-internal fun Context.openAppNotificationSettings() = openSettings(
-    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName),
+internal fun Context.openAppNotificationSettings(target: String = packageName) = openSettings(
+    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, target),
+    fallback = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageSettingsUri(target)),
 )
 
-private fun Context.packageSettingsUri(): Uri = Uri.fromParts("package", packageName, null)
+/** The closest screen listing every app's notifications; before Android 13 that is the app list. */
+internal fun Context.openSystemNotificationSettings() = openSettings(
+    Intent(
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            Settings.ACTION_ALL_APPS_NOTIFICATION_SETTINGS
+        } else {
+            Settings.ACTION_APPLICATION_SETTINGS
+        },
+    ),
+    fallback = Intent(Settings.ACTION_SETTINGS),
+)
 
-private fun Context.openSettings(intent: Intent) {
+private fun Context.packageSettingsUri(target: String = packageName): Uri = Uri.fromParts("package", target, null)
+
+private fun Context.openSettings(
+    intent: Intent,
+    fallback: Intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageSettingsUri()),
+) {
     try {
         startActivity(intent)
     } catch (_: ActivityNotFoundException) {
-        runCatching { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageSettingsUri())) }
-            .onFailure { Timber.w(it, "Could not open app details settings") }
+        runCatching { startActivity(fallback) }
+            .onFailure { Timber.w(it, "Could not open fallback settings") }
     }
 }

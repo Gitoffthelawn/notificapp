@@ -105,6 +105,8 @@ Fixtures must be deterministic: no `System.currentTimeMillis()` or other wall-cl
 
     Same device requirements and cleanup as check 11.
 
+13. **Mute (`MuteE2ETest`).** Create a Mute rule from a vibrating fixture notification (`post_vibrate`), then post a matching one. Verify that the listener logs its removal by a snooze, that it returns and stays in the shade, and that the Inbox shows one execution with a successful mute. The check cannot hear: verify by hand on a device that the sound and vibration are cut.
+
 Settings navigation (hub, Data & storage, About, licenses, theme sheet) is no longer an end-to-end check: it needs no second app or system UI, so it is covered by the Compose UI tests (`SettingsScreenContentTest` and siblings) and the Settings hub screenshot test (`ShotSettingsHubFitsPixel7`, proving the About row fits without scrolling). The rule check is folded into check 2 because both share the same setup.
 
 ## Writing reliable checks

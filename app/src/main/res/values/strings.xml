@@ -744,6 +744,8 @@
     <string name="action_type_create_alarm_description">Play an alarm sound and vibrate when this rule matches</string>
     <string name="action_type_dismiss_label">Dismiss notification</string>
     <string name="action_type_dismiss_description">Remove the notification so it stops bothering you</string>
+    <string name="action_type_mute_label">Mute notification</string>
+    <string name="action_type_mute_description">Silences matching notifications; they return to your shade. A brief sound may play first</string>
     <string name="action_type_snooze_label">Snooze notification</string>
     <string name="action_type_snooze_description">Temporarily dismiss and remind later</string>
     <string name="action_type_flash_label">Flash alert</string>
@@ -1982,6 +1984,8 @@
     <string name="rule_trace_action_failed">Failed</string>
     <string name="rule_trace_action_skipped">Skipped</string>
     <string name="rule_trace_action_suppressed">Suppressed</string>
+    <string name="rule_trace_reason_superseded_by_dismiss">Not run: the notification was dismissed</string>
+    <string name="rule_trace_reason_superseded_by_snooze">Not run: the notification was snoozed</string>
     <string name="rule_trace_action_would_run">Would run</string>
     <string name="rule_trace_actions_none">No enabled actions.</string>
     <string name="rule_trace_actions_not_matched_detail">No action runs because the conditions didn\'t match.</string>
@@ -2296,4 +2300,19 @@
     <string name="template_push_to_my_other_devices_with_ntfy_description">Install ntfy on both devices and subscribe to the topic shown in the action to receive matching notifications. Sharing this rule shares the topic.</string>
     <string name="template_send_to_home_assistant_name">Send to Home Assistant</string>
     <string name="template_send_to_home_assistant_description">Add the action to the Last update trigger sensor in the Companion app to use matching notifications in Home Assistant.</string>
+
+    <!-- Rule editor: Mute notification sheet -->
+    <string name="mute_rule_message">Silences notifications that match this rule. They disappear for a moment, then return to your shade without sound.</string>
+    <string name="mute_rule_caveat">Android plays the alert before Notificapp can react, so you may hear a brief sound first. Another alert arriving at the same moment may be muted too.</string>
+    <string name="mute_silence_question">Need complete silence?</string>
+    <string name="mute_silence_expand_cd">Show how to silence completely</string>
+    <string name="mute_silence_collapse_cd">Hide how to silence completely</string>
+    <string name="mute_silence_one_app">Set %1$s\'s notifications to Silent in Android settings. This affects every notification in the category you choose, not just this rule\'s matches.</string>
+    <string name="mute_silence_several_apps">Set notifications to Silent in Android settings. Each app has its own setting. This affects every notification in the category you choose, not just this rule\'s matches.</string>
+    <string name="mute_silence_any_app">Set an app\'s notifications to Silent in Android settings. This affects every notification in the category you choose, not just this rule\'s matches.</string>
+    <string name="mute_silence_no_action_needed">You don\'t need to add this action for that.</string>
+    <string name="mute_open_system_settings">Open app settings</string>
+    <string name="mute_open_one_app_settings">Open %1$s settings</string>
+    <string name="mute_show_all_apps">Show all (%1$d)</string>
+    <string name="mute_show_fewer_apps">Show fewer apps</string>
 </resources>

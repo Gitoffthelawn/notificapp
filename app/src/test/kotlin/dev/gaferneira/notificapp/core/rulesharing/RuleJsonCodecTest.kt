@@ -428,6 +428,20 @@ class RuleJsonCodecTest {
     }
 
     @Test
+    fun `export re-import round-trips a rule with a MUTE_NOTIFICATION action`() {
+        // Given: a rule whose only action is the config-less mute
+        val muteRule = rule.copy(actions = persistentListOf(createTestAction(id = "a1", type = ActionType.MUTE_NOTIFICATION)))
+
+        // When: exporting then re-importing
+        val encoded = RuleJsonCodec.encode(muteRule)
+        val decoded = RuleJsonCodec.decode(encoded)
+
+        // Then
+        decoded.getOrThrow().single().rule.actions shouldBe muteRule.actions
+        encoded shouldContain "\"mute_notification\""
+    }
+
+    @Test
     fun `export re-import round-trips a rule with a SEND_REPLY action`() {
         // Given: a rule whose only action is a SEND_REPLY (BETA) action with a placeholder template
         val sendReplyRule = rule.copy(

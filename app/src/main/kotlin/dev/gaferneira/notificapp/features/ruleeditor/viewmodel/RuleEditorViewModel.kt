@@ -650,14 +650,23 @@ class RuleEditorViewModel @Inject constructor(
         when (type) {
             // Dismiss has no configuration, so there is no sheet - it is added directly.
             ActionType.DISMISS_NOTIFICATION -> ensureDismissAction()
-            // Configurable actions open their own type-scoped sheet.
-            else -> setState {
-                copy(
-                    pendingActionType = type,
-                    editingActionId = null,
-                    isActionSheetVisible = true,
-                )
-            }
+            // Mute stores nothing, so a second one would be an exact duplicate: open the existing one.
+            ActionType.MUTE_NOTIFICATION ->
+                uiState.value.rule.actions.find { it.type == type }
+                    ?.let { openActionForEditing(it.id) }
+                    ?: openNewActionSheet(type)
+            // The other actions open their own type-scoped sheet.
+            else -> openNewActionSheet(type)
+        }
+    }
+
+    private fun openNewActionSheet(type: ActionType) {
+        setState {
+            copy(
+                pendingActionType = type,
+                editingActionId = null,
+                isActionSheetVisible = true,
+            )
         }
     }
 

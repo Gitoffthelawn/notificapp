@@ -46,6 +46,45 @@ The system SHALL dismiss the Android notification when a matched rule has an ena
 - **THEN** the system does NOT call `cancelNotification()`
 - **AND** the notification remains in the notification shade
 
+### Requirement: Mute notification action execution
+The system SHALL silence a matching notification when a matched rule has an enabled `MUTE_NOTIFICATION` (BETA, no config) action: the notification leaves the shade for a moment and returns without sound. A listener cannot edit another app's notification, so it SHALL request `HINT_HOST_DISABLE_NOTIFICATION_EFFECTS` and then snooze the notification for 500 ms. Both steps are needed: on Android 14 the hint alone did not stop a sound that was already playing (the full 7.2 s were heard), while the hint plus the snooze left about 0.02 s of sound and the original returned silently after about 0.8 s (verified on Android 14 and 17).
+
+The repost SHALL be marked as an expected release before the snooze, so it is neither captured nor processed again. The hint SHALL be released 500 ms after the repost is observed (Android decides the alert after notifying listeners), or 5 s after the request if no repost comes, and SHALL stay while any other muted notification is still to be reposted. It SHALL also be released when the listener disconnects or is destroyed, where Android still allows it. None of this blocks the pipeline.
+
+A notification that is no longer live or not clearable (ongoing) SHALL be `SKIPPED` without expecting a repost, requesting the hint or snoozing. A request that throws SHALL be `FAILED`, dropping the expected release and the hint. `SUCCESS` means the mute was requested, not that Android honoured it. The mute executes at most once per notification (see "Two-phase action execution across matched rules").
+
+Limitations: a very short sound may be heard; the hint is device-wide, so another alert arriving meanwhile is muted too; a notification that never reaches rule evaluation is not muted, including one skipped as a duplicate by the deduplicator, a recognised snooze release, and any notification while monitoring is paused; ongoing notifications are skipped; a sound played by a separate group summary may not be cut; a mute waiting for a snooze that lets the notification through runs late.
+
+#### Scenario: Matching notification is muted and returns
+- **WHEN** a notification matches a rule with an enabled `MUTE_NOTIFICATION` action
+- **THEN** the hint is requested and the notification is snoozed for 500 ms
+- **AND** the repost is not processed again
+- **AND** the outcome is `SUCCESS`
+
+#### Scenario: Hint release
+- **WHEN** the muted notification is reposted and no other muted notification is pending
+- **THEN** the hint is released 500 ms later
+
+#### Scenario: Repost never comes
+- **WHEN** no repost is observed
+- **THEN** the hint is released 5 s after the request
+
+#### Scenario: Mute skipped
+- **WHEN** the listener is not connected, the notification has no `sbnKey`, is no longer live, or is ongoing
+- **THEN** no hint is requested, nothing is snoozed and the outcome is `SKIPPED`
+
+#### Scenario: Mute request fails
+- **WHEN** requesting the mute throws
+- **THEN** the outcome is `FAILED` and no repost is expected
+
+#### Scenario: Duplicate is not muted
+- **WHEN** the deduplicator skips a notification
+- **THEN** no hint is requested for it
+
+#### Scenario: Dry run
+- **WHEN** a dry-run rule with a mute action matches
+- **THEN** no hint is requested
+
 ### Requirement: Snooze action triggers scheduling
 The system SHALL snooze or drop the Android notification when a matched rule has an enabled `SNOOZE_NOTIFICATION` action, using `NotificationListenerService.snoozeNotification(sbnKey, durationMs)` for delivery-delaying modes and `SystemNotificationController.cancel(sbnKey)` for the drop path (not `AlarmManager` — no separate scheduling infrastructure is involved). The action's `config` map SHALL determine behavior, based on `snooze_mode`:
 
@@ -107,7 +146,7 @@ The system SHALL record a match suppressed by `THROTTLE` mode in `RuleExecution`
 - **THEN** the recorded action outcome is `SUCCESS`
 
 ### Requirement: Per-action results are a snapshot
-The system SHALL record, on each `RuleExecution`, one action result per enabled action of the matched rule, in rule order, as `{actionId, type, outcome?, reason?}` in the single `rule_executions.action_results` JSON column (a DTO with stable `@SerialName`s). `type` is copied from the action at execution time, so history never depends on the current rule. `outcome` is absent for dry-run matches (nothing ran). `reason` is an optional stable snake_case code, absent unless the pipeline knows one (currently `superseded_by_dismiss` / `superseded_by_snooze` for `SUPPRESSED` terminal actions). Decoding SHALL be tolerant (ADR 015): an entry with an unknown type or a malformed element is skipped, an unknown outcome name keeps the entry with no outcome, and malformed JSON yields no results; none of these ever fails the execution.
+The system SHALL record, on each `RuleExecution`, one action result per enabled action of the matched rule, in rule order, as `{actionId, type, outcome?, reason?}` in the single `rule_executions.action_results` JSON column (a DTO with stable `@SerialName`s). `type` is copied from the action at execution time, so history never depends on the current rule. `outcome` is absent for dry-run matches (nothing ran). `reason` is an optional stable snake_case code, absent unless the pipeline knows one (currently `superseded_by_dismiss` / `superseded_by_snooze` for `SUPPRESSED` terminal actions and mutes). Decoding SHALL be tolerant (ADR 015): an entry with an unknown type or a malformed element is skipped, an unknown outcome name keeps the entry with no outcome, and malformed JSON yields no results; none of these ever fails the execution.
 
 #### Scenario: History keeps the action type after the action is removed
 - **GIVEN** an execution recorded a webhook action
@@ -120,7 +159,29 @@ The system SHALL record, on each `RuleExecution`, one action result per enabled 
 - **THEN** the first is skipped and the second is kept with no recorded outcome
 
 ### Requirement: Two-phase action execution across matched rules
-When several rules match one notification, the system SHALL collect the enabled actions of every matched, non-dry-run rule and execute them in two phases. **Phase one** runs every non-terminal action (all types except `SNOOZE_NOTIFICATION` and `DISMISS_NOTIFICATION`), rule by rule in match order and each rule's actions in list order, each with its own rule's extracted fields. **Phase two** runs at most one terminal action per notification: if any matched rule has an enabled `DISMISS_NOTIFICATION`, only the first one in match order executes; otherwise only the first enabled `SNOOZE_NOTIFICATION` executes. Every other enabled terminal action SHALL NOT execute and SHALL be recorded as `ActionOutcome.SUPPRESSED` on the `RuleExecution` of the rule that owns it. A failure in phase one SHALL NOT prevent phase two. Dry-run rules never reach the dispatcher, so their terminal actions suppress nothing. The planning is pure (`ActionPlan`); `ActionType.isTerminal` is defined once in the domain.
+When several rules match one notification, the system SHALL collect the enabled actions of every matched, non-dry-run rule and execute them in this order, each group rule by rule in match order and each rule's actions in list order, with its own rule's extracted fields:
+
+1. The actions that need the notification live: `SEND_REPLY`, `TAP_NOTIFICATION_ACTION`, `OPEN_NOTIFICATION` and `QUICK_ACTIONS`.
+2. One `MUTE_NOTIFICATION`: the first enabled one in match order. Every other enabled mute SHALL record the same outcome.
+3. Every other non-terminal action.
+4. At most one terminal action (**phase two**): if any matched rule has an enabled `DISMISS_NOTIFICATION`, only the first one in match order executes; otherwise only the first enabled `SNOOZE_NOTIFICATION` executes. Every other enabled terminal action SHALL NOT execute and SHALL be recorded as `ActionOutcome.SUPPRESSED` on the `RuleExecution` of the rule that owns it.
+
+When a terminal action will execute, the mute SHALL NOT run before it. It runs afterwards only if the notification was left visible: a scheduled snooze outside its window, a delivered throttle match, or a dismiss or snooze that did not succeed. Since a snooze reports `SUCCESS` both when it snoozed and when it let the notification through, the decision SHALL rest on whether a release is expected. If the terminal action removed the notification (successful dismiss, issued snooze, throttle drop), the mutes SHALL be recorded as `SUPPRESSED` with the superseded reason.
+
+An earlier failure SHALL NOT prevent later groups. Dry-run rules never reach the dispatcher, so their terminal actions suppress nothing. The planning is pure (`ActionPlan`); `ActionType.isTerminal` and `ActionType.needsLiveNotification` are defined once in the domain.
+
+#### Scenario: Live actions run before the mute
+- **WHEN** rule A lists a webhook, a reply and a mute, and rule B lists a mute
+- **THEN** the reply runs, then one mute, then the webhook
+- **AND** both mutes record the same outcome
+
+#### Scenario: Mute with a dismiss
+- **WHEN** a mute and a dismiss match and the dismiss succeeds
+- **THEN** no mute is requested and it is recorded `SUPPRESSED` with `superseded_by_dismiss`
+
+#### Scenario: Mute with a snooze that lets the notification through
+- **WHEN** a mute matches with a scheduled snooze that is outside its window
+- **THEN** the mute runs after the snooze action
 
 #### Scenario: Dismiss listed before reply
 - **WHEN** one rule lists `DISMISS_NOTIFICATION` before `SEND_REPLY`
@@ -131,7 +192,7 @@ When several rules match one notification, the system SHALL collect the enabled 
 - **THEN** only the dismiss executes and rule B's execution records the snooze as `SUPPRESSED`
 
 #### Scenario: Suppressed actions record why
-- **WHEN** a terminal action is recorded as `SUPPRESSED` because another terminal action won
+- **WHEN** a terminal action or a mute is recorded as `SUPPRESSED` because a terminal action won
 - **THEN** its stored action result carries the reason `superseded_by_dismiss` (a dismiss won) or `superseded_by_snooze` (a snooze won)
 
 #### Scenario: Several dismisses or snoozes

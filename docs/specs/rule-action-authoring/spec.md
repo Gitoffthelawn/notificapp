@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines the Rule Editor's action-authoring workflow: type-picker bottom sheet for adding actions, per-type configuration sheets (snooze, alarm, flash, dismiss, extract-data), one-action-per-type constraint, and special handling for extract-data as a hosted field-extraction module with draft management and field-persistence gating.
+Defines the Rule Editor's action-authoring workflow: type-picker bottom sheet for adding actions, per-type configuration sheets (snooze, alarm, flash, mute, extract-data; none for dismiss), one-action-per-type constraint, and special handling for extract-data as a hosted field-extraction module with draft management and field-persistence gating.
 ## Requirements
 ### Requirement: Add action via type-picker bottom sheet
 The Rule Editor SHALL let the user add an action by first choosing its type from a bottom sheet. The "Add action" affordance SHALL open an "Add action" bottom sheet with action types grouped into "Handle the notification", "Get my attention", and "Capture & share", in that order. Selecting an available type SHALL dismiss the picker and then either open a type-scoped configuration sheet (for types with configuration) or add the action directly (for types with no configuration).
@@ -28,14 +28,14 @@ The group headers SHALL stay visible while their actions scroll, and tapping a h
 - **AND** the action is added to the rule with no bottom sheet shown
 
 ### Requirement: Each action type owns its configuration surface
-Each action type SHALL own its own configuration surface so per-type logic is isolated, rather than sharing one bottom sheet that branches by type. Types with no configuration (dismiss) SHALL NOT present a bottom sheet. Snooze, alarm, flash, read aloud, copy to clipboard, send reply, tap a notification button, Open the notification, Open an app, and Quick actions SHALL each present their own type-scoped sheet. Editing an action SHALL open (or, for no-config types, not open) the same surface used when adding it.
+Each action type SHALL own its own configuration surface so per-type logic is isolated, rather than sharing one bottom sheet that branches by type. Types with no configuration (dismiss) SHALL NOT present a bottom sheet. Snooze, alarm, flash, read aloud, copy to clipboard, send reply, tap a notification button, Open the notification, Open an app, Quick actions, and mute SHALL each present their own type-scoped sheet. Editing an action SHALL open (or, for no-config types, not open) the same surface used when adding it.
 
 #### Scenario: Dismiss has no configuration sheet
 - **WHEN** the user adds or taps a dismiss action
 - **THEN** no configuration bottom sheet is shown
 
 #### Scenario: Configurable types present their own sheet
-- **WHEN** the user adds a snooze, alarm, flash, read aloud, copy to clipboard, send reply, tap a notification button, Open the notification, Open an app, or Quick actions action
+- **WHEN** the user adds a snooze, alarm, flash, read aloud, copy to clipboard, send reply, tap a notification button, Open the notification, Open an app, Quick actions, or mute action
 - **THEN** a bottom sheet dedicated to that type is shown
 
 ### Requirement: Action sheets keep in-progress edits across recreation
@@ -76,6 +76,35 @@ Tapping an existing configurable action card SHALL open the bottom sheet for tha
 - **WHEN** the user taps an existing snooze action card
 - **THEN** the snooze configuration sheet opens with the action's current duration
 - **AND** no option to change the action type is presented
+
+### Requirement: Mute notification sheet
+The BETA sheet SHALL say, in one short text, that saving the action silences notifications matching the rule and that they disappear for a moment and then return to the shade without sound, with a visible note that a brief sound may be heard first, because Android plays the alert before Notificapp can react, and that another alert arriving at the same moment may be muted too.
+
+The alternative SHALL be folded behind the question "Need complete silence?", collapsed when the sheet opens. Expanded, it SHALL say that the user sets the app's notifications to Silent in Android settings, that this affects every notification in the chosen category and not only the rule's matches, and that it does not need this action.
+
+For a rule limited to specific apps (include mode), the expanded part SHALL depend on how many there are. With one app, it names the app and a single "Open <app> settings" button opens its notification settings. With several, it SHALL say that each app has its own setting and show one compact row per app (icon and name); only the first three show until "Show all (N)" is tapped. For an all-apps or exclude rule it SHALL offer one button to the general app notification settings (the app list before Android 13). If a settings screen cannot be opened, a fallback settings screen SHALL open.
+
+Add or Update SHALL add or keep the action, which stores no configuration. Dismissing the sheet SHALL add nothing.
+
+#### Scenario: Rule limited to one app
+- **WHEN** the user expands the question for a rule limited to one app
+- **THEN** the copy names the app and one button opens its notification settings
+
+#### Scenario: Rule limited to several apps
+- **WHEN** the user expands the question for a rule limited to five apps
+- **THEN** it says each app has its own setting and shows three rows and "Show all (5)"
+
+#### Scenario: All apps or all except some
+- **WHEN** the user expands the question for a rule that applies to all apps, or to all apps except some
+- **THEN** a single general settings button is shown
+
+#### Scenario: Dismissing adds nothing
+- **WHEN** the user picks Mute notification and dismisses the sheet
+- **THEN** the rule has no mute action
+
+#### Scenario: Editing reopens the sheet
+- **WHEN** the user taps an existing mute action, or picks Mute notification again
+- **THEN** the sheet opens with an Update button
 
 ### Requirement: Extract-data action hosts field extraction
 The `SAVE_DATA` action SHALL be presented as "Extract data". Its configuration sheet SHALL host the data-extraction module — the list of extraction fields with add, edit, and remove, plus auto-generate. The Rule Editor SHALL NOT show a standalone data-extraction section outside this action. While the sheet is open, the field list SHALL be edited on a **draft** that is independent of the rule; the rule's committed fields SHALL NOT change until the sheet is confirmed.

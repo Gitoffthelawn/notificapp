@@ -213,6 +213,7 @@ class RuleJsonCodecGoldenFileTest {
         ActionType.SEND_BROADCAST,
         ActionType.OPEN_NOTIFICATION,
         ActionType.OPEN_APP,
+        ActionType.MUTE_NOTIFICATION,
     )
 
     @Test

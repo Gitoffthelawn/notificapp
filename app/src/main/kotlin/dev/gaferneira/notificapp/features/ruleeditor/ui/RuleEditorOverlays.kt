@@ -157,8 +157,20 @@ private fun ActionSheetForType(
             OpenNotificationBottomSheet(initial = editing, onSave = onSave, onDismiss = onSheetDismiss)
         ActionType.OPEN_APP ->
             OpenAppBottomSheet(initial = editing, onSave = onSave, onDismiss = onSheetDismiss)
+        ActionType.MUTE_NOTIFICATION -> MuteSheet(uiState = uiState, onSave = onSave, onDismiss = onSheetDismiss)
         ActionType.DISMISS_NOTIFICATION, null -> Unit
     }
+}
+
+@Composable
+private fun MuteSheet(uiState: UiState, onSave: (RuleAction) -> Unit, onDismiss: () -> Unit) {
+    MuteNotificationBottomSheet(
+        initial = uiState.editingAction,
+        targetApps = uiState.rule.targetApps,
+        isIncludeMode = uiState.rule.isIncludeMode,
+        onSave = onSave,
+        onDismiss = onDismiss,
+    )
 }
 
 @Composable

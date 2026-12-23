@@ -22,7 +22,9 @@ import dev.gaferneira.notificapp.core.notification.NotificationCaptureFilter
 import dev.gaferneira.notificapp.core.notification.NotificationNormalizer
 import dev.gaferneira.notificapp.core.notification.ProcessNotificationUseCase
 import dev.gaferneira.notificapp.core.notification.action.CurrentTimeProvider
+import dev.gaferneira.notificapp.core.notification.action.MUTE_SNOOZE_MILLIS
 import dev.gaferneira.notificapp.core.notification.action.NetworkRetryDebouncer
+import dev.gaferneira.notificapp.core.notification.action.NotificationMuteWindow
 import dev.gaferneira.notificapp.core.notification.action.SnoozeReleaseTracker
 import dev.gaferneira.notificapp.core.notification.action.SystemNotificationController
 import dev.gaferneira.notificapp.core.notification.action.SystemNotificationControllerHolder
@@ -94,6 +96,8 @@ class NotificappListenerService :
 
     private lateinit var serviceScope: CoroutineScope
 
+    private lateinit var muteWindow: NotificationMuteWindow
+
     // Written from a coroutine on serviceScope, read from onNotificationPosted() on the system's
     // binder thread - @Volatile ensures the binder thread sees the latest published set.
     @Volatile
@@ -102,6 +106,9 @@ class NotificappListenerService :
     override fun onCreate() {
         super.onCreate()
         serviceScope = CoroutineScope(SupervisorJob() + ioDispatcher)
+        muteWindow = NotificationMuteWindow(serviceScope) { muted ->
+            requestListenerHints(if (muted) HINT_HOST_DISABLE_NOTIFICATION_EFFECTS else 0)
+        }
         Timber.d("NotificationListenerService created")
 
         // Observe enabled apps
@@ -123,6 +130,7 @@ class NotificappListenerService :
     }
 
     override fun onListenerDisconnected() {
+        muteWindow.release()
         super.onListenerDisconnected()
         systemNotificationControllerHolder.clear(this)
         unregisterNetworkCallback()
@@ -130,6 +138,7 @@ class NotificappListenerService :
     }
 
     override fun onDestroy() {
+        muteWindow.release()
         super.onDestroy()
         systemNotificationControllerHolder.clear(this)
         unregisterNetworkCallback()
@@ -171,16 +180,23 @@ class NotificappListenerService :
 
     override fun cancel(sbnKey: String) = cancelNotification(sbnKey)
 
+    override fun mute(sbnKey: String) {
+        muteWindow.mute(sbnKey)
+        runCatching { snoozeNotification(sbnKey, MUTE_SNOOZE_MILLIS) }
+            .onFailure { muteWindow.cancel(sbnKey) }
+            .getOrThrow()
+    }
+
     override fun snooze(sbnKey: String, durationMs: Long) = snoozeNotification(sbnKey, durationMs)
 
     override fun isDismissable(sbnKey: String): Boolean {
         val sbn = findActiveNotification(sbnKey)
         if (sbn == null) {
-            Timber.d("Cannot dismiss notification $sbnKey: no longer live")
+            Timber.d("Cannot clear notification $sbnKey: no longer live")
             return false
         }
         if (!sbn.isClearable) {
-            Timber.d("Cannot dismiss notification $sbnKey: ongoing or no-clear")
+            Timber.d("Cannot clear notification $sbnKey: ongoing or no-clear")
         }
         return sbn.isClearable
     }
@@ -256,6 +272,9 @@ class NotificappListenerService :
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
         if (sbn == null) return
+
+        // Before any filter: this may be the repost that lets a mute release its hint.
+        muteWindow.onPosted(sbn.key)
 
         val packageName = sbn.packageName
 

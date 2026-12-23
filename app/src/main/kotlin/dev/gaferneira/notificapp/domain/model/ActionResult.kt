@@ -25,9 +25,9 @@ data class ActionResult(
  * ones.
  */
 object ActionResultReason {
-    /** A terminal action (snooze) was dropped because a dismiss already handled the notification. */
+    /** A snooze or a mute was dropped because a dismiss removed the notification. */
     const val SUPERSEDED_BY_DISMISS = "superseded_by_dismiss"
 
-    /** A terminal action (snooze) was dropped because another snooze already handled the notification. */
+    /** A snooze or a mute was dropped because a snooze already handled the notification. */
     const val SUPERSEDED_BY_SNOOZE = "superseded_by_snooze"
 }

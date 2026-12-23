@@ -27,9 +27,10 @@ class ActionPlanTest {
         // When: planning
         val plan = ActionPlan.of(listOf(listOf(dismiss, reply, save)))
 
-        // Then: phase one holds reply then save; the dismiss is the terminal pick
-        plan.phaseOne shouldBe listOf(listOf(reply, save))
-        plan.terminal shouldBe ActionPlan.Terminal(ruleIndex = 0, action = dismiss)
+        // Then: the reply runs before the save; the dismiss is the terminal pick
+        plan.beforeMute shouldBe listOf(listOf(reply))
+        plan.phaseOne shouldBe listOf(listOf(save))
+        plan.terminal shouldBe ActionPlan.Pick(ruleIndex = 0, action = dismiss)
         plan.suppressed shouldBe listOf(emptyList())
     }
 
@@ -43,7 +44,7 @@ class ActionPlanTest {
         val plan = ActionPlan.of(listOf(listOf(dismiss), listOf(snooze)))
 
         // Then: only the dismiss executes, the snooze is suppressed on rule B
-        plan.terminal shouldBe ActionPlan.Terminal(0, dismiss)
+        plan.terminal shouldBe ActionPlan.Pick(0, dismiss)
         plan.suppressed shouldBe listOf(emptyList(), listOf(snooze))
     }
 
@@ -57,7 +58,7 @@ class ActionPlanTest {
         val plan = ActionPlan.of(listOf(listOf(first), listOf(second)))
 
         // Then
-        plan.terminal shouldBe ActionPlan.Terminal(0, first)
+        plan.terminal shouldBe ActionPlan.Pick(0, first)
         plan.suppressed shouldBe listOf(emptyList(), listOf(second))
     }
 
@@ -71,7 +72,7 @@ class ActionPlanTest {
         val plan = ActionPlan.of(listOf(listOf(first), listOf(second)))
 
         // Then
-        plan.terminal shouldBe ActionPlan.Terminal(0, first)
+        plan.terminal shouldBe ActionPlan.Pick(0, first)
         plan.suppressed shouldBe listOf(emptyList(), listOf(second))
     }
 
@@ -85,7 +86,7 @@ class ActionPlanTest {
         val plan = ActionPlan.of(listOf(listOf(snooze), listOf(dismiss)))
 
         // Then
-        plan.terminal shouldBe ActionPlan.Terminal(1, dismiss)
+        plan.terminal shouldBe ActionPlan.Pick(1, dismiss)
         plan.suppressed shouldBe listOf(listOf(snooze), emptyList())
     }
 
@@ -99,7 +100,44 @@ class ActionPlanTest {
         val plan = ActionPlan.of(listOf(listOf(disabledDismiss), emptyList(), listOf(snooze)))
 
         // Then: the snooze is the terminal pick and nothing is suppressed
-        plan.terminal shouldBe ActionPlan.Terminal(2, snooze)
+        plan.terminal shouldBe ActionPlan.Pick(2, snooze)
         plan.suppressed shouldBe listOf(emptyList(), emptyList(), emptyList())
+    }
+
+    @Test
+    fun `actions that need the live notification are planned before the rest, in list order`() {
+        // Given
+        val webhook = action("w", ActionType.SEND_WEBHOOK)
+        val reply = action("r", ActionType.SEND_REPLY)
+        val tap = action("t", ActionType.TAP_NOTIFICATION_ACTION)
+        val open = action("o", ActionType.OPEN_NOTIFICATION)
+        val quick = action("q", ActionType.QUICK_ACTIONS)
+
+        // When
+        val plan = ActionPlan.of(listOf(listOf(webhook, reply, tap), listOf(open, quick)))
+
+        // Then
+        plan.beforeMute shouldBe listOf(listOf(reply, tap), listOf(open, quick))
+        plan.phaseOne shouldBe listOf(listOf(webhook), emptyList())
+    }
+
+    @Test
+    fun `the first enabled mute in match order executes for every enabled mute`() {
+        // Given: mutes listed last, plus a disabled one
+        val webhook = action("w", ActionType.SEND_WEBHOOK)
+        val dismiss = action("d", ActionType.DISMISS_NOTIFICATION)
+        val disabledMute = action("m0", ActionType.MUTE_NOTIFICATION, enabled = false)
+        val mute = action("m1", ActionType.MUTE_NOTIFICATION)
+        val otherMute = action("m2", ActionType.MUTE_NOTIFICATION)
+
+        // When
+        val plan = ActionPlan.of(listOf(listOf(disabledMute), listOf(webhook, dismiss, mute), listOf(otherMute)))
+
+        // Then
+        plan.mute shouldBe ActionPlan.Pick(1, mute)
+        plan.mutes shouldBe listOf(emptyList(), listOf(mute), listOf(otherMute))
+        plan.beforeMute shouldBe listOf(emptyList(), emptyList(), emptyList())
+        plan.phaseOne shouldBe listOf(emptyList(), listOf(webhook), emptyList())
+        plan.terminal shouldBe ActionPlan.Pick(1, dismiss)
     }
 }

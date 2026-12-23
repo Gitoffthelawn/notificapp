@@ -402,6 +402,10 @@ enum class ActionType {
 
     @SerialName("open_app")
     OPEN_APP,
+
+    /** Silence the source notification: it leaves the shade for a moment and returns (BETA, best effort). No config. */
+    @SerialName("mute_notification")
+    MUTE_NOTIFICATION,
 }
 
 /**
@@ -411,7 +415,7 @@ enum class ActionType {
  * the starter-template curation exemption (`RuleTemplatesTest`) - a beta action type never forces
  * a curated starter template just to satisfy "every action type is covered somewhere".
  */
-val BETA_ACTION_TYPES: Set<ActionType> = setOf(ActionType.SEND_REPLY, ActionType.TAP_NOTIFICATION_ACTION, ActionType.OPEN_NOTIFICATION, ActionType.OPEN_APP)
+val BETA_ACTION_TYPES: Set<ActionType> = setOf(ActionType.SEND_REPLY, ActionType.TAP_NOTIFICATION_ACTION, ActionType.OPEN_NOTIFICATION, ActionType.OPEN_APP, ActionType.MUTE_NOTIFICATION)
 
 /** True for the actions that open a screen, automatically or through a one-tap alert (ADR 018). */
 val ActionType.opensScreen: Boolean
@@ -431,3 +435,19 @@ val TERMINAL_ACTION_TYPES: Set<ActionType> = setOf(ActionType.SNOOZE_NOTIFICATIO
 /** True if this action type is terminal - see [TERMINAL_ACTION_TYPES]. */
 val ActionType.isTerminal: Boolean
     get() = this in TERMINAL_ACTION_TYPES
+
+/**
+ * Non-terminal action types that look up the source notification among the active ones. A mute takes the
+ * notification out of the shade for a moment, so these run before it - single source of truth for the
+ * planner (`ActionPlan`). See ADR 010.
+ */
+val LIVE_NOTIFICATION_ACTION_TYPES: Set<ActionType> = setOf(
+    ActionType.SEND_REPLY,
+    ActionType.TAP_NOTIFICATION_ACTION,
+    ActionType.OPEN_NOTIFICATION,
+    ActionType.QUICK_ACTIONS,
+)
+
+/** True if this action type needs the notification live - see [LIVE_NOTIFICATION_ACTION_TYPES]. */
+val ActionType.needsLiveNotification: Boolean
+    get() = this in LIVE_NOTIFICATION_ACTION_TYPES

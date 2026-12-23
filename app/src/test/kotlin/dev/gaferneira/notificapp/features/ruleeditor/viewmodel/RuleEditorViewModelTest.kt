@@ -1201,6 +1201,42 @@ class RuleEditorViewModelTest {
         }
 
         @Test
+        fun `selecting Mute opens its sheet and adds nothing until saved`() {
+            // When: selecting Mute, then dismissing the sheet
+            viewModel.onEvent(UiEvent.OnActionTypeSelected(ActionType.MUTE_NOTIFICATION))
+            viewModel.uiState.value.pendingActionType shouldBe ActionType.MUTE_NOTIFICATION
+            viewModel.uiState.value.isActionSheetVisible shouldBe true
+            viewModel.onEvent(UiEvent.OnDismissSheet)
+
+            // Then
+            viewModel.uiState.value.rule.actions shouldBe emptyList()
+        }
+
+        @Test
+        fun `a saved Mute reopens its sheet and is not added twice`() {
+            // Given: a saved mute
+            val mute = createTestAction(id = "mute", type = ActionType.MUTE_NOTIFICATION)
+            viewModel.onEvent(UiEvent.OnActionTypeSelected(ActionType.MUTE_NOTIFICATION))
+            viewModel.onEvent(UiEvent.OnActionSaved(mute))
+
+            // When: selecting the type again
+            viewModel.onEvent(UiEvent.OnActionTypeSelected(ActionType.MUTE_NOTIFICATION))
+
+            // Then: the existing one opens instead of a second one
+            viewModel.uiState.value.editingActionId shouldBe mute.id
+            viewModel.uiState.value.isActionSheetVisible shouldBe true
+            viewModel.onEvent(UiEvent.OnDismissSheet)
+
+            // When: tapping the card
+            viewModel.onEvent(UiEvent.OnEditActionClicked(mute.id))
+
+            // Then: its sheet opens, and saving replaces it
+            viewModel.uiState.value.isActionSheetVisible shouldBe true
+            viewModel.onEvent(UiEvent.OnActionSaved(mute))
+            viewModel.uiState.value.rule.actions shouldBe listOf(mute)
+        }
+
+        @Test
         fun `editing a Dismiss action is a no-op (nothing to configure)`() {
             // Given: an existing dismiss action
             viewModel.onEvent(UiEvent.OnActionTypeSelected(ActionType.DISMISS_NOTIFICATION))

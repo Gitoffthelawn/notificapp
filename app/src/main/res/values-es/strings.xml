@@ -485,6 +485,8 @@
     <string name="action_type_create_alarm_description">Suena una alarma y vibra cuando la regla coincide</string>
     <string name="action_type_dismiss_label">Descartar notificación</string>
     <string name="action_type_dismiss_description">Quita la notificación para que deje de molestarte</string>
+    <string name="action_type_mute_label">Silenciar notificación</string>
+    <string name="action_type_mute_description">Silencia las notificaciones que coinciden; vuelven a tu panel. Puede sonar brevemente antes</string>
     <string name="action_type_snooze_label">Posponer notificación</string>
     <string name="action_type_snooze_description">Descártala temporalmente y recuérdala más tarde</string>
     <string name="action_type_flash_label">Alerta de flash</string>
@@ -2013,6 +2015,8 @@
     <string name="rule_trace_action_failed">Fallida</string>
     <string name="rule_trace_action_skipped">Omitida</string>
     <string name="rule_trace_action_suppressed">Suprimida</string>
+    <string name="rule_trace_reason_superseded_by_dismiss">No se ejecutó: la notificación se descartó</string>
+    <string name="rule_trace_reason_superseded_by_snooze">No se ejecutó: la notificación se pospuso</string>
     <string name="rule_trace_action_would_run">Se ejecutaría</string>
     <string name="rule_trace_actions_none">No hay acciones activas.</string>
     <string name="rule_trace_actions_not_matched_detail">No se ejecuta ninguna acción porque las condiciones no coincidieron.</string>
@@ -2328,4 +2332,19 @@
     <string name="template_push_to_my_other_devices_with_ntfy_description">Instala ntfy en ambos dispositivos y suscríbete al tema que aparece en la acción para recibir las notificaciones que coincidan. Si compartes esta regla, también compartes el tema.</string>
     <string name="template_send_to_home_assistant_name">Enviar a Home Assistant</string>
     <string name="template_send_to_home_assistant_description">Añade la acción al sensor Activador de última actualización de la app complementaria para usar las notificaciones que coincidan en Home Assistant.</string>
+
+    <!-- Rule editor: Mute notification sheet -->
+    <string name="mute_rule_message">Silencia las notificaciones que coinciden con esta regla. Desaparecen un momento y vuelven a tu panel sin sonido.</string>
+    <string name="mute_rule_caveat">Android reproduce la alerta antes de que Notificapp pueda reaccionar, así que puede que oigas un sonido breve. Otra alerta que llegue en ese momento también puede silenciarse.</string>
+    <string name="mute_silence_question">¿Necesitas silencio total?</string>
+    <string name="mute_silence_expand_cd">Mostrar cómo silenciar por completo</string>
+    <string name="mute_silence_collapse_cd">Ocultar cómo silenciar por completo</string>
+    <string name="mute_silence_one_app">Pon las notificaciones de %1$s en Silencio en los ajustes de Android. Afecta a todas las notificaciones de la categoría que elijas, no solo a las que coinciden con esta regla.</string>
+    <string name="mute_silence_several_apps">Pon las notificaciones en Silencio en los ajustes de Android. Cada app tiene su propio ajuste. Afecta a todas las notificaciones de la categoría que elijas, no solo a las que coinciden con esta regla.</string>
+    <string name="mute_silence_any_app">Pon las notificaciones de una app en Silencio en los ajustes de Android. Afecta a todas las notificaciones de la categoría que elijas, no solo a las que coinciden con esta regla.</string>
+    <string name="mute_silence_no_action_needed">Para eso no hace falta añadir esta acción.</string>
+    <string name="mute_open_system_settings">Abrir ajustes de apps</string>
+    <string name="mute_open_one_app_settings">Abrir ajustes de %1$s</string>
+    <string name="mute_show_all_apps">Ver todas (%1$d)</string>
+    <string name="mute_show_fewer_apps">Mostrar menos apps</string>
 </resources>

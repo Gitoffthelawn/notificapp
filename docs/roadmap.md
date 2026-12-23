@@ -74,25 +74,27 @@ The long-term moat; the shipped starter templates bridge the gap until users con
 
 ## Ideas
 
-Not committed; open an issue to discuss before building.
+Not committed; open an issue to discuss before building. Roughly ordered by value for effort, best first.
 
-- **Post a summary notification** — replace a noisy notification with a clean one built from extracted fields (the "re-writer" use case). Opt-in: a copy loses the source app's updates, conversation styles and channel settings, even if its tap intent is reused
-- **Privacy & shade tools** (inspired by BuzzKill), cheapest first:
+- **Activity log** — a chronological, filterable log of every rule firing (`rule_executions`), including action-only firings that extract nothing
+- **Vibration pattern** per rule — subtle alternative to flash/sound
+- **Privacy & shade tools**:
   - **Keep latest** — when a new match arrives, dismiss the older ones from the same app or conversation; needs only the access the app already has
+  - **Always silence this type** — from a captured notification, open Android's settings for that exact notification channel so the user can pick Silent (the Mute action's sheet already opens the app's notification settings). Fully silent, but for the whole channel, not only what a rule matches. Needs the channel id stored with each captured notification (schema migration)
   - **Undo** — bring back a notification swiped away by accident, for a short time; a copy, so its tap works only while the original intent is alive
-  - **Mute, Secret, Sticky** — silent in the shade, text hidden on the lock screen, comes back after a swipe. Listeners are not known to be able to change another app's notification, so each would dismiss the original and post a copy: build on "Post a summary notification" and inherit its limits. Secret may also show the original briefly before it is replaced
   - **Reject calls** — first check whether "Tap a notification button" can already press Decline on a call notification; a dedicated action would need a phone permission
+  - **Secret, Sticky** — text hidden on the lock screen, comes back after a swipe. Listeners are not known to be able to change another app's notification, so each would dismiss the original and post a copy: build on "Post a summary notification" and inherit its limits. Secret may also show the original briefly before it is replaced
 - **More triggers**, by permission cost:
   - **No new permission** — the category the source app declares (message, call, alarm, promo…), multi-week schedules (every other week), pocket check (proximity sensor)
   - **New permission, asked only when a rule uses it** — contact (contacts; matching the sender name in the title covers the simple case today), Bluetooth device (nearby devices), Wi-Fi network and place (location, in the background). Location is the most sensitive permission the app would hold: needs a clear reason and a `PRIVACY.md` update
   - **"Is urgent" and topic detection** — on-device only; belongs to [On-Device AI](#on-device-ai-extraction-future-optional-flavor)
-- **Native Send SMS** ([#5](https://github.com/gaferneira/notificapp/issues/5)) — only if Send to another app doesn't cover demand: `SEND_SMS` blocks a Play listing, carries carrier cost, and silent forwarding is the pattern OTP-stealing malware uses; would need a strong warning and never run from an imported rule unreviewed
-- **Vibration pattern** per rule — subtle alternative to flash/sound
-- **Activity log** — a chronological, filterable log of every rule firing (`rule_executions`), including action-only firings that extract nothing
-- **Webhook delivery history** — a delivery log table to enable success-rate stats
-- **Daily/weekly digest notification** — "This week: 23 transactions, €412 total", computed locally
 - **Bulk re-extraction** — after fixing a rule's extraction, re-run only extraction over stored history (preview old → new, transactional apply, never re-running actions); the single-notification version already exists
+- **Daily/weekly digest notification** — "This week: 23 transactions, €412 total", computed locally
+- **Post a summary notification** — replace a noisy notification with a clean one built from extracted fields (the "re-writer" use case). Opt-in: a copy loses the source app's updates, conversation styles and channel settings, even if its tap intent is reused
 - **Backup follow-ups** — scheduled backup to a persisted folder, merge restore
+- **Webhook delivery history** — a delivery log table to enable success-rate stats
+- **Wear OS support** — the Wearable Data Layer depends on Google Play services, so it can't go in the F-Droid build
+- **Native Send SMS** ([#5](https://github.com/gaferneira/notificapp/issues/5)) — only if Send to another app doesn't cover demand: `SEND_SMS` blocks a Play listing, carries carrier cost, and silent forwarding is the pattern OTP-stealing malware uses; would need a strong warning and never run from an imported rule unreviewed
 - **Optional `value_currency` column** — only if cross-currency grouping is built; additive nullable column, back-fillable from `value_text`
 
 ---
@@ -120,7 +122,6 @@ Not planned; may be revisited:
 - **Cloud sync / multi-device** — app is local-first only
 - **User accounts / login** — no authentication system
 - **Cloud-based AI** — no cloud model or cloud fallback for unsupported devices
-- **Public Play Store release** — F-Droid first; a gated internal-track lane (`deploy_play_internal`) exists for testing, but public Play distribution is deferred
 - **Advanced analytics** — no ML-based insights, trend predictions, or anomaly detection beyond basic statistics
 
 ---

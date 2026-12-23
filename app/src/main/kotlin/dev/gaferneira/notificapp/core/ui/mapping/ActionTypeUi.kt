@@ -5,6 +5,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.automirrored.filled.Reply
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Bolt
@@ -39,6 +40,7 @@ fun ActionType.ui(): ActionTypeUi = when (this) {
     ActionType.SAVE_DATA -> actionTypeUi(R.string.action_type_save_data_label, R.string.action_type_save_data_description, Icons.Default.Save)
     ActionType.CREATE_ALARM -> actionTypeUi(R.string.action_type_create_alarm_label, R.string.action_type_create_alarm_description, Icons.Default.Alarm)
     ActionType.DISMISS_NOTIFICATION -> actionTypeUi(R.string.action_type_dismiss_label, R.string.action_type_dismiss_description, Icons.Default.Delete)
+    ActionType.MUTE_NOTIFICATION -> actionTypeUi(R.string.action_type_mute_label, R.string.action_type_mute_description, Icons.AutoMirrored.Filled.VolumeOff)
     ActionType.SNOOZE_NOTIFICATION -> actionTypeUi(R.string.action_type_snooze_label, R.string.action_type_snooze_description, Icons.Default.NotificationsPaused)
     ActionType.FLASH_ALERT -> actionTypeUi(R.string.action_type_flash_label, R.string.action_type_flash_description, Icons.Default.FlashOn)
     ActionType.SEND_BROADCAST -> actionTypeUi(R.string.action_type_broadcast_label, R.string.action_type_broadcast_description, Icons.Default.Share)
@@ -67,6 +69,7 @@ enum class ActionTypeGroup(@StringRes val titleRes: Int) {
 
 fun ActionType.group(): ActionTypeGroup = when (this) {
     ActionType.DISMISS_NOTIFICATION,
+    ActionType.MUTE_NOTIFICATION,
     ActionType.SNOOZE_NOTIFICATION,
     ActionType.TAP_NOTIFICATION_ACTION,
     ActionType.OPEN_NOTIFICATION,
@@ -89,6 +92,7 @@ fun ActionType.group(): ActionTypeGroup = when (this) {
 
 fun actionTypeSections(): List<Pair<ActionTypeGroup, List<ActionType>>> = listOf(
     ActionType.DISMISS_NOTIFICATION,
+    ActionType.MUTE_NOTIFICATION,
     ActionType.SNOOZE_NOTIFICATION,
     ActionType.TAP_NOTIFICATION_ACTION,
     ActionType.OPEN_NOTIFICATION,

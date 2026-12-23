@@ -123,7 +123,7 @@ private fun ActionLineRow(line: ActionLineUi) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = tokens.colors.textPrimary,
             )
-            line.reason?.let { DetailText(it) }
+            line.reason?.let { DetailText(reasonText(it)) }
         }
         Text(text = line.outcomeLabel(), style = MaterialTheme.typography.labelMedium, color = line.outcome.color())
     }

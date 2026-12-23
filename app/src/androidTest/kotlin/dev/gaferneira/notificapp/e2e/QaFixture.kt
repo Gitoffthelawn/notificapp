@@ -62,6 +62,13 @@ internal class QaFixture(private val instrumentation: Instrumentation, private v
         drive("post_custom", marker, "title" to title, "text" to "$text $marker")
     }
 
+    /** As [postCustom], on the channel with a long vibration. Returns the posted notification's id. */
+    fun postVibrate(marker: String, title: String, text: String): String {
+        drive("post_vibrate", marker, "title" to title, "text" to "$text $marker")
+        val log = shell("logcat -d -s -v raw QaFixture:I")
+        return checkNotNull(Regex("Vibrate ${Regex.escape(marker)} id=(\\d+)").find(log)) { "No fixture id for $marker" }.groupValues[1]
+    }
+
     /** Posts from the background, leaving the current screen and lock state alone. Its target displays `Opened <marker>`. */
     fun postOpen(marker: String, title: String, text: String) {
         instrumentation.targetContext.sendBroadcast(

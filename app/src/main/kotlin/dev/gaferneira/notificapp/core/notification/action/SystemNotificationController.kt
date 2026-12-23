@@ -15,6 +15,15 @@ interface SystemNotificationController {
     fun snooze(sbnKey: String, durationMs: Long)
 
     /**
+     * Silences the live notification [sbnKey] and returns at once. It asks Android to suppress notification
+     * sound and vibration, then snoozes the notification for [MUTE_SNOOZE_MILLIS]: the removal stops the
+     * alert already playing, and the suppression keeps the repost silent. Neither step is enough alone.
+     * The suppression is device-wide, so another alert arriving meanwhile is silenced too, and Android may
+     * not honour it.
+     */
+    fun mute(sbnKey: String)
+
+    /**
      * Whether the notification identified by [sbnKey] is still live and may be cleared by the
      * listener (`StatusBarNotification.isClearable`, which is false for ongoing / no-clear
      * notifications such as media players or foreground-service notices). `cancelNotification` is a

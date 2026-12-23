@@ -3,6 +3,7 @@
     <string name="app_name">Notificapp QA Fixture</string>
     <string name="app_subtitle">Synthetic notifications for testing Notificapp rules</string>
     <string name="channel_name">QA alerts</string>
+    <string name="vibrate_channel_name">QA long vibration</string>
     <string name="run_marker">Run marker</string>
     <string name="search_hint">Search templates and alerts</string>
     <string name="custom_section">Custom notification</string>

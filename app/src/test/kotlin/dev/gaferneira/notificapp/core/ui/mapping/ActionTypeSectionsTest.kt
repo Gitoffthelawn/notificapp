@@ -22,6 +22,7 @@ class ActionTypeSectionsTest {
         sections shouldBe listOf(
             ActionTypeGroup.HANDLE_NOTIFICATION to listOf(
                 ActionType.DISMISS_NOTIFICATION,
+                ActionType.MUTE_NOTIFICATION,
                 ActionType.SNOOZE_NOTIFICATION,
                 ActionType.TAP_NOTIFICATION_ACTION,
                 ActionType.OPEN_NOTIFICATION,

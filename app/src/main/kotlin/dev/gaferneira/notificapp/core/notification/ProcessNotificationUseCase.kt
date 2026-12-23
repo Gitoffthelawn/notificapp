@@ -14,6 +14,7 @@ import dev.gaferneira.notificapp.domain.model.ActionType
 import dev.gaferneira.notificapp.domain.model.ExtractedField
 import dev.gaferneira.notificapp.domain.model.ExtractedFields
 import dev.gaferneira.notificapp.domain.model.Notification
+import dev.gaferneira.notificapp.domain.model.RuleAction
 import dev.gaferneira.notificapp.domain.model.RuleExecution
 import dev.gaferneira.notificapp.domain.model.RuleMatch
 import dev.gaferneira.notificapp.domain.model.saveDataFields
@@ -85,8 +86,8 @@ class ProcessNotificationUseCase @Inject constructor(
                 return@withContext Result.success(emptyList())
             }
 
-            // The OS re-posts a snoozed notification when its snooze ends. It was already captured and
-            // processed when first posted, so re-processing it would store a duplicate and re-run every
+            // The OS re-posts a snoozed notification when its snooze ends (a Snooze action, or a Mute's
+            // momentary one). It was already captured and processed when first posted, so re-processing it would store a duplicate and re-run every
             // other action (webhooks, alarms...). Skipping it also means it can't be re-snoozed.
             if (notification.sbnKey?.let { releaseTracker.consumeIfPending(it) } == true) {
                 Timber.d("Notification ${notification.id} is a snooze release; already processed, leaving it visible")
@@ -175,35 +176,68 @@ class ProcessNotificationUseCase @Inject constructor(
     }
 
     /**
-     * Runs the actions of every matched rule in two phases (ADR 010): all non-terminal actions rule by
-     * rule first, then at most one terminal action (dismiss over snooze) for the whole notification;
-     * the other terminal actions are recorded as [ActionOutcome.SUPPRESSED] without executing, with the
-     * [ActionResultReason] naming the terminal action that won. Dry-run rules never reach the dispatcher
-     * and record no outcomes. Returns the runs keyed by action id, one map per match, in match order.
+     * Runs the actions of every matched rule (ADR 010), in the order [ActionPlan] describes: the actions
+     * that need the live notification, one mute, the other non-terminal actions, then at most one terminal
+     * action (dismiss over snooze) for the whole notification; the other terminal actions are recorded as
+     * [ActionOutcome.SUPPRESSED] without executing, with the [ActionResultReason] naming the terminal action
+     * that won. A terminal action holds the mute back: see [removedByTerminal]. Dry-run rules never reach the
+     * dispatcher and record no outcomes. Returns the runs keyed by action id, one map per match, in match order.
      */
     private suspend fun executeActions(notification: Notification, matches: List<RuleMatch>): List<Map<String, ActionRun>> {
         val plan = ActionPlan.of(matches.map { if (it.rule.isDryRun) emptyList() else it.rule.actions })
         val fields = matches.map { it.toExtractedFields() }
         val runs = matches.map { mutableMapOf<String, ActionRun>() }
-        plan.phaseOne.forEachIndexed { index, actions ->
-            if (actions.isNotEmpty()) {
-                actionDispatcher.executeAll(notification, actions, fields[index], matches[index].rule)
-                    .forEach { (id, outcome) -> runs[index][id] = ActionRun(outcome) }
-            }
+
+        suspend fun execute(index: Int, actions: List<RuleAction>): Map<String, ActionOutcome> {
+            if (actions.isEmpty()) return emptyMap()
+            val outcomes = actionDispatcher.executeAll(notification, actions, fields[index], matches[index].rule)
+            outcomes.forEach { (id, outcome) -> runs[index][id] = ActionRun(outcome) }
+            return outcomes
         }
-        plan.terminal?.let { terminal ->
-            actionDispatcher.executeAll(notification, listOf(terminal.action), fields[terminal.ruleIndex], matches[terminal.ruleIndex].rule)
-                .forEach { (id, outcome) -> runs[terminal.ruleIndex][id] = ActionRun(outcome) }
+
+        fun recordMutes(run: ActionRun) {
+            plan.mutes.forEachIndexed { index, actions -> actions.forEach { runs[index][it.id] = run } }
         }
-        val supersededReason = when (plan.terminal?.action?.type) {
-            ActionType.DISMISS_NOTIFICATION -> ActionResultReason.SUPERSEDED_BY_DISMISS
-            ActionType.SNOOZE_NOTIFICATION -> ActionResultReason.SUPERSEDED_BY_SNOOZE
-            else -> null
+
+        suspend fun mute() {
+            val pick = plan.mute ?: return
+            execute(pick.ruleIndex, listOf(pick.action))[pick.action.id]?.let { recordMutes(ActionRun(it)) }
         }
+
+        plan.beforeMute.forEachIndexed { index, actions -> execute(index, actions) }
+        if (plan.terminal == null) mute()
+        plan.phaseOne.forEachIndexed { index, actions -> execute(index, actions) }
+
+        val terminal = plan.terminal ?: return runs
+        val terminalOutcome = execute(terminal.ruleIndex, listOf(terminal.action))[terminal.action.id]
+        val supersededReason = supersededReasonFor(terminal.action.type)
         plan.suppressed.forEachIndexed { index, actions ->
             actions.forEach { runs[index][it.id] = ActionRun(ActionOutcome.SUPPRESSED, supersededReason) }
         }
+        if (removedByTerminal(notification, terminal.action.type, terminalOutcome)) {
+            recordMutes(ActionRun(ActionOutcome.SUPPRESSED, supersededReason))
+        } else {
+            mute()
+        }
         return runs
+    }
+
+    private fun supersededReasonFor(terminal: ActionType): String = if (terminal == ActionType.DISMISS_NOTIFICATION) {
+        ActionResultReason.SUPERSEDED_BY_DISMISS
+    } else {
+        ActionResultReason.SUPERSEDED_BY_SNOOZE
+    }
+
+    /**
+     * Whether the terminal action that just ran took the notification out of the shade. A snooze reports
+     * SUCCESS both when it snoozed and when it let the notification through, so [releaseTracker] is asked
+     * whether a release is expected; a SUPPRESSED snooze is a throttle drop.
+     */
+    private suspend fun removedByTerminal(notification: Notification, type: ActionType, outcome: ActionOutcome?): Boolean = when {
+        outcome == ActionOutcome.SUPPRESSED -> true
+        outcome != ActionOutcome.SUCCESS -> false
+        type == ActionType.DISMISS_NOTIFICATION -> true
+        else -> notification.sbnKey?.let { releaseTracker.isPending(it) } == true
     }
 
     /** What running (or not running) one action produced: its outcome and an optional stable reason code. */
